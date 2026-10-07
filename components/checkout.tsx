@@ -1,0 +1,622 @@
+'use client';
+import { useEffect, useState, useRef } from 'react';
+import Link from 'next/link';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  ChevronRight,
+  CreditCard,
+  Gift,
+  Flame,
+  MapPin,
+  Package,
+  ShieldCheck,
+  Truck,
+  Wallet,
+  ShoppingBag,
+} from 'lucide-react';
+import { Brand, Footer, Header, Quantity, IncenseAddon, useStore } from './store-provider';
+import { calculate, money, products } from '@/lib/catalog';
+import type { Order } from '@/lib/store';
+export type PublicOrder = Pick<
+  Order,
+  | 'id'
+  | 'reference'
+  | 'createdAt'
+  | 'status'
+  | 'payment'
+  | 'paymentStatus'
+  | 'total'
+  | 'subtotal'
+  | 'shipping'
+  | 'lines'
+  | 'demo'
+>;
+export function Checkout() {
+  const s = useStore(),
+    [step, setStep] = useState(1),
+    [payment, setPayment] = useState<'cod' | 'card' | 'wallet'>('cod'),
+    [busy, setBusy] = useState(false),
+    [error, setError] = useState(''),
+    [done, setDone] = useState<PublicOrder | null>(null),
+    [token, setToken] = useState(''),
+    [gift, setGift] = useState(false);
+  const [customer, setCustomer] = useState({
+    name: '',
+    email: '',
+    phone: '',
+    city: 'Cairo',
+    address: '',
+    governorate: '',
+    notes: '',
+    gift: '',
+  });
+  const key = useRef('');
+  useEffect(() => {
+    key.current = crypto.randomUUID();
+  }, []);
+  useEffect(() => {
+    if (done) window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [done]);
+  const totals = s.cart.length ? calculate(s.cart) : null;
+  const update = (k: string, v: string) => setCustomer((c) => ({ ...c, [k]: v }));
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setError('');
+    if (step === 1) {
+      setStep(2);
+      return;
+    }
+    if (busy || !totals) return;
+    setBusy(true);
+    try {
+      const r = await fetch('/api/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          customer: { ...customer, gift: gift ? customer.gift : '' },
+          items: s.cart,
+          payment,
+          idempotencyKey: key.current,
+        }),
+      });
+      const result = await r.json();
+      if (!r.ok) throw new Error(result.error || 'Unable to place order.');
+      if (result.trackingToken) {
+        try {
+          sessionStorage.setItem('deals-track-' + result.order.id, result.trackingToken);
+        } catch {}
+      }
+      if (result.redirect) {
+        window.location.assign(result.redirect);
+        return;
+      }
+      setDone(result.order);
+      setToken(result.trackingToken || '');
+      s.clear();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Please try again.');
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <>
+      <Header />
+      <main className="checkout-page container">
+        <Link href="/#collection" className="back-link">
+          <ArrowLeft size={16} />
+          {s.ar ? 'متابعة التسوق' : 'Continue exploring'}
+        </Link>
+        {done ? (
+          <OrderConfirmation order={done} token={token} />
+        ) : (
+          <>
+            <div className="checkout-heading">
+              <span className="eyebrow">
+                {s.ar ? 'لحظتك أصبحت أقرب' : 'YOUR MOMENT IS ALMOST HERE'}
+              </span>
+              <h1>{s.ar ? 'اجعله لك.' : 'Make it yours.'}</h1>
+              <div className="checkout-steps">
+                <span className={step === 1 ? 'current' : 'complete'}>
+                  <b>{step === 1 ? '1' : <Check size={13} />}</b>
+                  {s.ar ? 'التوصيل' : 'Delivery'}
+                </span>
+                <ChevronRight size={15} />
+                <span className={step === 2 ? 'current' : ''}>
+                  <b>2</b>
+                  {s.ar ? 'الدفع' : 'Payment'}
+                </span>
+                <ChevronRight size={15} />
+                <span>
+                  <b>3</b>
+                  {s.ar ? 'لك' : 'All yours'}
+                </span>
+              </div>
+            </div>
+            {totals ? (
+              <div className="checkout-grid">
+                <form className="checkout-form" onSubmit={submit}>
+                  {s.demo && (
+                    <div className="preview-note">
+                      <Sparkle />
+                      <div>
+                        <strong>
+                          {s.ar
+                            ? 'أنت تستكشف المتجر التجريبي'
+                            : 'You’re exploring the preview store'}
+                        </strong>
+                        <p>
+                          {s.ar
+                            ? 'أسعار المباخر والشحن تجريبية. الطلبات تجريبية ولن يتم تحصيل أموال أو إرسال منتجات.'
+                            : 'Burner prices and delivery fees are samples. Orders are demos: no money is collected and no products are dispatched.'}
+                        </p>
+                      </div>
+                    </div>
+                  )}
+                  {step === 1 ? (
+                    <>
+                      <div className="form-heading">
+                        <MapPin size={21} />
+                        <h2>{s.ar ? 'أين نوصل لحظتك؟' : 'Where should your moment arrive?'}</h2>
+                      </div>
+                      <div className="form-fields">
+                        <label>
+                          {s.ar ? 'الاسم الكامل' : 'Full name'}
+                          <input
+                            required
+                            minLength={3}
+                            maxLength={100}
+                            autoComplete="name"
+                            value={customer.name}
+                            onChange={(e) => update('name', e.target.value)}
+                            placeholder={s.ar ? 'اسمك بالكامل' : 'Your full name'}
+                          />
+                        </label>
+                        <div className="field-pair">
+                          <label>
+                            {s.ar ? 'البريد الإلكتروني' : 'Email address'}
+                            <input
+                              required
+                              type="email"
+                              maxLength={150}
+                              autoComplete="email"
+                              value={customer.email}
+                              onChange={(e) => update('email', e.target.value)}
+                              placeholder="you@example.com"
+                            />
+                          </label>
+                          <label>
+                            {s.ar ? 'رقم الموبايل' : 'Mobile number'}
+                            <input
+                              required
+                              type="tel"
+                              autoComplete="tel"
+                              pattern={'(0|\\+?20)1[0125][0-9]{8}'}
+                              title="Egyptian mobile number, e.g. 01012345678"
+                              value={customer.phone}
+                              onChange={(e) => update('phone', e.target.value)}
+                              placeholder="010 1234 5678"
+                            />
+                          </label>
+                        </div>
+                        <div className="field-pair">
+                          <label>
+                            {s.ar ? 'المدينة' : 'City / governorate'}
+                            <select
+                              value={customer.city}
+                              onChange={(e) => update('city', e.target.value)}
+                            >
+                              <option>Cairo</option>
+                              <option>Giza</option>
+                              <option>Alexandria</option>
+                              <option>Other governorate</option>
+                            </select>
+                          </label>
+                          {customer.city === 'Other governorate' ? (
+                            <label>
+                              {s.ar ? 'المحافظة' : 'Governorate'}
+                              <input
+                                required
+                                maxLength={80}
+                                value={customer.governorate}
+                                onChange={(e) => update('governorate', e.target.value)}
+                                placeholder="Your governorate"
+                              />
+                            </label>
+                          ) : (
+                            <label>
+                              {s.ar ? 'الدولة' : 'Country'}
+                              <input value={s.ar ? 'مصر' : 'Egypt'} readOnly />
+                            </label>
+                          )}
+                        </div>
+                        <label>
+                          {s.ar ? 'عنوان التوصيل' : 'Delivery address'}
+                          <textarea
+                            required
+                            minLength={10}
+                            maxLength={400}
+                            autoComplete="street-address"
+                            rows={3}
+                            value={customer.address}
+                            onChange={(e) => update('address', e.target.value)}
+                            placeholder={
+                              s.ar
+                                ? 'الشارع، المبنى، الدور ورقم الشقة'
+                                : 'Street, building, floor, apartment & area'
+                            }
+                          />
+                        </label>
+                        <label>
+                          {s.ar ? 'ملاحظات التوصيل (اختياري)' : 'Delivery notes (optional)'}
+                          <input
+                            maxLength={400}
+                            value={customer.notes}
+                            onChange={(e) => update('notes', e.target.value)}
+                            placeholder={
+                              s.ar
+                                ? 'أي تفاصيل تساعدنا للوصول إليك'
+                                : 'Anything that helps us find your door'
+                            }
+                          />
+                        </label>
+                      </div>
+                      <div className="gift-option">
+                        <label>
+                          <input
+                            type="checkbox"
+                            checked={gift}
+                            onChange={(e) => setGift(e.target.checked)}
+                          />
+                          <Gift size={21} />
+                          <span>
+                            <strong>{s.ar ? 'هدية لشخص مميز؟' : 'For someone special?'}</strong>
+                            <small>
+                              {s.ar
+                                ? 'أضف رسالة شخصية مجانًا'
+                                : 'Add a complimentary personal note'}
+                            </small>
+                          </span>
+                        </label>
+                        {gift && (
+                          <textarea
+                            maxLength={240}
+                            rows={3}
+                            value={customer.gift}
+                            onChange={(e) => update('gift', e.target.value)}
+                            placeholder={s.ar ? 'رسالتك...' : 'A little note from you...'}
+                          />
+                        )}
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div className="form-heading">
+                        <Wallet size={21} />
+                        <h2>{s.ar ? 'ادفع بطريقتك' : 'A payment that works for you'}</h2>
+                      </div>
+                      <div className="delivery-review">
+                        <div>
+                          <span className="eyebrow">{s.ar ? 'التوصيل إلى' : 'DELIVERING TO'}</span>
+                          <strong>{customer.name}</strong>
+                          <p>
+                            {customer.address}, {customer.governorate || customer.city}
+                          </p>
+                          <p>{customer.phone}</p>
+                        </div>
+                        <button type="button" className="text-button" onClick={() => setStep(1)}>
+                          {s.ar ? 'تعديل' : 'Edit'}
+                        </button>
+                      </div>
+                      <div className="payment-options">
+                        {[
+                          {
+                            id: 'cod' as const,
+                            title: s.ar ? 'الدفع عند الاستلام' : 'Cash on delivery',
+                            text: s.ar ? 'ادفع عند وصول طلبك.' : 'Pay when your piece arrives.',
+                            icon: <Truck size={23} />,
+                            available: s.payments.cod,
+                          },
+                          {
+                            id: 'card' as const,
+                            title: s.ar ? 'فيزا / ماستركارد' : 'Visa / Mastercard',
+                            text: s.ar
+                              ? 'دفع آمن عبر صفحة Paymob.'
+                              : 'Secure payment on Paymob’s hosted checkout.',
+                            icon: <CreditCard size={23} />,
+                            available: s.payments.card,
+                          },
+                          {
+                            id: 'wallet' as const,
+                            title: s.ar ? 'محفظة موبايل' : 'Mobile wallet',
+                            text: s.ar
+                              ? 'ادفع باستخدام محفظتك.'
+                              : 'Pay with your Egyptian mobile wallet.',
+                            icon: <Wallet size={23} />,
+                            available: s.payments.wallet,
+                          },
+                        ].map((m) => (
+                          <label
+                            className={`payment-option ${payment === m.id ? 'selected' : ''} ${!m.available ? 'disabled' : ''}`}
+                            key={m.id}
+                          >
+                            <input
+                              type="radio"
+                              name="payment"
+                              value={m.id}
+                              disabled={!m.available}
+                              checked={payment === m.id}
+                              onChange={() => setPayment(m.id)}
+                            />
+                            <span className="payment-icon">{m.icon}</span>
+                            <span>
+                              <strong>{m.title}</strong>
+                              <small>
+                                {m.available
+                                  ? m.text
+                                  : s.ar
+                                    ? 'غير متاح حاليًا'
+                                    : 'Currently unavailable'}
+                              </small>
+                            </span>
+                            {m.id === 'card' && <b className="visa">VISA</b>}
+                          </label>
+                        ))}
+                      </div>
+                      <div className="security-note">
+                        <ShieldCheck size={20} />
+                        <p>
+                          {s.ar
+                            ? 'بيانات بطاقتك تبقى لدى مزود الدفع. لا يحتفظ Deals بأرقام البطاقات.'
+                            : 'Your card details stay with the payment provider. Deals never stores your card number.'}
+                        </p>
+                      </div>
+                    </>
+                  )}
+                  {error && (
+                    <div className="form-error" role="alert">
+                      {error}
+                    </div>
+                  )}
+                  <button
+                    className="button primary checkout-submit"
+                    type="submit"
+                    disabled={busy || !s.payments.cod}
+                  >
+                    {busy
+                      ? s.ar
+                        ? 'جارٍ تأكيد الطلب...'
+                        : 'Making it yours…'
+                      : step === 1
+                        ? s.ar
+                          ? 'متابعة للدفع'
+                          : 'Continue to payment'
+                        : s.demo
+                          ? s.ar
+                            ? 'تأكيد طلب تجريبي'
+                            : 'Place demo order'
+                          : payment === 'cod'
+                            ? s.ar
+                              ? 'تأكيد الطلب'
+                              : 'Place order'
+                            : s.ar
+                              ? 'المتابعة إلى الدفع الآمن'
+                              : 'Continue to secure payment'}
+                    <ArrowRight size={18} />
+                  </button>
+                  <p className="checkout-consent">
+                    {s.ar
+                      ? 'بتأكيد الطلب أنت توافق على '
+                      : 'By placing your order you agree to our '}
+                    <Link href="/policies">
+                      {s.ar ? 'معلومات الشحن والعناية.' : 'delivery & care information.'}
+                    </Link>
+                  </p>
+                </form>
+                <aside className="order-summary">
+                  <div className="summary-heading">
+                    <h2>{s.ar ? 'قطعك المختارة' : 'Your little collection'}</h2>
+                    <span>
+                      {s.cart.reduce((n, i) => n + i.quantity, 0)}{' '}
+                      {s.ar
+                        ? 'منتج'
+                        : s.cart.reduce((n, i) => n + i.quantity, 0) === 1
+                          ? 'item'
+                          : 'items'}
+                    </span>
+                  </div>
+                  {totals.lines.map((l) => (
+                    <div className="summary-item" key={l.id}>
+                      <img src={l.image} alt={l.name} />
+                      <div>
+                        <h3>{s.ar ? products.find((p) => p.id === l.id)?.ar : l.name}</h3>
+                        <span>EGP {money(l.price, s.ar)}</span>
+                        <Quantity
+                          q={l.quantity}
+                          minus={() => s.quantity(l.id, l.quantity - 1)}
+                          plus={() => s.quantity(l.id, l.quantity + 1)}
+                        />
+                      </div>
+                      <strong>EGP {money(l.price * l.quantity, s.ar)}</strong>
+                    </div>
+                  ))}
+                  <IncenseAddon />
+                  <div className="totals">
+                    <div>
+                      <span>{s.ar ? 'المجموع الفرعي' : 'Subtotal'}</span>
+                      <span>EGP {money(totals.subtotal, s.ar)}</span>
+                    </div>
+                    <div>
+                      <span>{s.ar ? 'التوصيل' : 'Delivery'}</span>
+                      <span>
+                        {totals.shipping ? `EGP ${totals.shipping}` : s.ar ? 'علينا' : 'On us'}
+                      </span>
+                    </div>
+                    <div className="grand-total">
+                      <strong>{s.ar ? 'الإجمالي' : 'Total'}</strong>
+                      <strong>
+                        <small>EGP</small> {money(totals.total, s.ar)}
+                      </strong>
+                    </div>
+                  </div>
+                  <p className="summary-love">
+                    <Flame size={17} />
+                    {s.ar ? 'لحظة تستحق الانتظار.' : 'A moment worth looking forward to.'}
+                  </p>
+                </aside>
+              </div>
+            ) : (
+              <div className="empty-state">
+                <ShoppingBag size={42} />
+                <h2>{s.ar ? 'حقيبتك فارغة الآن' : 'Something lovely belongs here.'}</h2>
+                <p>
+                  {s.ar
+                    ? 'اختر قطعتك المفضلة لتبدأ.'
+                    : 'Find your favorite piece to start your ritual.'}
+                </p>
+                <Link href="/#collection" className="button primary">
+                  {s.ar ? 'اكتشف المجموعة' : 'Explore the collection'}
+                  <ArrowRight size={18} />
+                </Link>
+              </div>
+            )}
+          </>
+        )}
+      </main>
+      <Footer />
+    </>
+  );
+}
+function Sparkle() {
+  return <span className="preview-spark">✳</span>;
+}
+export function OrderConfirmation({ order, token }: { order: PublicOrder; token?: string }) {
+  const s = useStore();
+  return (
+    <div className="confirmation">
+      <div className="confirmation-icon">
+        <Check size={34} />
+      </div>
+      <span className="eyebrow">
+        {order.demo
+          ? s.ar
+            ? 'طلب تجريبي'
+            : 'A LITTLE PREVIEW OF WHAT’S TO COME'
+          : s.ar
+            ? 'أصبح لك'
+            : 'IT’S YOURS'}
+      </span>
+      <h1>
+        {order.status === 'awaiting_payment'
+          ? s.ar
+            ? 'قطعتك محجوزة.'
+            : 'Your piece is reserved.'
+          : s.ar
+            ? 'تم تأكيد طلبك.'
+            : 'A lovely moment, confirmed.'}
+      </h1>
+      <p>
+        {order.demo
+          ? s.ar
+            ? 'تم حفظ طلبك التجريبي. لن يتم شحن منتجات أو تحصيل أموال.'
+            : 'Your demo order has been saved. No products will be shipped and no payment will be collected.'
+          : order.status === 'awaiting_payment'
+            ? s.ar
+              ? 'في انتظار تأكيد الدفع. لن يتم إرسال الطلب حتى تأكيد الدفع.'
+              : 'We’re waiting for payment confirmation. Your order will be dispatched only after payment is confirmed.'
+            : s.ar
+              ? 'تم استلام طلبك. تابع حالته هنا.'
+              : 'Your order has been received. Follow its progress here.'}
+      </p>
+      <OrderCard order={order} />
+      {token && (
+        <div className="tracking-code">
+          <span>
+            {s.ar
+              ? 'احتفظ بكود التتبع للوصول من جهاز آخر'
+              : 'Keep this tracking code to access your order on another device'}
+          </span>
+          <code>{token}</code>
+          <button
+            className="text-button"
+            onClick={() =>
+              navigator.clipboard
+                .writeText(`${order.reference}\n${token}`)
+                .then(() => s.toast(s.ar ? 'تم نسخ البيانات' : 'Tracking details copied'))
+                .catch(() => s.toast('Select and copy the tracking code.'))
+            }
+          >
+            {s.ar ? 'نسخ بيانات التتبع' : 'Copy tracking details'}
+          </button>
+        </div>
+      )}
+      <div className="confirmation-actions">
+        <Link className="button primary" href={`/orders/${order.id}`}>
+          {s.ar ? 'عرض الطلب' : 'View your order'}
+          <Package size={18} />
+        </Link>
+        <Link className="text-button" href="/#collection">
+          {s.ar ? 'المزيد من الاكتشاف' : 'Keep exploring'}
+          <ArrowUpRightIcon />
+        </Link>
+      </div>
+    </div>
+  );
+}
+function ArrowUpRightIcon() {
+  return <ArrowRight size={17} />;
+}
+export function OrderCard({ order }: { order: PublicOrder }) {
+  const { ar } = useStore();
+  const statuses: Record<string, string> = {
+    confirmed: ar ? 'تم تأكيد الطلب' : 'Order confirmed',
+    awaiting_payment: ar ? 'في انتظار تأكيد الدفع' : 'Awaiting payment confirmation',
+    processing: ar ? 'جارٍ التجهيز' : 'Getting your order ready',
+    shipped: ar ? 'في الطريق' : 'On its way',
+    delivered: ar ? 'تم التوصيل' : 'Delivered',
+    cancelled: ar ? 'ملغي' : 'Cancelled',
+    expired: ar ? 'انتهى وقت الدفع' : 'Payment window expired',
+    requires_review: ar ? 'الدفع يحتاج مراجعة' : 'Payment needs review',
+  };
+  return (
+    <div className="order-card">
+      <div>
+        <span className="eyebrow">{ar ? 'رقم الطلب' : 'ORDER REFERENCE'}</span>
+        <strong>{order.reference}</strong>
+        <span className="order-status">
+          <span />
+          {statuses[order.status] || order.status}
+        </span>
+      </div>
+      <div className="order-card-items">
+        {order.lines.map((l) => (
+          <div key={l.id}>
+            <img src={l.image} alt={l.name} />
+            <span>
+              {l.quantity} × {ar ? products.find((p) => p.id === l.id)?.ar : l.name}
+            </span>
+            <strong>EGP {money(l.price * l.quantity, ar)}</strong>
+          </div>
+        ))}
+      </div>
+      <div className="order-card-total">
+        <span>
+          {order.payment === 'cod'
+            ? ar
+              ? 'الدفع عند الاستلام'
+              : 'Cash on delivery'
+            : order.paymentStatus === 'paid'
+              ? ar
+                ? 'تم الدفع'
+                : 'Payment received'
+              : ar
+                ? 'في انتظار الدفع'
+                : 'Awaiting payment'}
+        </span>
+        <strong>EGP {money(order.total, ar)}</strong>
+      </div>
+    </div>
+  );
+}

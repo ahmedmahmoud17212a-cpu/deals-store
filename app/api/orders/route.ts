@@ -1,0 +1,48 @@
+import { NextResponse } from 'next/server';
+import { checkoutSchema } from '@/lib/validation';
+import {
+  attachPayment,
+  createOrder,
+  listOrders,
+  publicOrder,
+  rateLimit,
+  isDemo,
+} from '@/lib/store';
+import { createIntention, paymentReady } from '@/lib/paymob';
+import { assertOrigin, errorResponse, ownerId, readBody } from '@/lib/http';
+export const runtime = 'nodejs';
+export async function GET() {
+  const owner = await ownerId();
+  return NextResponse.json(
+    { orders: owner ? (await listOrders(owner)).map(publicOrder) : [] },
+    { headers: { 'Cache-Control': 'no-store' } },
+  );
+}
+export async function POST(request: Request) {
+  try {
+    assertOrigin(request);
+    const owner = (await ownerId(true))!;
+    await rateLimit(owner);
+    const parsed = checkoutSchema.safeParse(await readBody(request));
+    if (!parsed.success)
+      return NextResponse.json({ error: parsed.error.issues[0].message }, { status: 400 });
+    if (parsed.data.payment !== 'cod' && !paymentReady(parsed.data.payment))
+      throw new Error(
+        'This payment method is currently unavailable. Please select cash on delivery.',
+      );
+    const result = await createOrder(parsed.data, owner);
+    let redirect: string | undefined = result.order.checkoutUrl;
+    if (!isDemo() && result.order.payment !== 'cod' && result.fresh) {
+      const payment = await createIntention(result.order);
+      await attachPayment(result.order.id, payment.providerOrderId, payment.checkoutUrl);
+      redirect = payment.checkoutUrl;
+    }
+    // A timeout may leave a reserved order. Never create a second payment intention on retries.
+    return NextResponse.json(
+      { order: publicOrder(result.order), trackingToken: result.token, redirect },
+      { status: result.fresh ? 201 : 200 },
+    );
+  } catch (e) {
+    return errorResponse(e);
+  }
+}

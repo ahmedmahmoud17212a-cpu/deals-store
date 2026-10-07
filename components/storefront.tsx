@@ -1,0 +1,532 @@
+'use client';
+import { useState } from 'react';
+import {
+  ArrowUpRight,
+  ArrowRight,
+  Heart,
+  Plus,
+  SlidersHorizontal,
+  Flame,
+  Truck,
+  Gift,
+  MoveDown,
+  Search,
+  X,
+  Sparkles,
+} from 'lucide-react';
+import { products, money, type Product } from '@/lib/catalog';
+import { Footer, Header, useStore } from './store-provider';
+
+const filters = [
+  { id: 'all', en: 'All pieces', ar: 'كل القطع' },
+  { id: 'obsidian', en: 'Obsidian', ar: 'أوبسيديان' },
+  { id: 'gilded', en: 'Gold accents', ar: 'لمسات ذهبية' },
+  { id: 'ruby', en: 'Ruby', ar: 'ياقوت' },
+  { id: 'sets', en: 'Ritual sets', ar: 'أطقم الطقوس' },
+  { id: 'incense', en: 'Incense', ar: 'بخور' },
+];
+export function Storefront() {
+  const s = useStore(),
+    [category, setCategory] = useState('all'),
+    [sort, setSort] = useState('featured');
+  const filtered = products
+    .filter(
+      (p) =>
+        (category === 'all' || p.category === category) &&
+        `${p.name} ${p.ar} ${p.description}`.toLowerCase().includes(s.query.toLowerCase()),
+    )
+    .sort((a, b) => (sort === 'low' ? a.price - b.price : sort === 'high' ? b.price - a.price : 0));
+  return (
+    <>
+      <Header />
+      <main>
+        <section className="hero">
+          <div className="container hero-grid">
+            <div className="hero-copy">
+              <div className="hero-kicker">
+                <span className="little-sun">
+                  <Sparkles size={16} />
+                </span>
+                {s.ar ? 'أشياء للحظات الهادئة' : 'OBJECTS FOR A SLOWER MOMENT'}
+                <span className="kicker-line" />
+              </div>
+              <h1>
+                {s.ar ? (
+                  <>
+                    طقوس صغيرة.
+                    <br />
+                    <em>مساحات استثنائية.</em>
+                  </>
+                ) : (
+                  <>
+                    Small rituals.
+                    <br />
+                    <em>
+                      Extraordinary
+                      <br />
+                      spaces.
+                    </em>
+                  </>
+                )}
+              </h1>
+              <p className="hero-description">
+                {s.ar
+                  ? 'حوّل لحظة عادية إلى لحظتك الخاصة. اكتشف مباخر بخور منحوتة تجعل منزلك ملاذك الهادئ.'
+                  : 'Turn an ordinary moment into your own little escape. Discover sculptural incense waterfalls that bring a sense of calm to your space.'}
+              </p>
+              <div className="hero-cta">
+                <a href="#collection" className="button primary">
+                  {s.ar ? 'اعثر على لحظتك' : 'Find your moment'}
+                  <ArrowUpRight size={20} />
+                </a>
+                <a href="#ritual" className="hero-secondary">
+                  {s.ar ? 'اكتشف الطقوس' : 'Discover the ritual'}
+                  <span>
+                    <ArrowRight size={18} />
+                  </span>
+                </a>
+              </div>
+              <div className="hero-footnote">
+                <span className="mini-orbit">✳</span>
+                <div>
+                  <strong>
+                    {s.ar ? 'فنّ في كل انسياب.' : 'A little art. A little atmosphere.'}
+                  </strong>
+                  <span>
+                    {s.ar
+                      ? 'قطع مميزة لزواياك المفضلة.'
+                      : 'Considered pieces for your favorite corners.'}
+                  </span>
+                </div>
+              </div>
+            </div>
+            <div className="hero-visual">
+              <div className="hero-gridline" />
+              <div className="hero-main-photo">
+                <img
+                  src="/products/ember.jpg"
+                  alt="Ruby incense waterfall with smoke flowing over sculptural curves"
+                  fetchPriority="high"
+                />
+                <span className="photo-label">
+                  <span>01 / THE EMBER FLOW</span>
+                  <span>DEALS COLLECTION</span>
+                </span>
+              </div>
+              <button
+                className="hero-small-photo"
+                onClick={() => s.openProduct(products[1])}
+                aria-label="Discover Obsidian Cascade"
+              >
+                <img src="/products/obsidian.jpg" alt="Obsidian Cascade incense burner" />
+                <span>
+                  {s.ar ? 'أوبسيديان' : 'Obsidian'}
+                  <ArrowUpRight size={19} />
+                </span>
+              </button>
+              <div className="hero-stamp">
+                <Flame size={25} />
+                <span>{s.ar ? 'استرخِ قليلاً' : 'TAKE IT SLOW'}</span>
+                <i>make room for calm</i>
+              </div>
+              <button className="hero-feature" onClick={() => s.openProduct(products[0])}>
+                <div>
+                  <span>{s.ar ? 'قطعتنا المميزة' : 'MEET YOUR NEW FAVORITE'}</span>
+                  <strong>
+                    {s.ar ? 'انسياب الجمر' : 'Ember Flow'} <small>EGP 749</small>
+                  </strong>
+                </div>
+                <span className="feature-arrow">
+                  <ArrowUpRight size={23} />
+                </span>
+              </button>
+              <div className="hero-scribble">
+                {s.ar ? 'لحظة لك وحدك' : 'a moment, just for you'}
+              </div>
+            </div>
+          </div>
+          <a className="hero-scroll" href="#collection">
+            <MoveDown size={14} />
+            <span>{s.ar ? 'تابع الاكتشاف' : 'SCROLL TO DISCOVER'}</span>
+          </a>
+        </section>
+        <div className="benefit-strip">
+          <div className="container benefits">
+            <div>
+              <Flame size={22} />
+              <span>
+                {s.ar ? 'قطع تُغيّر الأجواء' : 'Atmosphere, elevated'}
+                <small>
+                  {s.ar ? 'أشياء صغيرة بإحساس مختلف' : 'Little objects. A different feeling.'}
+                </small>
+              </span>
+            </div>
+            <div>
+              <Truck size={22} />
+              <span>
+                {s.ar ? 'منّا إلى بابك' : 'From us to your door'}
+                <small>{s.ar ? 'شحن إلى جميع أنحاء مصر' : 'Delivery across Egypt'}</small>
+              </span>
+            </div>
+            <div>
+              <Gift size={22} />
+              <span>
+                {s.ar ? 'هدية فيها معنى' : 'A gift with a little meaning'}
+                <small>
+                  {s.ar ? 'أضف رسالة شخصية عند الطلب' : 'Add a personal note at checkout'}
+                </small>
+              </span>
+            </div>
+            <div className="benefit-payment">
+              <span className="cod-icon">EGP</span>
+              <span>
+                {s.ar ? 'ادفع بطريقتك' : 'Pay your way'}
+                <small>
+                  {s.ar ? 'بطاقات ومحافظ ودفع عند الاستلام' : 'Cards, wallets & cash on delivery'}
+                </small>
+              </span>
+            </div>
+          </div>
+        </div>
+        <section className="collection container" id="collection">
+          <div className="section-heading">
+            <div>
+              <span className="eyebrow">
+                {s.ar ? 'اختر ما يشبهك' : 'THE CONSIDERED COLLECTION'}
+              </span>
+              <h2>
+                {s.ar ? (
+                  <>
+                    اعثر على <em>لحظتك.</em>
+                  </>
+                ) : (
+                  <>
+                    Find your <em>kind of calm.</em>
+                  </>
+                )}
+              </h2>
+            </div>
+            <p>
+              {s.ar
+                ? 'قطع منحوتة. تفاصيل مدروسة. لمسة مميزة لزواياك المفضلة.'
+                : 'Sculptural forms. Thoughtful details. Something a little special for your everyday.'}
+            </p>
+          </div>
+          <div className="collection-controls">
+            <div className="category-tabs" role="group" aria-label="Filter collection">
+              {filters.map((f) => (
+                <button
+                  key={f.id}
+                  className={category === f.id ? 'selected' : ''}
+                  onClick={() => setCategory(f.id)}
+                >
+                  {s.ar ? f.ar : f.en}
+                  {f.id === 'all' && <span>{products.length.toString().padStart(2, '0')}</span>}
+                </button>
+              ))}
+            </div>
+            <label className="sort">
+              <SlidersHorizontal size={16} />
+              <select
+                aria-label="Sort products"
+                value={sort}
+                onChange={(e) => setSort(e.target.value)}
+              >
+                <option value="featured">{s.ar ? 'مختاراتنا' : 'Our favorites'}</option>
+                <option value="low">{s.ar ? 'السعر: الأقل أولاً' : 'Price: low to high'}</option>
+                <option value="high">{s.ar ? 'السعر: الأعلى أولاً' : 'Price: high to low'}</option>
+              </select>
+            </label>
+          </div>
+          {(s.searchOpen || s.query) && (
+            <div className="search-box">
+              <Search size={19} />
+              <input
+                autoFocus
+                aria-label="Search the collection"
+                placeholder={s.ar ? 'ابحث عن قطعتك المفضلة...' : 'Find a piece you love...'}
+                value={s.query}
+                onChange={(e) => s.setQuery(e.target.value)}
+              />
+              <button
+                aria-label="Close search"
+                onClick={() => {
+                  s.setQuery('');
+                  s.setSearchOpen(false);
+                }}
+              >
+                <X size={19} />
+              </button>
+            </div>
+          )}
+          <div className="product-grid">
+            {filtered.map((p, index) => (
+              <ProductCard key={p.id} product={p} index={index} />
+            ))}
+          </div>
+          {filtered.length === 0 && (
+            <div className="no-results">
+              <Search size={30} />
+              <h3>{s.ar ? 'لا توجد نتائج' : 'No pieces found just yet.'}</h3>
+              <button
+                className="text-button"
+                onClick={() => {
+                  setCategory('all');
+                  s.setQuery('');
+                }}
+              >
+                {s.ar ? 'اعرض كل القطع' : 'Explore all pieces'}
+                <ArrowRight size={16} />
+              </button>
+            </div>
+          )}
+          <div className="collection-end">
+            <span>
+              {s.ar ? 'تفاصيل صغيرة. فرق كبير.' : 'Small details. A different kind of everyday.'}
+            </span>
+            <span className="collection-mark">✳</span>
+          </div>
+        </section>
+        <section className="ritual" id="ritual">
+          <div className="container ritual-grid">
+            <div className="ritual-image">
+              <img
+                src="/products/midnight.jpg"
+                alt="Smoke cascading through the Midnight Falls burner"
+                loading="lazy"
+              />
+              <span className="ritual-image-caption">THE ART OF DOING A LITTLE LESS.</span>
+              <div className="ritual-image-tag">
+                <Flame size={23} />
+                <span>
+                  DEALS
+                  <br />
+                  RITUALS
+                </span>
+              </div>
+            </div>
+            <div className="ritual-copy">
+              <span className="eyebrow">{s.ar ? 'اجعل اللحظة لك' : 'LESS RUSH. MORE RITUAL.'}</span>
+              <h2>
+                {s.ar ? (
+                  <>
+                    بعض اللحظات
+                    <br />
+                    تستحق <em>الهدوء.</em>
+                  </>
+                ) : (
+                  <>
+                    Some moments
+                    <br />
+                    deserve a<br />
+                    <em>slower pace.</em>
+                  </>
+                )}
+              </h2>
+              <p>
+                {s.ar
+                  ? 'دع العالم ينتظر قليلاً. ضوء دافئ، كتابك المفضل، ودخان ينساب بهدوء. هذا ركنك، وهذه لحظتك.'
+                  : 'Let the world wait a little. A warm light, your favorite book, and a cascade of smoke gently finding its way down. Your corner. Your moment.'}
+              </p>
+              <div className="ritual-steps">
+                {[
+                  {
+                    n: '01',
+                    en: 'Find your corner',
+                    ar: 'اختر ركنك',
+                    text: 'A quiet, ventilated spot. A heat-resistant surface.',
+                    arText: 'مكان هادئ جيد التهوية وسطح مقاوم للحرارة.',
+                  },
+                  {
+                    n: '02',
+                    en: 'Light your ritual',
+                    ar: 'ابدأ طقسك',
+                    text: 'Use a backflow cone with a hollow bottom.',
+                    arText: 'استخدم مخروط بخور انسيابي بفتحة سفلية.',
+                  },
+                  {
+                    n: '03',
+                    en: 'Take a little time',
+                    ar: 'خذ لحظتك',
+                    text: 'Stay nearby, breathe easy, and enjoy the flow.',
+                    arText: 'ابقَ بجوار المبخرة واستمتع بانسياب الدخان.',
+                  },
+                ].map((step) => (
+                  <div key={step.n}>
+                    <span>{step.n}</span>
+                    <div>
+                      <h3>{s.ar ? step.ar : step.en}</h3>
+                      <p>{s.ar ? step.arText : step.text}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <a href="#collection" className="text-button">
+                {s.ar ? 'اكتشف المجموعة' : 'Explore the collection'}
+                <ArrowUpRight size={18} />
+              </a>
+            </div>
+          </div>
+        </section>
+        <section className="faq container">
+          <div>
+            <span className="eyebrow">{s.ar ? 'من الجيد معرفة' : 'A FEW GOOD THINGS TO KNOW'}</span>
+            <h2>
+              {s.ar ? (
+                <>
+                  القليل من
+                  <br />
+                  <em>الوضوح.</em>
+                </>
+              ) : (
+                <>
+                  A little
+                  <br />
+                  <em>clarity.</em>
+                </>
+              )}
+            </h2>
+            <p>
+              {s.ar ? 'كل ما تحتاجه للحظتك الأولى.' : 'Everything you need for your first moment.'}
+            </p>
+          </div>
+          <div className="faq-list">
+            {[
+              {
+                en: 'What makes these burners different?',
+                ar: 'ما الذي يميز هذه المباخر؟',
+                text: 'Backflow incense cones have a small hole underneath. Their smoke flows down through the burner, creating the waterfall effect shown in the photographs.',
+                arText:
+                  'مخاريط البخور الانسيابي بها فتحة صغيرة أسفلها. يتدفق الدخان عبر المبخرة ليصنع تأثير الشلال الظاهر في الصور.',
+              },
+              {
+                en: 'Are incense cones included?',
+                ar: 'هل تشمل مخاريط البخور؟',
+                text: 'The Golden Ritual Set includes incense cones. Other burners are sold separately from cones. Our Incense pack contains 10 backflow cones for EGP 149.',
+                arText:
+                  'طقم الطقوس الذهبي يشمل مخاريط بخور. المباخر الأخرى تباع منفصلة عن البخور. عبوة البخور تحتوي على ١٠ مخاريط انسيابية بسعر ١٤٩ ج.م.',
+              },
+              {
+                en: 'How can I pay?',
+                ar: 'كيف يمكنني الدفع؟',
+                text: 'Choose cash on delivery at checkout. Visa, Mastercard, and mobile wallets appear when the store’s payment service is available. Your card information is entered directly on the payment provider’s secure page.',
+                arText:
+                  'اختر الدفع عند الاستلام. تظهر فيزا وماستركارد والمحافظ عندما تتوفر خدمة الدفع. تُدخل بيانات بطاقتك مباشرة على صفحة مزود الدفع الآمنة.',
+              },
+              {
+                en: 'How do I care for my piece?',
+                ar: 'كيف أعتني بقطعتى؟',
+                text: 'Let the burner cool completely before cleaning. Wipe away residue gently with a soft cloth. Keep it on a stable, heat-resistant surface, away from children and pets. Never leave burning incense unattended.',
+                arText:
+                  'اترك المبخرة تبرد تمامًا قبل التنظيف. امسح البقايا برفق بقطعة قماش ناعمة. ضعها على سطح ثابت مقاوم للحرارة بعيدًا عن الأطفال والحيوانات. لا تترك البخور مشتعلاً دون مراقبة.',
+              },
+            ].map((f) => (
+              <details key={f.en}>
+                <summary>
+                  {s.ar ? f.ar : f.en}
+                  <Plus size={18} />
+                </summary>
+                <p>{s.ar ? f.arText : f.text}</p>
+              </details>
+            ))}
+          </div>
+        </section>
+        <section className="closing">
+          <div className="container">
+            <span>✳</span>
+            <h2>
+              {s.ar ? (
+                <>
+                  مساحتك.
+                  <br />
+                  <em>بطريقتك.</em>
+                </>
+              ) : (
+                <>
+                  Your space.
+                  <br />
+                  <em>A little more you.</em>
+                </>
+              )}
+            </h2>
+            <a href="#collection" className="button dark">
+              {s.ar ? 'تسوق لحظتك' : 'Shop your moment'}
+              <ArrowUpRight size={20} />
+            </a>
+            <p>
+              {s.ar ? 'أشياء جميلة. لحظات تستحقها.' : 'Beautiful things. Well-deserved moments.'}
+            </p>
+          </div>
+        </section>
+      </main>
+      <Footer />
+    </>
+  );
+}
+function ProductCard({ product: p, index }: { product: Product; index: number }) {
+  const s = useStore(),
+    saved = s.favorites.includes(p.id),
+    available = s.demo || (s.stock[p.id] || 0) > 0;
+  return (
+    <article className="product-card">
+      <div className="product-photo">
+        <button
+          className="product-open"
+          onClick={() => s.openProduct(p)}
+          aria-label={`View ${p.name}`}
+        >
+          <img src={p.image} alt={p.name} loading="lazy" />
+        </button>
+        {p.tag && (
+          <span className="product-tag">
+            {s.ar
+              ? ['القطعة المميزة', 'مختاراتنا', 'هدية مميزة'][
+                  p.id === 'ember-flow' ? 0 : p.id === 'obsidian-cascade' ? 1 : 2
+                ]
+              : p.tag}
+          </span>
+        )}
+        <button
+          className={`favorite ${saved ? 'active' : ''}`}
+          aria-label={saved ? `Unsave ${p.name}` : `Save ${p.name}`}
+          aria-pressed={saved}
+          onClick={() => s.toggleFavorite(p.id)}
+        >
+          <Heart size={18} />
+        </button>
+        <button className="quick-view" onClick={() => s.openProduct(p)}>
+          {s.ar ? 'اكتشف القطعة' : 'A closer look'}
+          <ArrowUpRight size={16} />
+        </button>
+      </div>
+      <div className="product-info">
+        <div>
+          <span className="product-category">
+            {s.ar
+              ? filters.find((f) => f.id === p.category)?.ar
+              : p.category === 'sets'
+                ? 'RITUAL SET'
+                : p.category === 'incense'
+                  ? 'INCENSE · 10 PIECES'
+                  : 'BACKFLOW INCENSE'}
+          </span>
+          <button className="product-name" onClick={() => s.openProduct(p)}>
+            {s.ar ? p.ar : p.name}
+          </button>
+          <p className="product-price">
+            <span>EGP</span> {money(p.price, s.ar)}
+          </p>
+        </div>
+        <button
+          className="product-add"
+          aria-label={`Add ${p.name} to bag`}
+          disabled={!available}
+          onClick={() => s.add(p.id)}
+        >
+          {available ? <Plus size={21} /> : <span>×</span>}
+        </button>
+      </div>
+      <span className="product-number">{String(index + 1).padStart(2, '0')}</span>
+    </article>
+  );
+}

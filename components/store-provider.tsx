@@ -1,0 +1,715 @@
+'use client';
+import { createContext, useContext, useEffect, useState, useRef, useCallback } from 'react';
+import Link from 'next/link';
+import {
+  ArrowUpRight,
+  ArrowRight,
+  Check,
+  Heart,
+  Minus,
+  Plus,
+  ShoppingBag,
+  Trash2,
+  Truck,
+  X,
+  Flame,
+  Package,
+  Search,
+  ChevronRight,
+} from 'lucide-react';
+import {
+  products,
+  calculate,
+  money,
+  FREE_SHIPPING,
+  type Product,
+  type CartItem,
+} from '@/lib/catalog';
+
+type StoreContext = {
+  cart: CartItem[];
+  favorites: string[];
+  ar: boolean;
+  setAr: (ar: boolean) => void;
+  add: (id: string, q?: number) => void;
+  quantity: (id: string, q: number) => void;
+  clear: () => void;
+  toggleFavorite: (id: string) => void;
+  openProduct: (p: Product) => void;
+  openBag: () => void;
+  openSaved: () => void;
+  query: string;
+  setQuery: (s: string) => void;
+  searchOpen: boolean;
+  setSearchOpen: (s: boolean) => void;
+  stock: Record<string, number>;
+  demo: boolean;
+  payments: { cod: boolean; card: boolean; wallet: boolean };
+  toast: (s: string) => void;
+};
+const Context = createContext<StoreContext | null>(null);
+export const useStore = () => {
+  const s = useContext(Context);
+  if (!s) throw new Error('Missing store provider');
+  return s;
+};
+export function StoreProvider({ children }: { children: React.ReactNode }) {
+  const [cart, setCart] = useState<CartItem[]>([]),
+    [favorites, setFavorites] = useState<string[]>([]),
+    [ar, setAr] = useState(false),
+    [ready, setReady] = useState(false);
+  const [panel, setPanel] = useState<'bag' | 'saved' | null>(null),
+    [product, setProduct] = useState<Product | null>(null),
+    [query, setQuery] = useState(''),
+    [searchOpen, setSearchOpen] = useState(false);
+  const [stock, setStock] = useState<Record<string, number>>({}),
+    [demo, setDemo] = useState(true),
+    [payments, setPayments] = useState({ cod: false, card: false, wallet: false });
+  const [message, setMessage] = useState('');
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    try {
+      const stored = JSON.parse(localStorage.getItem('deals-bag') || '[]');
+      if (Array.isArray(stored))
+        setCart(
+          stored.filter(
+            (i) =>
+              products.some((p) => p.id === i?.id) &&
+              Number.isInteger(i.quantity) &&
+              i.quantity > 0 &&
+              i.quantity <= 10,
+          ),
+        );
+      const saved = JSON.parse(localStorage.getItem('deals-saved') || '[]');
+      if (Array.isArray(saved))
+        setFavorites(saved.filter((id) => products.some((p) => p.id === id)));
+      setAr(localStorage.getItem('deals-language') === 'ar');
+    } catch {}
+    setReady(true);
+    if (new URLSearchParams(window.location.search).get('search') === '1') setSearchOpen(true);
+    fetch('/api/catalog')
+      .then((r) => r.json())
+      .then((d) => {
+        setStock(d.stock || {});
+        setDemo(d.demo);
+        setPayments(d.payments);
+      })
+      .catch(() => {});
+  }, []);
+  useEffect(() => {
+    if (ready) {
+      try {
+        localStorage.setItem('deals-bag', JSON.stringify(cart));
+        localStorage.setItem('deals-saved', JSON.stringify(favorites));
+        localStorage.setItem('deals-language', ar ? 'ar' : 'en');
+      } catch {}
+    }
+  }, [cart, favorites, ar, ready]);
+  useEffect(() => {
+    document.documentElement.lang = ar ? 'ar' : 'en';
+    document.documentElement.dir = ar ? 'rtl' : 'ltr';
+  }, [ar]);
+  const toast = useCallback((s: string) => {
+    setMessage(s);
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => setMessage(''), 3000);
+  }, []);
+  const add = (id: string, q = 1) => {
+    const p = products.find((p) => p.id === id);
+    if (!p) return;
+    const existing = cart.find((i) => i.id === id)?.quantity || 0;
+    const limit = demo ? 10 : Math.min(10, stock[id] || 0);
+    if (existing + q > limit) {
+      toast(ar ? 'الكمية المطلوبة غير متاحة' : 'That quantity is not available.');
+      return;
+    }
+    setCart((current) =>
+      current.some((i) => i.id === id)
+        ? current.map((i) => (i.id === id ? { ...i, quantity: i.quantity + q } : i))
+        : [...current, { id, quantity: q }],
+    );
+    toast(ar ? 'تمت الإضافة إلى الحقيبة' : `${p.name} added to your bag`);
+  };
+  const quantity = (id: string, q: number) =>
+    setCart((c) =>
+      q <= 0
+        ? c.filter((i) => i.id !== id)
+        : c.map((i) =>
+            i.id === id
+              ? { ...i, quantity: Math.min(q, demo ? 10 : Math.min(10, stock[id] || i.quantity)) }
+              : i,
+          ),
+    );
+  return (
+    <Context.Provider
+      value={{
+        cart,
+        favorites,
+        ar,
+        setAr,
+        add,
+        quantity,
+        clear: () => setCart([]),
+        toggleFavorite: (id) =>
+          setFavorites((f) => (f.includes(id) ? f.filter((x) => x !== id) : [...f, id])),
+        openProduct: setProduct,
+        openBag: () => setPanel('bag'),
+        openSaved: () => setPanel('saved'),
+        query,
+        setQuery,
+        searchOpen,
+        setSearchOpen,
+        stock,
+        demo,
+        payments,
+        toast,
+      }}
+    >
+      {children}
+      {panel && (
+        <Dialog
+          label={panel === 'bag' ? 'Your shopping bag' : 'Your saved pieces'}
+          drawer
+          onClose={() => setPanel(null)}
+        >
+          {panel === 'bag' ? (
+            <Bag close={() => setPanel(null)} />
+          ) : (
+            <Saved close={() => setPanel(null)} />
+          )}
+        </Dialog>
+      )}
+      {product && (
+        <Dialog label={ar ? product.ar : product.name} onClose={() => setProduct(null)}>
+          <ProductDetail product={product} close={() => setProduct(null)} />
+        </Dialog>
+      )}
+      <div className={`toast ${message ? 'show' : ''}`} role="status">
+        <span className="toast-check">
+          <Check size={16} />
+        </span>
+        {message}
+      </div>
+    </Context.Provider>
+  );
+}
+export function Brand() {
+  return (
+    <Link href="/" className="brand" aria-label="Deals home">
+      deals
+      <span className="brand-dot" />
+    </Link>
+  );
+}
+export function Header() {
+  const s = useStore();
+  const count = s.cart.reduce((n, i) => n + i.quantity, 0);
+  return (
+    <>
+      <div className="announcement">
+        <span>{s.ar ? 'طقوس صغيرة. لحظات جميلة.' : 'Little rituals. Lovely moments.'}</span>
+        <span>
+          {s.ar ? 'شحن مجاني للطلبات فوق ١٬٥٠٠ ج.م' : 'Free delivery on orders over EGP 1,500'}{' '}
+          <ArrowUpRight size={13} />
+        </span>
+      </div>
+      <header className="header">
+        <div className="container nav">
+          <Brand />
+          <nav className="desktop-nav" aria-label="Main navigation">
+            <Link href="/#collection">{s.ar ? 'تسوق المجموعة' : 'Shop the collection'}</Link>
+            <Link href="/#ritual">{s.ar ? 'فن الاسترخاء' : 'The ritual'}</Link>
+            <Link href="/track">{s.ar ? 'تتبع الطلب' : 'Track an order'}</Link>
+          </nav>
+          <div className="nav-actions">
+            <button className="language" onClick={() => s.setAr(!s.ar)}>
+              {s.ar ? 'EN' : 'العربية'}
+            </button>
+            <button
+              className="icon-button"
+              aria-label="Search products"
+              onClick={() => {
+                if (window.location.pathname !== '/') {
+                  window.location.href = '/?search=1#collection';
+                  return;
+                }
+                s.setSearchOpen(!s.searchOpen);
+                if (!s.searchOpen) window.location.hash = 'collection';
+              }}
+            >
+              <Search size={20} />
+            </button>
+            <button
+              className="icon-button saved-nav"
+              aria-label="Saved pieces"
+              onClick={s.openSaved}
+            >
+              <Heart size={20} />
+              {s.favorites.length > 0 && <span className="small-dot" />}
+            </button>
+            <button className="bag-button" onClick={s.openBag}>
+              <ShoppingBag size={18} />
+              <span className="bag-word">{s.ar ? 'حقيبتي' : 'Bag'}</span>
+              <span className="bag-count">{count}</span>
+            </button>
+          </div>
+        </div>
+      </header>
+      <nav className="mobile-nav" aria-label="Mobile navigation">
+        <Link href="/#collection">
+          <Flame size={20} />
+          {s.ar ? 'تسوق' : 'Explore'}
+        </Link>
+        <button onClick={s.openSaved}>
+          <Heart size={20} />
+          {s.ar ? 'المفضلة' : 'Saved'}
+        </button>
+        <button onClick={s.openBag}>
+          <ShoppingBag size={20} />
+          {s.ar ? 'حقيبتي' : 'Bag'}
+          {count > 0 && <b>{count}</b>}
+        </button>
+        <Link href="/orders">
+          <Package size={20} />
+          {s.ar ? 'طلباتي' : 'Orders'}
+        </Link>
+      </nav>
+    </>
+  );
+}
+export function Footer() {
+  const { ar, demo } = useStore();
+  return (
+    <footer className="footer">
+      <div className="container footer-main">
+        <div>
+          <Brand />
+          <p>
+            {ar
+              ? 'أشياء جميلة. لحظات تستحق التوقف.'
+              : 'Beautiful things. Moments worth slowing down for.'}
+          </p>
+        </div>
+        <div className="footer-links">
+          <Link href="/#collection">{ar ? 'تسوق' : 'Shop'}</Link>
+          <Link href="/#ritual">{ar ? 'دليل الطقوس' : 'Ritual guide'}</Link>
+          <Link href="/orders">{ar ? 'طلباتي' : 'My orders'}</Link>
+          <Link href="/policies">{ar ? 'الشحن والعناية' : 'Delivery & care'}</Link>
+        </div>
+        <div className="footer-note">
+          <p>{ar ? 'صُنع للحظاتك الهادئة.' : 'For your quieter moments.'}</p>
+          <div className="payment-logos">
+            <b>VISA</b>
+            <span>●●</span>
+            <span>COD</span>
+            <span>Wallets</span>
+          </div>
+          <small>
+            {ar ? 'طرق الدفع حسب التوفر عند إتمام الطلب' : 'Payment availability shown at checkout'}
+          </small>
+        </div>
+      </div>
+      <div className="container footer-bottom">
+        <span>
+          © {new Date().getFullYear()} Deals. {ar ? 'لحظتك تبدأ هنا.' : 'Your moment starts here.'}
+        </span>
+        <span>
+          {demo ? 'Preview store · sample prices · demo orders' : 'Egypt · EGP'}{' '}
+          <span className="footer-separator">/</span>{' '}
+          <Link href="/studio">
+            Store Studio <ArrowUpRight size={12} />
+          </Link>
+        </span>
+      </div>
+    </footer>
+  );
+}
+function Dialog({
+  children,
+  label,
+  drawer,
+  onClose,
+}: {
+  children: React.ReactNode;
+  label: string;
+  drawer?: boolean;
+  onClose: () => void;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    ref.current?.showModal();
+    return () => ref.current?.close();
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      className={`dialog ${drawer ? 'drawer' : ''}`}
+      aria-label={label}
+      onCancel={onClose}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div className="dialog-inner">{children}</div>
+    </dialog>
+  );
+}
+function ProductDetail({ product: p, close }: { product: Product; close: () => void }) {
+  const s = useStore(),
+    [image, setImage] = useState(p.image),
+    [q, setQ] = useState(1);
+  const available = s.demo || (s.stock[p.id] || 0) > 0;
+  return (
+    <div className="product-detail">
+      <button className="close-button detail-close" onClick={close} aria-label="Close product">
+        <X size={20} />
+      </button>
+      <div className="detail-image">
+        <img src={image} alt={p.name} />
+        {p.alternate && (
+          <div className="thumbnails">
+            {[p.image, p.alternate].map((img) => (
+              <button
+                key={img}
+                className={img === image ? 'selected' : ''}
+                onClick={() => setImage(img)}
+                aria-label="View product photo"
+              >
+                <img src={img} alt="" />
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+      <div className="detail-copy">
+        <span className="eyebrow">
+          {s.ar ? 'أشياء للحظات الهادئة' : 'OBJECTS FOR A SLOWER MOMENT'}
+        </span>
+        <h2>{s.ar ? p.ar : p.name}</h2>
+        <p className="detail-price">
+          <span>EGP</span> {money(p.price, s.ar)}
+        </p>
+        <p>{s.ar ? p.arDescription : p.description}</p>
+        <div className="detail-meta">
+          <span>
+            <Flame size={17} />
+            {p.category === 'incense'
+              ? s.ar
+                ? 'مخاريط بخور انسيابي'
+                : 'Backflow incense cones'
+              : s.ar
+                ? 'مبخرة بخور انسيابي'
+                : 'Backflow incense burner'}
+          </span>
+          <span>
+            <Package size={17} />
+            {p.category === 'incense'
+              ? s.ar
+                ? '١٠ قطع في العبوة · المبخرة تباع منفصلة'
+                : '10 pieces per pack · burner sold separately'
+              : p.category === 'sets'
+                ? s.ar
+                  ? 'مخاريط البخور ضمن الطقم'
+                  : 'Includes backflow incense cones'
+                : s.ar
+                  ? 'مخاريط البخور تباع منفصلة'
+                  : 'Backflow cones sold separately'}
+          </span>
+        </div>
+        <div className="detail-buy">
+          <Quantity
+            q={q}
+            minus={() => setQ(Math.max(1, q - 1))}
+            plus={() => setQ(Math.min(s.demo ? 10 : Math.min(10, s.stock[p.id] || 1), q + 1))}
+          />
+          <button className="button primary" disabled={!available} onClick={() => s.add(p.id, q)}>
+            {available ? (s.ar ? 'أضف للحقيبة' : 'Add to bag') : s.ar ? 'غير متاح' : 'Sold out'}
+            <ShoppingBag size={18} />
+          </button>
+          <button
+            className={`icon-button favorite-detail ${s.favorites.includes(p.id) ? 'active' : ''}`}
+            onClick={() => s.toggleFavorite(p.id)}
+            aria-label="Save product"
+          >
+            <Heart size={21} />
+          </button>
+        </div>
+        {p.category === 'incense' && (
+          <p className="pack-note">
+            {s.ar
+              ? `الكمية: ${money(q, true)} عبوة = ${money(q * 10, true)} قطعة`
+              : `${q} ${q === 1 ? 'pack' : 'packs'} = ${q * 10} incense cones`}
+          </p>
+        )}
+        <p className="detail-delivery">
+          <Truck size={17} />
+          {s.ar ? 'شحن مجاني للطلبات فوق ١٬٥٠٠ ج.م' : 'Complimentary delivery over EGP 1,500'}
+        </p>
+        <details className="detail-accordion">
+          <summary>
+            {s.ar ? 'طقسك الأول' : 'Your first ritual'}
+            <Plus size={16} />
+          </summary>
+          <p>
+            {s.ar
+              ? 'ضع المبخرة على سطح مقاوم للحرارة وفي مكان جيد التهوية. استخدم مخاريط البخور الانسيابي ذات الفتحة السفلية. أبقها بعيدًا عن الأطفال والحيوانات ولا تتركها مشتعلة دون مراقبة.'
+              : 'Place on a heat-resistant surface in a ventilated room. Use hollow-bottom backflow incense cones. Keep away from children and pets, and never leave burning incense unattended.'}
+          </p>
+        </details>
+        <small className="muted">
+          {p.category === 'incense'
+            ? s.ar
+              ? 'السعر للعبوة التي تحتوي على ١٠ قطع.'
+              : 'Price is per pack of 10 pieces.'
+            : s.demo
+              ? s.ar
+                ? 'أسعار العرض تجريبية.'
+                : 'Preview pricing. Product details to be confirmed before launch.'
+              : s.ar
+                ? 'راجع معلومات المنتج قبل الطلب.'
+                : 'Check the photos and care guide before ordering.'}
+        </small>
+      </div>
+    </div>
+  );
+}
+export function Quantity({ q, minus, plus }: { q: number; minus: () => void; plus: () => void }) {
+  return (
+    <div className="quantity">
+      <button onClick={minus} aria-label="Decrease quantity">
+        <Minus size={14} />
+      </button>
+      <span>{q}</span>
+      <button onClick={plus} disabled={q >= 10} aria-label="Increase quantity">
+        <Plus size={14} />
+      </button>
+    </div>
+  );
+}
+export function IncenseAddon() {
+  const s = useStore();
+  const incense = products.find((p) => p.id === 'incense-10')!;
+  if (
+    !s.cart.some((i) => products.find((p) => p.id === i.id)?.category !== 'incense') ||
+    s.cart.some((i) => i.id === incense.id) ||
+    (!s.demo && !(s.stock[incense.id] > 0))
+  )
+    return null;
+  return (
+    <div className="incense-addon">
+      <button
+        type="button"
+        className="addon-photo"
+        onClick={() => s.openProduct(incense)}
+        aria-label="View 10-piece incense pack"
+      >
+        <img src={incense.image} alt="Magic Incense pack, 10 pieces" />
+      </button>
+      <div>
+        <span className="eyebrow">{s.ar ? 'أكمل طقسك' : 'COMPLETE YOUR RITUAL'}</span>
+        <h3>{s.ar ? 'بخور · ١٠ قطع' : 'Incense · 10 pieces'}</h3>
+        <p>
+          EGP {money(incense.price, s.ar)} <span>{s.ar ? '/ عبوة' : '/ pack'}</span>
+        </p>
+      </div>
+      <button
+        type="button"
+        className="addon-add"
+        onClick={() => s.add(incense.id)}
+        aria-label="Add 10-piece incense pack"
+      >
+        <Plus size={16} />
+        <span>{s.ar ? 'أضف' : 'Add'}</span>
+      </button>
+    </div>
+  );
+}
+function Bag({ close }: { close: () => void }) {
+  const s = useStore();
+  const totals = s.cart.length ? calculate(s.cart) : null;
+  return (
+    <>
+      <div className="drawer-heading">
+        <div>
+          <span className="eyebrow">
+            {s.ar ? 'مكان للأشياء الجميلة' : 'A PLACE FOR BEAUTIFUL THINGS'}
+          </span>
+          <h2>
+            {s.ar ? 'حقيبتك' : 'Your bag'}{' '}
+            <span>({s.cart.reduce((n, i) => n + i.quantity, 0)})</span>
+          </h2>
+        </div>
+        <button className="close-button" onClick={close} aria-label="Close bag">
+          <X size={22} />
+        </button>
+      </div>
+      {totals ? (
+        <>
+          <div className="shipping-progress">
+            <p>
+              <Truck size={16} />
+              {totals.subtotal >= FREE_SHIPPING
+                ? s.ar
+                  ? 'شحن مجاني لطلبك'
+                  : 'Your delivery is on us.'
+                : s.ar
+                  ? `أضف ${money(FREE_SHIPPING - totals.subtotal, true)} ج.م للشحن المجاني`
+                  : `You're EGP ${money(FREE_SHIPPING - totals.subtotal)} from free delivery.`}
+            </p>
+            <div>
+              <span
+                style={{ width: `${Math.min(100, (totals.subtotal / FREE_SHIPPING) * 100)}%` }}
+              />
+            </div>
+          </div>
+          <div className="bag-items">
+            {totals.lines.map((l) => {
+              const p = products.find((p) => p.id === l.id)!;
+              return (
+                <div className="bag-item" key={l.id}>
+                  <img src={l.image} alt={l.name} />
+                  <div>
+                    <span className="eyebrow">
+                      {p.category === 'incense'
+                        ? s.ar
+                          ? '١٠ قطع في العبوة'
+                          : '10 PIECES PER PACK'
+                        : s.ar
+                          ? 'بخور انسيابي'
+                          : 'BACKFLOW COLLECTION'}
+                    </span>
+                    <h3>{s.ar ? p.ar : l.name}</h3>
+                    <p>EGP {money(l.price, s.ar)}</p>
+                    <Quantity
+                      q={l.quantity}
+                      minus={() => s.quantity(l.id, l.quantity - 1)}
+                      plus={() => s.quantity(l.id, l.quantity + 1)}
+                    />
+                  </div>
+                  <button
+                    className="remove-button"
+                    onClick={() => s.quantity(l.id, 0)}
+                    aria-label={`Remove ${l.name}`}
+                  >
+                    <Trash2 size={16} />
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+          <IncenseAddon />
+          <div className="bag-summary">
+            <div>
+              <span>{s.ar ? 'المجموع الفرعي' : 'Subtotal'}</span>
+              <strong>EGP {money(totals.subtotal, s.ar)}</strong>
+            </div>
+            <p>{s.ar ? 'الشحن يُحسب عند إتمام الطلب.' : 'Delivery calculated at checkout.'}</p>
+            <Link className="button primary" href="/checkout" onClick={close}>
+              {s.ar ? 'إتمام الطلب' : 'Continue to checkout'}
+              <ArrowRight size={18} />
+            </Link>
+            <div className="bag-payment">
+              <span>VISA</span>
+              <span>Mastercard</span>
+              <span>{s.ar ? 'الدفع عند الاستلام' : 'Cash on delivery'}</span>
+            </div>
+          </div>
+        </>
+      ) : (
+        <Empty
+          icon={<ShoppingBag size={36} />}
+          title={s.ar ? 'حقيبتك تنتظر شيئًا جميلًا' : 'Your bag is waiting for something lovely.'}
+          text={
+            s.ar
+              ? 'اكتشف قطعة تناسب ركنك الهادئ.'
+              : 'Find the piece that makes your space feel like you.'
+          }
+          close={close}
+        />
+      )}
+    </>
+  );
+}
+function Saved({ close }: { close: () => void }) {
+  const s = useStore();
+  return (
+    <>
+      <div className="drawer-heading">
+        <div>
+          <span className="eyebrow">{s.ar ? 'لوقت لاحق' : 'KEEP THE GOOD THINGS CLOSE'}</span>
+          <h2>{s.ar ? 'قطعك المفضلة' : 'Saved pieces'}</h2>
+        </div>
+        <button className="close-button" onClick={close} aria-label="Close saved pieces">
+          <X size={22} />
+        </button>
+      </div>
+      {s.favorites.length ? (
+        <div className="saved-list">
+          {products
+            .filter((p) => s.favorites.includes(p.id))
+            .map((p) => (
+              <div className="saved-item" key={p.id}>
+                <button
+                  onClick={() => {
+                    close();
+                    s.openProduct(p);
+                  }}
+                >
+                  <img src={p.image} alt={p.name} />
+                </button>
+                <div>
+                  <h3>{s.ar ? p.ar : p.name}</h3>
+                  <p>EGP {money(p.price, s.ar)}</p>
+                  <button className="text-button" onClick={() => s.add(p.id)}>
+                    {s.ar ? 'أضف للحقيبة' : 'Add to bag'}
+                    <Plus size={14} />
+                  </button>
+                </div>
+                <button
+                  className="icon-button active"
+                  onClick={() => s.toggleFavorite(p.id)}
+                  aria-label="Unsave product"
+                >
+                  <Heart size={18} />
+                </button>
+              </div>
+            ))}
+        </div>
+      ) : (
+        <Empty
+          icon={<Heart size={36} />}
+          title={s.ar ? 'احتفظ بما يعجبك' : 'A little collection of your own.'}
+          text={
+            s.ar
+              ? 'اضغط القلب لحفظ القطع المفضلة.'
+              : 'Tap the heart on anything you love. It will be waiting right here.'
+          }
+          close={close}
+        />
+      )}
+    </>
+  );
+}
+function Empty({
+  icon,
+  title,
+  text,
+  close,
+}: {
+  icon: React.ReactNode;
+  title: string;
+  text: string;
+  close: () => void;
+}) {
+  return (
+    <div className="empty-state">
+      {icon}
+      <h3>{title}</h3>
+      <p>{text}</p>
+      <Link href="/#collection" className="button primary" onClick={close}>
+        Explore the collection
+        <ArrowUpRight size={18} />
+      </Link>
+    </div>
+  );
+}

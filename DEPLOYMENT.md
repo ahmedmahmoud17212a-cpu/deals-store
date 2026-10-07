@@ -1,0 +1,56 @@
+# Publishing Deals
+
+## Public preview on Render
+
+The included `render.yaml` prepares one **Free Node web service** in demo mode. It creates no database, disk, or paid service. The public store works without a ChatGPT account; only `/studio` requires the private store password. No demo order is charged or fulfilled, and Visa/card/wallet checkout stays disabled.
+
+1. [Create or sign in to your Render account](https://dashboard.render.com/register). Complete any account verification yourself.
+2. Put the contents of this `deals` folder in the root of your own GitHub or GitLab repository. Keep `.env.local`, `node_modules`, `.next`, and `data` excluded.
+3. In Render, create a **Blueprint**, connect that repository, and select its `render.yaml`. Review that the service is **Free** before deploying. This configuration does not authorize a paid upgrade.
+4. After the build succeeds, open the service's `https://...onrender.com` address. Test browsing, the EGP 149 incense pack, demo COD checkout, tracking, and Studio.
+
+Render uses a Node web service for Next.js apps with server routes. This Blueprint builds with `npm install && npm run build` and starts with `APP_URL="${APP_URL:-$RENDER_EXTERNAL_URL}" npm run start -- --hostname 0.0.0.0 --port "$PORT"`. The startup shell expands these variables: an explicit `APP_URL` is preserved; otherwise the app receives Render's public `RENDER_EXTERNAL_URL`. It listens on Render's assigned port on all interfaces. Cookie and origin checks therefore use the public HTTPS address. [Render Next.js deployment](https://render.com/docs/deploy-nextjs-app), [default environment variables](https://render.com/docs/environment-variables).
+
+Render supports self-referencing default environment variables, but this setup does not need a `fromService` reference. URL assignment happens when the service starts rather than during Blueprint synchronization. The dollar expressions are shell syntax in the start command, not Blueprint interpolation. [Blueprint environment variable rules](https://render.com/docs/blueprint-spec#setting-environment-variables).
+
+Render generates `ADMIN_PASSWORD` and `SESSION_SECRET` privately. The account owner can open the service's **Environment** settings to retrieve `ADMIN_PASSWORD` and use it at `/studio`. Keep it out of public messages, source code, screenshots, and build logs. If it is lost, replace it in those settings; rotate `SESSION_SECRET` too if existing admin sessions need to be revoked. The Blueprint disables automatic redeploys after source pushes; trigger later deploys from the dashboard. [Blueprint settings and generated secrets](https://render.com/docs/blueprint-spec).
+
+**Demo records are temporary.** This mode saves orders and inventory changes to the service's local filesystem. Render Free discards filesystem changes on restart, redeploy, or idle spin-down, so demo orders, inventory edits, and their tracking access can disappear. Free services sleep after 15 minutes without traffic and take time to wake on the next visit. Use this setup for a shareable preview, with sample customer details, before choosing durable production hosting. [Render Free limitations](https://render.com/docs/free).
+
+If you add a custom domain, set `APP_URL` to its canonical HTTPS address and redirect the old address before taking orders. Keep `STORE_MODE=demo` until the live setup below has been completed and verified.
+
+## A Node hosting service
+
+Push this folder to your own repository, excluding `.env.local`, `node_modules`, `.next`, and `data`. Configure a Node 22+ host with install `npm install`, build `npm run build`, and start `npm run start`. The app needs a Node runtime, an HTTPS domain, and PostgreSQL in live mode. Use your platform's private environment-variable settings, never commit secrets. If using pnpm, use `pnpm install --frozen-lockfile` and `pnpm build`.
+
+Set `STORE_MODE=live`, a correct HTTPS `APP_URL`, `DATABASE_URL`, `ADMIN_PASSWORD`, and `SESSION_SECRET`. Initialize the database once from a trusted terminal using `npm run db:setup` with the database environment variables. Add actual inventory quantities in `/studio`. Configure Paymob test keys, verify the entire sandbox checkout/callback loop, and only then replace all matching credentials and integration IDs with live values.
+
+Cookie and origin checks depend on `APP_URL`. Choose a canonical domain and redirect other domains to it. Do not allow wildcard CORS for checkout or Studio. Card redirect returns to an order page that requires the original visitor cookie; a customer can use their separately saved tracking code on another device.
+
+## Docker
+
+```sh
+docker build -t deals .
+docker run --env-file .env.local -p 3000:3000 deals
+```
+
+Set `APP_URL` to the externally reachable canonical URL. Use live mode with PostgreSQL for a deployed container; the demo JSON store is single-process and temporary unless a volume is mounted. The container includes static assets and the Next standalone server. Run database setup and expiration jobs from a source checkout or a separate jobs container, because build scripts are not bundled in the standalone image.
+
+## Before accepting customers
+
+- Replace sample prices, stock, descriptions, and shipping fees. Verify the set includes the photographed cones and confirm product specifications with your supplier.
+- Publish business identity, contact methods, privacy and retention rules, delivery timelines, return conditions, refund procedures, and taxes appropriate to your business.
+- Test Paymob sandbox with your merchant account. Verify a successful transaction actually updates the order through a signed callback; a successful browser redirect alone is insufficient. Test failed, delayed, repeated, and invalid callbacks.
+- Test inventory races on staging PostgreSQL, including two customers trying to reserve the last piece. Review indexes, connection pooling, and database backups.
+- Set an expiration job every 5 minutes, with monitoring. Allow two hours for callback reconciliation after a one-hour payment intention. Late settlements require review.
+- Add a customer email/SMS provider, carrier integration, staff access controls, and a background worker for `order_events` if you need those operational services. The app currently records events and lets Studio manage fulfillment manually.
+- Put bot/rate protection at your hosting edge, especially login, order creation, and tracking. Per-visitor limits can be bypassed by a fresh browser cookie and are only one layer.
+- Add error monitoring, payment reconciliation alerts, uptime checks, refund/chargeback procedures, automated backups, and a restoration test. Never log raw payment callback payloads or full customer data in production.
+
+## Growing to millions
+
+The frontend is responsive and cache-friendly; public product photos can be served through a CDN. Live order creation uses PostgreSQL transactions for stock reservations and unique idempotency keys. Payment confirmation records a unique event and order update atomically. These are foundations, not proof of capacity.
+
+Before large traffic, measure realistic peak concurrency and establish service targets. Load-test browsing, checkout, stock contention, and webhook bursts separately. Use a managed connection pool, tune the current per-instance maximum of 5 DB connections, cache catalog reads, move rate limits to an edge/Redis service, and implement a durable fulfillment queue with retries and reconciliation. Keep notifications and carrier calls outside order transactions. Apply retention/archiving to the growing orders and event tables, and paginate Studio beyond the current most recent 100 orders.
+
+The repository deliberately does not claim million-user readiness. Live PostgreSQL contention, real payment settlement, carrier fulfillment, and failure recovery must be validated in your infrastructure.
