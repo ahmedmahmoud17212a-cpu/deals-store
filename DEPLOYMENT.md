@@ -1,5 +1,17 @@
 # Publishing Deals
 
+## Card-free hosting on Netlify
+
+The owner selected Netlify Free after Render required card verification. Connect the private `deals-store` GitHub repository and keep the **Free** credit-based plan selected. The included `netlify.toml` builds the app with Node 24.19.0 and pnpm; Netlify automatically supplies its Next.js adapter.
+
+In the project's environment settings, set `STORE_MODE=demo`, `DEALS_STORAGE=postgres`, `ONLINE_PAYMENTS_ENABLED=false`, and `APP_URL` to the actual public HTTPS address without a trailing slash. Set the private Studio password and signing secret separately. Do not put credentials in source or screenshots.
+
+The official `@netlify/database` adapter resolves the database connection in Netlify. The included SQL migration under `netlify/database/migrations/` provisions the schema with zero real inventory. Netlify applies migrations as part of deployment. Hosted demo orders use PostgreSQL, remain labelled as demos, and do not reserve stock or create fulfillment events. Local preview continues to use the ignored JSON file unless `DEALS_STORAGE=postgres` is selected.
+
+After deployment, verify a demo COD order, repeated submission, private tracking, and the EGP 149 incense pack on the public address. Before enabling real orders, complete the live COD steps below and set actual stock. Changing the hosting provider alone does not make the preview a live shop.
+
+Netlify Free has a monthly credit cap; database activity, traffic, and deployments consume those credits. Projects can pause when the allowance is used. This is suitable for initial testing and small traffic, not a promise of free hosting for millions. Keep paid upgrades and auto recharge off. [Netlify Free pricing](https://www.netlify.com/pricing/), [database setup](https://docs.netlify.com/build/data-and-storage/netlify-database/getting-started/), [database limits](https://docs.netlify.com/build/data-and-storage/netlify-database/billing-and-usage/).
+
 ## Public preview on Render
 
 The included `render.yaml` prepares one **Free Node web service** in demo mode. It creates no database, disk, or paid service. The public store works without a ChatGPT account; only `/studio` requires the private store password. No demo order is charged or fulfilled, and Visa/card/wallet checkout stays disabled.

@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import type { Order } from './store';
+import { hasDatabase } from './connection';
 
 export const paymentReady = (method: 'card' | 'wallet') => {
   const integration = Number(
@@ -8,7 +9,7 @@ export const paymentReady = (method: 'card' | 'wallet') => {
   return !!(
     process.env.ONLINE_PAYMENTS_ENABLED === 'true' &&
     process.env.STORE_MODE === 'live' &&
-    process.env.DATABASE_URL &&
+    hasDatabase() &&
     process.env.PAYMOB_SECRET_KEY &&
     process.env.PAYMOB_PUBLIC_KEY &&
     process.env.PAYMOB_HMAC_SECRET &&

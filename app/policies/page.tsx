@@ -20,8 +20,8 @@ export default function Page() {
           </p>
           <h2>Payments</h2>
           <p>
-            Checkout currently offers cash on delivery only. Pay in cash when your order arrives;
-            no advance online payment is required. Preview orders are demos and are not dispatched.
+            Checkout currently offers cash on delivery only. Pay in cash when your order arrives; no
+            advance online payment is required. Preview orders are demos and are not dispatched.
             Online payments are reserved for a later release.
           </p>
           <h2>Returns & support</h2>

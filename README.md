@@ -22,6 +22,8 @@ npm run dev
 
 Open **http://localhost:3000**. Demo mode works immediately without a database or payment account. Demo orders persist in `data/demo-orders.json`; never use the local demo store for real customers or multiple instances. No payments or deliveries happen in demo mode. Do not enter real customer information in the preview.
 
+The Netlify configuration uses `DEALS_STORAGE=postgres` for permanent hosted demo records, while keeping `STORE_MODE=demo` and online payments off. See `DEPLOYMENT.md` for account setup, environment variables, and the free plan's usage limits.
+
 For pnpm use `pnpm install` / `pnpm dev`. `pnpm-lock.yaml` pins the verified versions. On Windows without symlink privileges, `pnpm install --node-linker=hoisted --store-dir ./node_modules/.cache/pnpm-store` is supported.
 
 ## Customize
