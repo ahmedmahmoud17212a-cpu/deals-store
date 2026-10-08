@@ -278,7 +278,7 @@ export function Header() {
   );
 }
 export function Footer() {
-  const { ar, demo } = useStore();
+  const { ar, demo, payments } = useStore();
   return (
     <footer className="footer">
       <div className="container footer-main">
@@ -299,13 +299,19 @@ export function Footer() {
         <div className="footer-note">
           <p>{ar ? 'صُنع للحظاتك الهادئة.' : 'For your quieter moments.'}</p>
           <div className="payment-logos">
-            <b>VISA</b>
-            <span>●●</span>
+            {payments.card && <b>VISA</b>}
+            {payments.card && <span>●●</span>}
             <span>COD</span>
-            <span>Wallets</span>
+            {payments.wallet && <span>Wallets</span>}
           </div>
           <small>
-            {ar ? 'طرق الدفع حسب التوفر عند إتمام الطلب' : 'Payment availability shown at checkout'}
+            {payments.card || payments.wallet
+              ? ar
+                ? 'طرق الدفع حسب التوفر عند إتمام الطلب'
+                : 'Payment availability shown at checkout'
+              : ar
+                ? 'ادفع عند الاستلام'
+                : 'Pay on delivery'}
           </small>
         </div>
       </div>
@@ -609,8 +615,8 @@ function Bag({ close }: { close: () => void }) {
               <ArrowRight size={18} />
             </Link>
             <div className="bag-payment">
-              <span>VISA</span>
-              <span>Mastercard</span>
+              {s.payments.card && <span>VISA</span>}
+              {s.payments.card && <span>Mastercard</span>}
               <span>{s.ar ? 'الدفع عند الاستلام' : 'Cash on delivery'}</span>
             </div>
           </div>

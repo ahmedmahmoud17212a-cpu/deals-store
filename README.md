@@ -1,6 +1,6 @@
 # Deals
 
-A complete, mobile-friendly shopping web app for your backflow incense collection, built with Next.js, React, and TypeScript. Includes all ten supplied product photographs, English/Arabic switching, filters and search, saved favorites, a persistent shopping bag, checkout with delivery and gift notes, cash on delivery, Paymob hosted card/wallet integration, order tracking, and a password-protected Store Studio.
+A complete, mobile-friendly shopping web app for your backflow incense collection, built with Next.js, React, and TypeScript. Includes all ten supplied product photographs, English/Arabic switching, filters and search, saved favorites, a persistent shopping bag, checkout with delivery and gift notes, cash on delivery, order tracking, and a password-protected Store Studio. Online payments are disabled for this release. The optional Paymob integration is retained for a future release.
 
 The Incense product contains **10 pieces per pack** and costs **EGP 149 per pack**, as specified by you. It has its own category and an optional refill suggestion in the bag and checkout. A quantity of 2 means two packs (20 cones). Burner prices and delivery fees are still samples; set them before launch.
 
@@ -50,12 +50,14 @@ This is a working app and production starting point. It has **not been load-test
 1. Create a managed PostgreSQL database. Set `DATABASE_URL`; TLS is enabled by default. Set `DATABASE_SSL=false` only for a trusted local database without TLS.
 2. Run `npm run db:setup`. This creates the schema and product inventory at **zero stock**. Set your actual available quantities in Studio. The setup script never resets existing stock.
 3. Set `STORE_MODE=live` and `APP_URL=https://your-domain.example` (no trailing slash) in your host's private environment variables.
-4. Configure Paymob credentials using `.env.example` names. Use sandbox credentials first. Card and wallet options stay unavailable until their credentials, live store database, and HTTPS origin are configured.
+4. Keep `ONLINE_PAYMENTS_ENABLED=false` for the cash-on-delivery launch. Paymob credentials are not required. Card and wallet checkout remain hidden and are rejected by the server.
 5. Run `npm run test`, `npm run typecheck`, and `npm run build`. Upload the project to a Node-compatible host (or use the Dockerfile). A static-only host cannot run checkout APIs.
-6. Schedule `npm run orders:expire` every 5 minutes. It releases stock from unpaid orders older than two hours and prunes stale request limits.
-7. Test COD, card success/failure, duplicate callbacks, stock contention, tracking, refunds, and admin access on staging before live sales.
+6. Test COD order creation, inventory, duplicate submissions, tracking, and admin access against staging PostgreSQL before live sales. Verify actual prices, delivery fees, business contact details, and fulfillment procedures.
+7. In a future online-payment release, test Paymob sandbox success/failure, duplicate callbacks, stock contention, and refunds before opting in. Schedule `npm run orders:expire` every 5 minutes to release unpaid online-payment reservations and prune stale request limits.
 
 ## Paymob integration
+
+This is optional future functionality. Keep `ONLINE_PAYMENTS_ENABLED=false` until the owner chooses to launch online payments. After merchant sandbox verification, set it to `true` alongside the credentials, live database, and HTTPS origin. Adding credentials alone never enables card or wallet checkout.
 
 The backend creates an Intention with server-calculated integer piastres and sends the customer to Paymob Unified Checkout. Your site never collects a PAN or CVV. The signed transaction callback alone marks orders paid; return URL parameters are ignored. Webhook HMAC uses constant-time comparison and the documented field order, then checks amount, currency, integration, and provider order ID. Database uniqueness makes paid-event handling idempotent. A late payment after inventory expiration enters `requires_review` rather than automatic dispatch.
 

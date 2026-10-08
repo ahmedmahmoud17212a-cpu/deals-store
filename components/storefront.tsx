@@ -180,10 +180,8 @@ export function Storefront() {
             <div className="benefit-payment">
               <span className="cod-icon">EGP</span>
               <span>
-                {s.ar ? 'ادفع بطريقتك' : 'Pay your way'}
-                <small>
-                  {s.ar ? 'بطاقات ومحافظ ودفع عند الاستلام' : 'Cards, wallets & cash on delivery'}
-                </small>
+                {s.ar ? 'الدفع عند الاستلام' : 'Cash on delivery'}
+                <small>{s.ar ? 'ادفع عند وصول طلبك' : 'Pay when your order arrives'}</small>
               </span>
             </div>
           </div>
@@ -409,9 +407,9 @@ export function Storefront() {
               {
                 en: 'How can I pay?',
                 ar: 'كيف يمكنني الدفع؟',
-                text: 'Choose cash on delivery at checkout. Visa, Mastercard, and mobile wallets appear when the store’s payment service is available. Your card information is entered directly on the payment provider’s secure page.',
+                text: 'Choose cash on delivery at checkout and pay in cash when your order arrives. No advance online payment is required.',
                 arText:
-                  'اختر الدفع عند الاستلام. تظهر فيزا وماستركارد والمحافظ عندما تتوفر خدمة الدفع. تُدخل بيانات بطاقتك مباشرة على صفحة مزود الدفع الآمنة.',
+                  'اختر الدفع عند الاستلام وادفع نقدًا عند وصول طلبك. لا يلزم الدفع الإلكتروني مقدمًا.',
               },
               {
                 en: 'How do I care for my piece?',

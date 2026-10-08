@@ -294,8 +294,16 @@ export function Checkout() {
                   ) : (
                     <>
                       <div className="form-heading">
-                        <Wallet size={21} />
-                        <h2>{s.ar ? 'ادفع بطريقتك' : 'A payment that works for you'}</h2>
+                        <Truck size={21} />
+                        <h2>
+                          {s.payments.card || s.payments.wallet
+                            ? s.ar
+                              ? 'ادفع بطريقتك'
+                              : 'A payment that works for you'
+                            : s.ar
+                              ? 'الدفع عند الاستلام'
+                              : 'Cash on delivery'}
+                        </h2>
                       </div>
                       <div className="delivery-review">
                         <div>
@@ -337,40 +345,46 @@ export function Checkout() {
                             icon: <Wallet size={23} />,
                             available: s.payments.wallet,
                           },
-                        ].map((m) => (
-                          <label
-                            className={`payment-option ${payment === m.id ? 'selected' : ''} ${!m.available ? 'disabled' : ''}`}
-                            key={m.id}
-                          >
-                            <input
-                              type="radio"
-                              name="payment"
-                              value={m.id}
-                              disabled={!m.available}
-                              checked={payment === m.id}
-                              onChange={() => setPayment(m.id)}
-                            />
-                            <span className="payment-icon">{m.icon}</span>
-                            <span>
-                              <strong>{m.title}</strong>
-                              <small>
-                                {m.available
-                                  ? m.text
-                                  : s.ar
-                                    ? 'غير متاح حاليًا'
-                                    : 'Currently unavailable'}
-                              </small>
-                            </span>
-                            {m.id === 'card' && <b className="visa">VISA</b>}
-                          </label>
-                        ))}
+                        ]
+                          .filter((m) => m.id === 'cod' || m.available)
+                          .map((m) => (
+                            <label
+                              className={`payment-option ${payment === m.id ? 'selected' : ''} ${!m.available ? 'disabled' : ''}`}
+                              key={m.id}
+                            >
+                              <input
+                                type="radio"
+                                name="payment"
+                                value={m.id}
+                                disabled={!m.available}
+                                checked={payment === m.id}
+                                onChange={() => setPayment(m.id)}
+                              />
+                              <span className="payment-icon">{m.icon}</span>
+                              <span>
+                                <strong>{m.title}</strong>
+                                <small>
+                                  {m.available
+                                    ? m.text
+                                    : s.ar
+                                      ? 'غير متاح حاليًا'
+                                      : 'Currently unavailable'}
+                                </small>
+                              </span>
+                              {m.id === 'card' && <b className="visa">VISA</b>}
+                            </label>
+                          ))}
                       </div>
                       <div className="security-note">
                         <ShieldCheck size={20} />
                         <p>
-                          {s.ar
-                            ? 'بيانات بطاقتك تبقى لدى مزود الدفع. لا يحتفظ Deals بأرقام البطاقات.'
-                            : 'Your card details stay with the payment provider. Deals never stores your card number.'}
+                          {payment === 'cod'
+                            ? s.ar
+                              ? 'ادفع نقدًا عند وصول طلبك. لا يلزم الدفع الإلكتروني مقدمًا.'
+                              : 'Pay in cash when your order is delivered. No advance online payment is required.'
+                            : s.ar
+                              ? 'بيانات بطاقتك تبقى لدى مزود الدفع. لا يحتفظ Deals بأرقام البطاقات.'
+                              : 'Your card details stay with the payment provider. Deals never stores your card number.'}
                         </p>
                       </div>
                     </>

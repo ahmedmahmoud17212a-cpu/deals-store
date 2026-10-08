@@ -6,6 +6,7 @@ export const paymentReady = (method: 'card' | 'wallet') => {
     process.env[method === 'card' ? 'PAYMOB_CARD_INTEGRATION_ID' : 'PAYMOB_WALLET_INTEGRATION_ID'],
   );
   return !!(
+    process.env.ONLINE_PAYMENTS_ENABLED === 'true' &&
     process.env.STORE_MODE === 'live' &&
     process.env.DATABASE_URL &&
     process.env.PAYMOB_SECRET_KEY &&

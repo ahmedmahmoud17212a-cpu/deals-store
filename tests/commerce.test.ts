@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import { calculate, products } from '../lib/catalog';
 import { checkoutSchema } from '../lib/validation';
-import { callbackSignature, verifyCallback, egyptPhone } from '../lib/paymob';
+import { callbackSignature, verifyCallback, egyptPhone, paymentReady } from '../lib/paymob';
 import { checkTransition, publicOrder, type Order } from '../lib/store';
 
 test('server prices and shipping are authoritative', () => {
@@ -14,6 +14,37 @@ test('server prices and shipping are authoritative', () => {
   const free = calculate([{ id: 'gilded-falls', quantity: 2 }]);
   assert.equal(free.shipping, 0);
   assert.equal(free.total, 1598);
+});
+test('configured payment credentials do not enable online checkout without owner opt-in', () => {
+  const settings = {
+    STORE_MODE: 'live',
+    DATABASE_URL: 'postgres://test',
+    APP_URL: 'https://example.com',
+    PAYMOB_SECRET_KEY: 'test-secret',
+    PAYMOB_PUBLIC_KEY: 'test-public',
+    PAYMOB_HMAC_SECRET: 'test-hmac',
+    PAYMOB_CARD_INTEGRATION_ID: '1',
+    PAYMOB_WALLET_INTEGRATION_ID: '2',
+    ONLINE_PAYMENTS_ENABLED: 'false',
+  };
+  const before = Object.fromEntries(Object.keys(settings).map((key) => [key, process.env[key]]));
+  try {
+    Object.assign(process.env, settings);
+    for (const optIn of [undefined, 'false']) {
+      if (optIn === undefined) delete process.env.ONLINE_PAYMENTS_ENABLED;
+      else process.env.ONLINE_PAYMENTS_ENABLED = optIn;
+      assert.equal(paymentReady('card'), false);
+      assert.equal(paymentReady('wallet'), false);
+    }
+    process.env.ONLINE_PAYMENTS_ENABLED = 'true';
+    assert.equal(paymentReady('card'), true);
+    assert.equal(paymentReady('wallet'), true);
+  } finally {
+    for (const [key, value] of Object.entries(before)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
 });
 test('unknown products, repeated lines and invalid quantities fail closed', () => {
   for (const items of [

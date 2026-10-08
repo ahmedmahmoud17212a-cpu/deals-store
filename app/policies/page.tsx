@@ -20,9 +20,9 @@ export default function Page() {
           </p>
           <h2>Payments</h2>
           <p>
-            Cash on delivery is available in the preview as a demo order. Visa, Mastercard, and
-            mobile wallet payments are handled by Paymob when the merchant service is connected.
-            Card numbers and security codes are never collected or stored by Deals.
+            Checkout currently offers cash on delivery only. Pay in cash when your order arrives;
+            no advance online payment is required. Preview orders are demos and are not dispatched.
+            Online payments are reserved for a later release.
           </p>
           <h2>Returns & support</h2>
           <p>

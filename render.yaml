@@ -1,10 +1,10 @@
 # Public preview only. No databases, disks, or paid services are created.
 services:
   - type: web
-    name: deals-preview
+    name: deals-egypt-rituals
     runtime: node
     plan: free
-    buildCommand: npm install && npm run build
+    buildCommand: pnpm install --frozen-lockfile && pnpm run build
     startCommand: APP_URL="${APP_URL:-$RENDER_EXTERNAL_URL}" npm run start -- --hostname 0.0.0.0 --port "$PORT"
     healthCheckPath: /
     autoDeployTrigger: 'off'
@@ -13,6 +13,8 @@ services:
         value: '24.19.0'
       - key: STORE_MODE
         value: demo
+      - key: ONLINE_PAYMENTS_ENABLED
+        value: 'false'
       - key: ADMIN_PASSWORD
         generateValue: true
       - key: SESSION_SECRET
