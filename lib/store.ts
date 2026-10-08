@@ -256,6 +256,6 @@ export async function rateLimit(owner: string, limit = 15) {
   }
   const rows = await database()<
     { count: number }[]
-  >`INSERT INTO request_limits (key,window,count) VALUES (${owner},${window},1) ON CONFLICT(key,window) DO UPDATE SET count=request_limits.count+1 RETURNING count`;
+  >`INSERT INTO request_limits (key,window_start,count) VALUES (${owner},${window},1) ON CONFLICT(key,window_start) DO UPDATE SET count=request_limits.count+1 RETURNING count`;
   if (rows[0].count > limit) throw new Error('Too many attempts. Please wait a minute.');
 }

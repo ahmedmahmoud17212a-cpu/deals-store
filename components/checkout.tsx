@@ -149,8 +149,8 @@ export function Checkout() {
                         </strong>
                         <p>
                           {s.ar
-                            ? 'أسعار المباخر والشحن تجريبية. الطلبات تجريبية ولن يتم تحصيل أموال أو إرسال منتجات.'
-                            : 'Burner prices and delivery fees are samples. Orders are demos: no money is collected and no products are dispatched.'}
+                            ? 'رسوم الشحن بانتظار التأكيد. الطلبات تجريبية ولن يتم تحصيل أموال أو إرسال منتجات.'
+                            : 'Delivery fees are awaiting confirmation. Orders are demos: no money is collected and no products are dispatched.'}
                         </p>
                       </div>
                     </div>

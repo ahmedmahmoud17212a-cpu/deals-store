@@ -9,7 +9,7 @@ CREATE INDEX IF NOT EXISTS orders_owner_date ON orders(owner,created_at DESC);
 CREATE INDEX IF NOT EXISTS orders_pending_date ON orders(status,created_at);
 CREATE TABLE IF NOT EXISTS payment_events (event_id TEXT PRIMARY KEY,order_id UUID NOT NULL REFERENCES orders(id),created_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
 CREATE TABLE IF NOT EXISTS order_events (id BIGSERIAL PRIMARY KEY,order_id UUID NOT NULL REFERENCES orders(id),kind TEXT NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),processed_at TIMESTAMPTZ,UNIQUE(order_id,kind));
-CREATE TABLE IF NOT EXISTS request_limits (key TEXT NOT NULL,window BIGINT NOT NULL,count INTEGER NOT NULL,PRIMARY KEY(key,window));
+CREATE TABLE IF NOT EXISTS request_limits (key TEXT NOT NULL,window_start BIGINT NOT NULL,count INTEGER NOT NULL,PRIMARY KEY(key,window_start));
 
 -- Real inventory begins at zero. Demo orders do not reserve inventory or dispatch.
 INSERT INTO inventory (id, stock) VALUES

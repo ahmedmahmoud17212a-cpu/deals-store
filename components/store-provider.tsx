@@ -323,7 +323,7 @@ export function Footer() {
           © {new Date().getFullYear()} Deals. {ar ? 'لحظتك تبدأ هنا.' : 'Your moment starts here.'}
         </span>
         <span>
-          {demo ? 'Preview store · sample prices · demo orders' : 'Egypt · EGP'}{' '}
+          {demo ? 'Preview store · demo orders' : 'Egypt · EGP'}{' '}
           <span className="footer-separator">/</span>{' '}
           <Link href="/studio">
             Store Studio <ArrowUpRight size={12} />

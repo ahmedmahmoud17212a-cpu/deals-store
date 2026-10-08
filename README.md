@@ -2,7 +2,7 @@
 
 A complete, mobile-friendly shopping web app for your backflow incense collection, built with Next.js, React, and TypeScript. Includes all ten supplied product photographs, English/Arabic switching, filters and search, saved favorites, a persistent shopping bag, checkout with delivery and gift notes, cash on delivery, order tracking, and a password-protected Store Studio. Online payments are disabled for this release. The optional Paymob integration is retained for a future release.
 
-The Incense product contains **10 pieces per pack** and costs **EGP 149 per pack**, as specified by you. It has its own category and an optional refill suggestion in the bag and checkout. A quantity of 2 means two packs (20 cones). Burner prices and delivery fees are still samples; set them before launch.
+The Incense product contains **10 pieces per pack** and costs **EGP 149 per pack**, as specified by you. It has its own category and an optional refill suggestion in the bag and checkout. A quantity of 2 means two packs (20 cones). Every burner and burner set costs **EGP 300**. Opening inventory is **7 per product**. Customer support is **ahmedmahmoud17212@gmail.com**. Delivery fees and terms still need confirmation before real sales.
 
 ## Open in VS Code and run
 
