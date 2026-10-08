@@ -34,7 +34,7 @@ test('preserves static asset path, query, response bytes and cache headers', asy
   assert.equal(response.headers.get('etag'), '"image-v2"');
 });
 
-test('preserves checkout POST body, cookies and original Origin', async () => {
+test('routes checkout to Netlify without forwarding public or spoofed host headers', async () => {
   const body = JSON.stringify({ payment: 'cod', quantity: 2 });
   const response = await proxy(
     new Request(`${PUBLIC}/api/orders`, {
@@ -44,19 +44,25 @@ test('preserves checkout POST body, cookies and original Origin', async () => {
         'content-type': 'application/json',
         origin: PUBLIC,
         cookie: 'deals-visitor=customer',
+        host: new URL(PUBLIC).host,
+        forwarded: 'host=untrusted.example;proto=http',
         'x-forwarded-host': 'untrusted.example',
+        'x-forwarded-proto': 'http',
         'x-forwarded-for': 'spoofed',
         authorization: 'Bearer app-session',
       },
     }),
     async (request, init) => {
       assert.equal(request.method, 'POST');
+      assert.equal(new URL(request.url).origin, UPSTREAM_URL);
       assert.equal(await request.text(), body);
       assert.equal(init.headers.get('origin'), PUBLIC);
       assert.equal(init.headers.get('cookie'), 'deals-visitor=customer');
       assert.equal(init.headers.get('authorization'), 'Bearer app-session');
-      assert.equal(init.headers.get('x-forwarded-host'), new URL(PUBLIC).host);
-      assert.equal(init.headers.get('x-forwarded-proto'), 'https');
+      assert.equal(init.headers.get('host'), null);
+      assert.equal(init.headers.get('forwarded'), null);
+      assert.equal(init.headers.get('x-forwarded-host'), null);
+      assert.equal(init.headers.get('x-forwarded-proto'), null);
       assert.equal(init.headers.get('x-forwarded-for'), null);
       return Response.json({ ok: true });
     },

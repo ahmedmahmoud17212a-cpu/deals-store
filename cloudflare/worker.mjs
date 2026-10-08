@@ -47,8 +47,10 @@ export async function proxy(request, fetchUpstream = fetch) {
   headers.delete('host');
   headers.delete('forwarded');
   headers.delete('x-forwarded-for');
-  headers.set('x-forwarded-host', incoming.host);
-  headers.set('x-forwarded-proto', incoming.protocol.slice(0, -1));
+  // Let the upstream URL identify the Netlify site. A public Worker hostname
+  // in forwarding headers can make the upstream route to an unknown site.
+  headers.delete('x-forwarded-host');
+  headers.delete('x-forwarded-proto');
   // Preserve Origin and Referer. The app checks Origin against its APP_URL.
   // In particular, an untrusted Origin must never become a trusted one here.
   try {
