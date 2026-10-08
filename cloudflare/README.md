@@ -6,7 +6,7 @@ The owner's Cloudflare account subdomain was renamed to `deals-egypt`, and the W
 
 The Worker only proxies the fixed Netlify origin `https://deals-egypt-rituals.netlify.app` in `worker.mjs`. Netlify Free continues to run the application and PostgreSQL database. Its production settings use `APP_URL=https://shop.deals-egypt.workers.dev`, `STORE_MODE=live`, `DEALS_STORAGE=postgres`, and `ONLINE_PAYMENTS_ENABLED=false`.
 
-Free-burner promotions are disabled in the current source. The next deployment record will be added after release. Previous deployment `6ac80fa208cadc000810b947` used Buy 2 Get 1 Free and is historical.
+Free-burner promotions are disabled in the current source. Netlify deployment `6ac81385fe888b0008ad9162`, built from runtime commit `0457e93bbea6cf4df90b7da0f7089e76cbbc76fd`, was published and ready at `2026-10-08T22:05:33.539Z`. Previous deployment `6ac80fa208cadc000810b947` used Buy 2 Get 1 Free and is historical.
 
 Products are sold individually: Ember Flow EGP 749, Obsidian Cascade 649, Mountain Mist 549, Midnight Falls 699, Golden Ritual Set 899, Lotus Flow 849, Gilded Falls 799, Ruby Falls 749, and incense EGP 199 per 10-piece pack. Quantities reserve only purchased units. Delivery remains EGP 65 across Egypt, free from products subtotal EGP 1,500, estimated in 1–3 business days. Previous order snapshots and current physical stock are preserved.
 

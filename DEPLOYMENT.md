@@ -6,7 +6,7 @@ The public store is **[Deals Egypt](https://shop.deals-egypt.workers.dev)**. Vis
 
 The Cloudflare account's `workers.dev` subdomain is now `deals-egypt`, and the Worker is named `shop`. Both names were changed through the owner's signed-in dashboard. The previous `deals-egypt.ahmedmahmoud17212a.workers.dev` address is no longer used. The Worker proxies the existing Netlify application at `https://deals-egypt-rituals.netlify.app`; see [cloudflare/README.md](cloudflare/README.md) for maintenance details.
 
-Free-burner offers are disabled in the current source with `BURNER_PROMOTION_ENABLED=false`. The updated production deployment and verification will be recorded after release. The prior deployment `6ac80fa208cadc000810b947` used Buy 2 Get 1 Free and is historical.
+Free-burner offers are disabled in the current source with `BURNER_PROMOTION_ENABLED=false`. Netlify deployment `6ac81385fe888b0008ad9162`, built from runtime commit `0457e93bbea6cf4df90b7da0f7089e76cbbc76fd`, was published and ready at `2026-10-08T22:05:33.539Z`. The prior deployment `6ac80fa208cadc000810b947` used Buy 2 Get 1 Free and is historical.
 
 Production remains `APP_URL=https://shop.deals-egypt.workers.dev`, `STORE_MODE=live`, `DEALS_STORAGE=postgres`, and `ONLINE_PAYMENTS_ENABLED=false`. Existing hosting, database, COD orders, cancellation reasons, and cancellation emails remain connected.
 

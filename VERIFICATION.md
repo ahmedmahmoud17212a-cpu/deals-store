@@ -4,7 +4,11 @@
 
 On 9 October 2026, the owner requested that free-burner promotions stay disabled. Current prices, delivery, COD, inventory, existing orders and cancellation emails are preserved. New purchases contain individual paid items only. Saved promotional bags retain paid selections and remove free gifts, with a review notice. Promotion selections are rejected by the server while disabled; quote versions prevent checkout using outdated terms.
 
-All **34 tests passed**: 20 commerce tests and 14 cancellation/email tests. They cover individual prices, one-unit stock requirements, rejecting free selections and client offer tampering, safe saved-bag migration, quote guards, COD gating and historical promotional-order cancellation. TypeScript and latest production/browser results will be recorded after release.
+All **34 tests passed**: 20 commerce tests and 14 cancellation/email tests. They cover individual prices, one-unit stock requirements, rejecting free selections and client offer tampering, safe saved-bag migration, quote guards, COD gating and historical promotional-order cancellation. TypeScript passed with no errors. Netlify deployment `6ac81385fe888b0008ad9162`, built from runtime commit `0457e93bbea6cf4df90b7da0f7089e76cbbc76fd`, was published and ready at `2026-10-08T22:05:33.539Z`.
+
+Controlled live checks passed: paid Ember Flow at EGP 749 and paid Obsidian Cascade at EGP 649 totalled EGP 1,463 including delivery, with exactly two physical units and no free gift. Explicit promotional selections were rejected without an order. Concurrent retries returned the same order and reserved stock once; stale quotes, anonymous access, online payments and foreign Origins were rejected. Cancelling the labelled test order with a reason restored its captured pre-test stock and Gmail accepted its cancellation email. Repeated cancellation retained the reason and did not send again.
+
+The public browser showed no promotional banner, badge, FAQ or design selector. Ember Flow displayed EGP 749 per piece, and adding it produced one bag item at EGP 749. Incense remained EGP 199 for 10 pieces. The browser test item was removed and the live app left open. Screenshot: `../deals-offer-disabled-preview.png`.
 
 ## Previous production release: Buy 2 Get 1 Free and cancellation reasons
 
