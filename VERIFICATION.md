@@ -1,22 +1,46 @@
 # Verification
 
-Verified on 8 October 2026, using Node 24.19.0 and Next.js 16.4.0 on Windows.
+## Published release: Buy 2 Get 1 Free and cancellation reasons
 
-- Netlify cloud production build: passed for runtime commit `40ca7ce`, with explicit `@netlify/plugin-nextjs` activation. Deployment `6ac76666423ebd00082b7db1` was published and ready at 09:46:49 UTC on 8 October 2026. Both PostgreSQL migrations applied successfully with no pending migrations. Production visitor access is public; test previews are private.
-- Public app: [Deals Egypt](https://deals-egypt.ahmedmahmoud17212a.workers.dev) opens without a ChatGPT account or hosting login. The Cloudflare Worker was created and deployed through the existing dashboard; the Wrangler CLI was not authorized. Direct access to the Netlify default address timed out from the owner's connection in Egypt; the Cloudflare address works from that connection.
-- Public catalog: each original burner/set price increased by EGP 300: Ember Flow 1,049; Obsidian Cascade 949; Mountain Mist 849; Midnight Falls 999; Golden Ritual Set 1,199; Lotus Flow 1,149; Gilded Falls 1,099; Ruby Falls 1,049. Incense remains EGP 149 per 10-piece pack. All nine products report seven units of stock. COD is enabled; card and wallet payments are disabled.
-- Public demo smoke checks: passed. A two-Ember Flow order totals EGP 2,098 with free delivery; repeated submissions return the same order. Private order access, tracking, card rejection, unauthenticated Studio rejection (401), webhook gating, and cross-origin request rejection passed. Authenticated Studio API access was verified using masked private credentials.
-- Public browser: the storefront opens with the supplied product photos and the corrected EGP 1,049 hero price. Adding the 10-piece incense pack shows EGP 149 in the bag; checkout shows EGP 214 including the sample EGP 65 delivery fee and clearly labels demo orders. The temporary browser test item was removed afterward. Earlier desktop/mobile shopping-flow checks are recorded below.
-- Cloudflare gateway: eight proxy tests passed for HTTPS redirects, static/binary responses, POST bodies, cookies, Origin validation preservation, multiple cookies, redirect handling, fixed upstream routing, and safe network errors.
-- Launch mode: `STORE_MODE=demo`. Orders remain test records and are not dispatched. The owner confirmed free delivery from EGP 1,500; the fee below that threshold, delivery areas, and delivery timing still await confirmation.
+Local checks on 9 October 2026 passed using Node 24.19.0 and Next.js 16.4.0:
 
-- Production build: passed. Storefront pages and all checkout/order/admin API routes compiled.
 - TypeScript: passed with no errors.
-- Nine commerce tests: passed. Covers authoritative prices and shipping, invalid carts, 10-piece incense packs at EGP 149, checkout of all nine products, customer validation, local/international Egyptian phone handling, Paymob HMAC and tampering rejection, privacy of public order views, and allowed status changes. Verifies that configured merchant credentials alone cannot enable online payments without explicit owner opt-in.
-- Demo API smoke checks: passed for checkout, server-calculated totals, repeated idempotency keys, private order access, tracking codes, card availability gating, unsigned webhook gating, and cross-origin rejection.
-- Isolated production-server smoke checks: passed for password protection, wrong-password rejection, admin login/logout, concurrent order retries, stock updates, invalid stock rejection, controlled order status changes, and tracking a delivered demo order. These used synthetic data in a separate scratch directory.
-- Browser checks: desktop storefront, product gallery, quantities, saved favorites, shopping bag subtotal, delivery and gift-note form, payment selection, saved demo order confirmation, category filtering, search from another page, mobile layout, and Arabic storefront checked. The new incense category, original photo, pack quantity labels, optional refill addition, and EGP 149 checkout line were also verified.
-- Responsive checks: 390 × 844 and 1365 × 900 viewports. No document-level horizontal overflow; the mobile collection tabs scroll intentionally.
-- Browser console: no warnings or errors in the final storefront check.
+- All **35 tests passed**: 21 commerce tests and 14 cancellation/email tests.
+- Offers charge the sum of two selected paid-unit prices and include one customer-selected free burner. All eight burner/set designs are eligible; incense is excluded and costs EGP 199 per 10-piece pack.
+- Combined stock checks account for all three physical units, including repeated designs across paid/free selections and quantities. Order snapshots distinguish paid and free lines.
+- Server pricing, customer validation, quote-version rejection, idempotency, payment gating, public-order privacy, and allowed status changes passed applicable local tests.
+- Cancellation requires a valid customer-facing reason for a new cancellation. Standard reasons and Other messages of 1–300 characters are validated. A repeated cancellation retains the original reason and avoids another restock or email send. Customer-visible order views and safely escaped email content include the saved reason.
+- Durable cancellation email claims, retry state, strict SMTP configuration, safe fixed headers, and no file/URL access passed local tests.
 
-Not verified: real Paymob sandbox/live settlement with your merchant credentials, wallet-specific callbacks, PostgreSQL stock contention and payment transactions on a live database, Docker deployment, carrier dispatch, email/SMS delivery, refunds, and million-user load. See DEPLOYMENT.md before live sales.
+Netlify production deployment `6ac80fa208cadc000810b947`, built from runtime commit `cf4cf65dce89f8ae56e9a9e223e245d0fc6657c4`, was published and ready at `2026-10-08T21:48:54.529Z`. The live app is [Deals Egypt](https://shop.deals-egypt.workers.dev).
+
+Controlled production checks passed:
+
+- The catalog reported live COD, disabled card/wallet payments, current quote version, Buy 2 Get 1 Free burners, and the approved individual prices. Incense remained EGP 199 per 10-piece pack and was excluded from the offer.
+- One owner-addressed test order selected paid Ember Flow at EGP 749, paid Obsidian Cascade at EGP 649, and a free Golden Ritual Set with zero charge. Its three physical units cost EGP 1,398 before delivery and EGP 1,463 including EGP 65 delivery.
+- Concurrent submissions returned 201/200 for the same order and reserved each physical unit once. Missing or stale quotes returned 409 without creating orders. Anonymous order access returned 404; visitor-private access and tracking returned 200. Card requests and foreign checkout origins returned 400.
+- Cancellation without a reason returned 400 and left the confirmed order unchanged. Cancellation with Other and “Controlled publication test; no delivery required.” stored the exact customer-facing reason. All three designs returned to their respective pre-test stock quantities.
+- The cancellation email status was `SENT`: Gmail accepted the owner-addressed message with its stored reason. Repeating cancellation with a different reason retained the original reason and email attempt count, with no additional stock restoration or send.
+- Live browser checks verified the homepage promotion, both selected paid/free design controls with all eight photographed options, EGP 1,398 product subtotal, the three-piece bag, EGP 1,463 checkout, and incense at EGP 199 per 10-piece pack. Arabic selected labels and totals were checked. Temporary bag items were removed afterward.
+- Mobile 390 × 844 bag and desktop 1365 × 900 checkout checks showed no document-level horizontal overflow. Screenshots confirmed the displayed designs and totals.
+
+The live Studio reason form was not interacted with in the browser. Reason validation and persistence were checked through the live cancellation API; the form implementation was covered by local TypeScript and code checks. SMTP acceptance does not guarantee inbox placement.
+
+## Previous production release: historical evidence
+
+Netlify deployment `6ac80a5a4dfcadc09c707c1a`, built from runtime commit `644c3dfb13dc495fdd3ff0504ad0912a1f268bbb`, was published at `2026-10-08T21:26:21.346Z`. It used the earlier Buy 1 Get 1 Free offer. The public app at [Deals Egypt](https://shop.deals-egypt.workers.dev) opened without a ChatGPT account or hosting login. Store Studio remained authenticated; test previews remained private.
+
+- The live catalog confirmed final individual EGP prices: Ember Flow 749, Obsidian Cascade 649, Mountain Mist 549, Midnight Falls 699, Golden Ritual Set 899, Lotus Flow 849, Gilded Falls 799, Ruby Falls 749. Incense was EGP 199 per 10-piece pack. Opening stock was seven per product; live COD was enabled and card/wallet payments disabled.
+- The approved delivery settings were EGP 65 across Egypt, free from products subtotal EGP 1,500, with an estimate of 1–3 business days.
+- One controlled owner-addressed COD order under the previous offer used paid Ember Flow plus free Golden Ritual Set and totalled EGP 814. Concurrent duplicates returned the same order and reserved stock once. Missing or stale quotes created no order. Anonymous order access was denied; visitor access and tracking worked. Card payments and foreign checkout origins were rejected.
+- Cancelling the controlled order restored both selected designs to seven units. The cancellation outbox and migration `003` worked, with Gmail accepting the owner-addressed email. This verifies SMTP acceptance, not inbox placement.
+- The previous browser checks verified the individually priced burner, free-design selection, supplied product photographs, and shopping bag; temporary test items were removed.
+- Eight Cloudflare proxy tests passed for HTTPS redirects, assets, bodies, cookies, Origin preservation, redirects, fixed upstream routing, and safe network errors. The Worker was deployed through the signed-in dashboard; Wrangler was not authorized.
+
+These historical results apply to the previous release. The latest promotion and cancellation-reason production checks are recorded above.
+
+## Operational limits
+
+Real COD orders are reviewed in Studio and delivery is arranged manually. Carrier dispatch, SMS, and new-order emails are not connected. Cancellation mail uses the approved sender `ahmedmahmoud17212a@gmail.com`; reply-to customer support is `ahmedmahmoud17212@gmail.com`.
+
+Not verified: Paymob settlement or wallet callbacks with the owner's merchant account, million-user load, live final-stock purchase contention, backup restoration, Docker deployment, carrier dispatch, refunds, and email inbox placement. Product dimensions await the owner's measurements. See [DEPLOYMENT.md](DEPLOYMENT.md) for operating checks and [EMAIL-SETUP.md](EMAIL-SETUP.md) for mail maintenance.

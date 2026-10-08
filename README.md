@@ -4,7 +4,7 @@ A complete, mobile-friendly shopping web app for your backflow incense collectio
 
 Open the public app at **[Deals Egypt](https://shop.deals-egypt.workers.dev)**. Anyone can visit without a ChatGPT account or hosting login. The Cloudflare Worker serves the Netlify application and its PostgreSQL database. The owner approved real cash-on-delivery sales with EGP 65 delivery across Egypt, free delivery from EGP 1,500, and estimated delivery in 1–3 business days. See `VERIFICATION.md` for the latest deployment checks.
 
-Burners are **Buy 1, Get 1 Free**, with the customer choosing any of the eight burner designs for the free piece. Paid prices in EGP: Ember Flow **749**, Obsidian Cascade **649**, Mountain Mist **549**, Midnight Falls **699**, Golden Ritual Set **899**, Lotus Flow **849**, Gilded Falls **799**, Ruby Falls **749**. The Incense product contains **10 pieces per pack** and costs **EGP 199 per pack**, excluded from the free-burner offer. A burner bag quantity of 1 buys one offer and reserves both selected physical pieces; incense quantity 2 buys two packs (20 cones). Opening physical inventory is **7 per product**. Customer support is **ahmedmahmoud17212@gmail.com**. Product dimensions await the owner's measurements.
+The published store uses **Buy 2, Get 1 Free**, with the customer choosing both paid designs and a free design from the eight burners/sets. Prices per paid unit in EGP: Ember Flow **749**, Obsidian Cascade **649**, Mountain Mist **549**, Midnight Falls **699**, Golden Ritual Set **899**, Lotus Flow **849**, Gilded Falls **799**, Ruby Falls **749**. Each offer costs the sum of its two paid prices; the third burner is free. The Incense product contains **10 pieces per pack** and costs **EGP 199 per pack**, excluded from the burner offer. A burner bag quantity of 1 buys one offer and reserves three selected physical pieces; incense quantity 2 buys two packs (20 cones). Opening physical inventory is **7 per product**. Customer support is **ahmedmahmoud17212@gmail.com**. Product dimensions await the owner's measurements.
 
 ## Open in VS Code and run
 
@@ -30,7 +30,7 @@ For pnpm use `pnpm install` / `pnpm dev`. `pnpm-lock.yaml` pins the verified ver
 
 ## Customize
 
-- `lib/catalog.ts`: product names, descriptions, approved EGP prices, BOGO offers, shipping fee, and free delivery threshold. All amounts and physical quantities are calculated again on the server.
+- `lib/catalog.ts`: product names, descriptions, approved EGP prices, Buy 2 Get 1 Free offers, shipping fee, and free delivery threshold. All amounts and physical quantities are calculated again on the server.
 - `public/products/`: your original photos, unchanged.
 - `app/globals.css`: colors, responsive layout, typography, and animation. Fonts are served by Google Fonts with local system fallbacks.
 - `components/storefront.tsx`: home page and ritual guide.
@@ -45,7 +45,7 @@ Set `ADMIN_PASSWORD` to a long unique password and `SESSION_SECRET` to at least 
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 
-Visit **/studio**. Studio shows the latest 100 orders, full delivery details, gift notes, available stock, and controlled order transitions. Its private session expires after 8 hours. Never expose credentials as `NEXT_PUBLIC_` variables. For larger operations, replace the single-owner password with staff identity, role permissions, and audit logging. Paid orders cannot be cancelled in Studio; reconcile refunds in the payment provider first.
+Visit **/studio**. Studio shows the latest 100 orders, full delivery details, gift notes, available stock, and controlled order transitions. Its private session expires after 8 hours. Never expose credentials as `NEXT_PUBLIC_` variables. For larger operations, replace the single-owner password with staff identity, role permissions, and audit logging. To cancel a new order, choose a standard reason or Other with a customer-facing message of 1–300 characters. Review the exact message preview, then confirm. The saved reason appears in customer tracking and the cancellation email; repeating cancellation preserves it and does not restore stock twice or send another email. Paid orders cannot be cancelled in Studio; reconcile refunds in the payment provider first.
 
 ## Publish for real sales
 
@@ -88,4 +88,4 @@ npm run build
 node scripts/smoke.mjs
 ```
 
-Smoke tests create one labelled demo order and refuse live mode. Private database and mail credentials are not bundled. Cancellation email uses a durable PostgreSQL outbox, immediate best-effort delivery, and a scheduled Netlify retry every 15 minutes. It requires the owner's secure Gmail setup; Studio shows configuration and delivery status. SMS and carrier bookings are not connected. Review real orders in Studio and arrange delivery yourself. See `EMAIL-SETUP.md`.
+Smoke tests create one labelled demo order and refuse live mode. Private database and mail credentials are not bundled. Cancellation email uses a durable PostgreSQL outbox, immediate best-effort delivery, and a scheduled Netlify retry every 15 minutes. The owner-authorized Gmail sender is connected through a private Netlify production secret. Studio shows configuration and delivery status; SMTP acceptance does not guarantee inbox placement. SMS and carrier bookings are not connected. Review real orders in Studio and arrange delivery yourself. See `EMAIL-SETUP.md`.
