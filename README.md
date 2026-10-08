@@ -2,7 +2,9 @@
 
 A complete, mobile-friendly shopping web app for your backflow incense collection, built with Next.js, React, and TypeScript. Includes all ten supplied product photographs, English/Arabic switching, filters and search, saved favorites, a persistent shopping bag, checkout with delivery and gift notes, cash on delivery, order tracking, and a password-protected Store Studio. Online payments are disabled for this release. The optional Paymob integration is retained for a future release.
 
-The Incense product contains **10 pieces per pack** and costs **EGP 149 per pack**, as specified by you. It has its own category and an optional refill suggestion in the bag and checkout. A quantity of 2 means two packs (20 cones). Burner and set prices have each increased by **EGP 300 from their original prices**: Ember Flow 1,049; Obsidian Cascade 949; Mountain Mist 849; Midnight Falls 999; Golden Ritual Set 1,199; Lotus Flow 1,149; Gilded Falls 1,099; Ruby Falls 1,049. Opening inventory is **7 per product**. Customer support is **ahmedmahmoud17212@gmail.com**. Delivery fees and terms still need confirmation before real sales.
+Open the public app at **[Deals Egypt](https://deals-egypt.ahmedmahmoud17212a.workers.dev)**. Anyone can visit without a ChatGPT account or hosting login. The Cloudflare Worker serves the Netlify application and its PostgreSQL database. **The store remains in demo mode: orders are test records and are not dispatched.** Delivery fees below the free-delivery threshold, delivery areas, and delivery timing still need confirmation before real sales.
+
+The Incense product contains **10 pieces per pack** and costs **EGP 149 per pack**, as specified by you. It has its own category and an optional refill suggestion in the bag and checkout. A quantity of 2 means two packs (20 cones). Burner and set prices have each increased by **EGP 300 from their original prices**: Ember Flow 1,049; Obsidian Cascade 949; Mountain Mist 849; Midnight Falls 999; Golden Ritual Set 1,199; Lotus Flow 1,149; Gilded Falls 1,099; Ruby Falls 1,049. Opening inventory is **7 per product**. Customer support is **ahmedmahmoud17212@gmail.com**. Free delivery applies to orders of **EGP 1,500 or more**, confirmed by the owner; the current EGP 65 fee below that amount remains a sample pending confirmation.
 
 ## Open in VS Code and run
 
@@ -22,13 +24,13 @@ npm run dev
 
 Open **http://localhost:3000**. Demo mode works immediately without a database or payment account. Demo orders persist in `data/demo-orders.json`; never use the local demo store for real customers or multiple instances. No payments or deliveries happen in demo mode. Do not enter real customer information in the preview.
 
-The Netlify configuration uses `DEALS_STORAGE=postgres` for permanent hosted demo records, while keeping `STORE_MODE=demo` and online payments off. See `DEPLOYMENT.md` for account setup, environment variables, and the free plan's usage limits.
+The Netlify configuration explicitly activates `@netlify/plugin-nextjs` and uses `DEALS_STORAGE=postgres` for durable hosted demo records, while keeping `STORE_MODE=demo` and online payments off. Both database migrations have applied. The public `APP_URL` is `https://deals-egypt.ahmedmahmoud17212a.workers.dev`. See `DEPLOYMENT.md` for environment variables and the providers' free-plan limits.
 
 For pnpm use `pnpm install` / `pnpm dev`. `pnpm-lock.yaml` pins the verified versions. On Windows without symlink privileges, `pnpm install --node-linker=hoisted --store-dir ./node_modules/.cache/pnpm-store` is supported.
 
 ## Customize
 
-- `lib/catalog.ts`: product names, descriptions, owner-approved EGP prices, shipping fee, and free delivery threshold. All amounts are calculated again on the server. Shipping still needs owner confirmation before real sales.
+- `lib/catalog.ts`: product names, descriptions, owner-approved EGP prices, shipping fee, and free delivery threshold. All amounts are calculated again on the server. The EGP 1,500 free-delivery threshold is confirmed; the fee below it, areas, and timing still need owner confirmation before real sales.
 - `public/products/`: your original photos, unchanged.
 - `app/globals.css`: colors, responsive layout, typography, and animation. Fonts are served by Google Fonts with local system fallbacks.
 - `components/storefront.tsx`: home page and ritual guide.
