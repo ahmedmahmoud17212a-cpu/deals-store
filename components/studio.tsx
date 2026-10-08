@@ -100,7 +100,7 @@ export function Studio() {
         <h1>{authorized ? 'Your store, at a glance.' : 'A space for your store.'}</h1>
         <p className="studio-intro">
           {authorized
-            ? `${demo ? 'Demo mode · ' : ''}Your most recent 100 orders. Inventory counts physical burners or incense packs; each burner offer sends two matching burners.`
+            ? `${demo ? 'Demo mode · ' : ''}Your most recent 100 orders. Inventory counts physical burners or incense packs. Each burner offer includes one paid burner and the customer's chosen free burner; designs may differ.`
             : 'Sign in to manage orders and inventory. Configure your private admin credentials in .env.local.'}
         </p>
         {authorized && !emailConfigured && (
@@ -210,13 +210,16 @@ export function Studio() {
                         {o.customer.notes && <p>Note: {o.customer.notes}</p>}
                       </div>
                       <div>
-                        {o.lines.map((l) => (
-                          <p key={l.id}>
+                        {o.lines.map((l, index) => (
+                          <p key={`${l.id}-${index}`}>
                             {l.quantity} × {l.name}
                             {l.offer === 'bogo' && (
                               <small className="offer-line">
-                                {l.chargedQuantity ?? l.quantity / 2} paid +{' '}
-                                {l.chargedQuantity ?? l.quantity / 2} free
+                                {l.free
+                                  ? `Free burner with ${products.find((p) => p.id === l.offerFor)?.name || 'paid burner'}`
+                                  : l.freeProductId && l.freeProductId !== l.id
+                                    ? `Paid burner · free choice: ${products.find((p) => p.id === l.freeProductId)?.name || l.freeProductId}`
+                                    : `${l.chargedQuantity ?? l.quantity / 2} paid + ${l.chargedQuantity ?? l.quantity / 2} free`}
                               </small>
                             )}
                             <small className="studio-line-total">
@@ -361,7 +364,7 @@ function StockCard({
         <span>{id}</span>
         <small className="stock-unit-note">
           {bogo
-            ? `${quantity} physical burners · ${Math.floor(quantity / 2)} pair offers available`
+            ? `${quantity} physical burners · usable as paid or free choices; ${Math.floor(quantity / 2)} matching pairs`
             : `${quantity} packs · 10 cones per pack`}
         </small>
       </div>

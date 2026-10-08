@@ -2,7 +2,13 @@ import { z } from 'zod';
 import { products } from './catalog';
 export const checkoutSchema = z.object({
   items: z
-    .array(z.object({ id: z.string().max(64), quantity: z.number().int().min(1).max(10) }))
+    .array(
+      z.object({
+        id: z.string().max(64),
+        quantity: z.number().int().min(1).max(10),
+        freeProductId: z.string().max(64).optional(),
+      }),
+    )
     .min(1)
     .max(products.length),
   customer: z

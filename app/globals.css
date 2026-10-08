@@ -2125,6 +2125,48 @@ label {
   border-radius: 4px;
   margin-top: 20px;
 }
+.free-burner-choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  margin-block: 14px;
+  border: 1px solid #dedfce;
+  border-radius: 6px;
+  background: #f6f5ed;
+}
+.free-burner-choice > img {
+  width: 52px;
+  height: 64px;
+  object-fit: cover;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+.free-burner-choice label {
+  display: grid;
+  gap: 7px;
+  flex: 1;
+  min-width: 0;
+}
+.free-burner-choice strong {
+  font-size: 12px;
+}
+.free-burner-choice select {
+  width: 100%;
+  min-width: 0;
+  background: #fff;
+  border: 1px solid #d1d4bd;
+  border-radius: 4px;
+  padding: 8px;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+}
+.free-burner-choice small {
+  font-size: 10px;
+  line-height: 1.6;
+  color: #707650;
+}
 .confirmation {
   max-width: 740px;
   margin: 45px auto 0;

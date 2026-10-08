@@ -27,6 +27,7 @@ const customer = {
 };
 const body = {
   items: [{ id: 'ember-flow', quantity: 2 }],
+  quoteVersion: catalog.quoteVersion,
   customer,
   payment: 'cod',
   idempotencyKey: randomUUID(),
@@ -34,7 +35,7 @@ const body = {
 };
 const first = await request('/api/orders', 'POST', body);
 assert.equal(first.status, 201, JSON.stringify(first.data));
-assert.equal(first.data.order.total, 2300);
+assert.equal(first.data.order.total, 1563);
 assert.equal(first.data.order.lines[0].quantity, 4);
 assert.equal(first.data.order.lines[0].chargedQuantity, 2);
 assert.equal(first.data.order.demo, true);

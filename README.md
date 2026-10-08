@@ -4,7 +4,7 @@ A complete, mobile-friendly shopping web app for your backflow incense collectio
 
 Open the public app at **[Deals Egypt](https://shop.deals-egypt.workers.dev)**. Anyone can visit without a ChatGPT account or hosting login. The Cloudflare Worker serves the Netlify application and its PostgreSQL database. The owner approved real cash-on-delivery sales with EGP 65 delivery across Egypt, free delivery from EGP 1,500, and estimated delivery in 1–3 business days. See `VERIFICATION.md` for the latest deployment checks.
 
-All eight burner/set offers are **Buy 1, Get 1 Free: EGP 1,150 for two matching units**. The Incense product contains **10 pieces per pack** and costs **EGP 199 per pack**. A burner bag quantity of 1 buys one offer and reserves two physical units; incense quantity 2 buys two packs (20 cones). Opening physical inventory is **7 per product**, allowing three burner pairs with one unit remaining. Customer support is **ahmedmahmoud17212@gmail.com**. Product dimensions await the owner's measurements.
+Burners are **Buy 1, Get 1 Free**, with the customer choosing any of the eight burner designs for the free piece. Paid prices in EGP: Ember Flow **749**, Obsidian Cascade **649**, Mountain Mist **549**, Midnight Falls **699**, Golden Ritual Set **899**, Lotus Flow **849**, Gilded Falls **799**, Ruby Falls **749**. The Incense product contains **10 pieces per pack** and costs **EGP 199 per pack**, excluded from the free-burner offer. A burner bag quantity of 1 buys one offer and reserves both selected physical pieces; incense quantity 2 buys two packs (20 cones). Opening physical inventory is **7 per product**. Customer support is **ahmedmahmoud17212@gmail.com**. Product dimensions await the owner's measurements.
 
 ## Open in VS Code and run
 

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { checkoutSchema } from '@/lib/validation';
+import { catalogVersion } from '@/lib/catalog';
 import {
   attachPayment,
   createOrder,
@@ -23,9 +24,20 @@ export async function POST(request: Request) {
     assertOrigin(request);
     const owner = (await ownerId(true))!;
     await rateLimit(owner);
-    const parsed = checkoutSchema.safeParse(await readBody(request));
+    const body = await readBody(request);
+    const parsed = checkoutSchema.safeParse(body);
     if (!parsed.success)
       return NextResponse.json({ error: parsed.error.issues[0].message }, { status: 400 });
+    if (body.quoteVersion !== catalogVersion)
+      return NextResponse.json(
+        {
+          code: 'CATALOG_CHANGED',
+          error:
+            'Prices or offers have changed. Refresh the page and review your bag before placing the order.',
+          quoteVersion: catalogVersion,
+        },
+        { status: 409 },
+      );
     if (parsed.data.payment !== 'cod' && !paymentReady(parsed.data.payment))
       throw new Error(
         'This payment method is currently unavailable. Please select cash on delivery.',

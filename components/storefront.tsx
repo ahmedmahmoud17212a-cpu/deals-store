@@ -14,7 +14,7 @@ import {
   X,
   Sparkles,
 } from 'lucide-react';
-import { products, money, maxCartQuantity, type Product } from '@/lib/catalog';
+import { products, money, type Product } from '@/lib/catalog';
 import { Footer, Header, useStore } from './store-provider';
 
 const filters = [
@@ -94,8 +94,8 @@ export function Storefront() {
                   </strong>
                   <span>
                     {s.ar
-                      ? `مبخرتان من نفس التصميم مقابل ${money(products[0].price, true)} ج.م.`
-                      : `Two matching burners for EGP ${money(products[0].price)}.`}
+                      ? 'اختر أي تصميم للمبخرة المجانية، حتى لو اختلف عن الأولى.'
+                      : 'Choose any design for your free burner, including a different one.'}
                   </span>
                 </div>
               </div>
@@ -210,8 +210,8 @@ export function Storefront() {
             <h2>{s.ar ? 'واحدة لك. وأخرى مجانًا.' : 'One for you. One on us.'}</h2>
             <p>
               {s.ar
-                ? `اختر تصميمك واحصل على مبخرتين متطابقتين مقابل ${money(products[0].price, true)} ج.م. البخور يباع منفصلًا باستثناء طقم الطقوس الذهبي.`
-                : `Choose your design. Get two matching burners for EGP ${money(products[0].price)}. Incense sold separately, except with the Golden Ritual Set.`}
+                ? 'اختر مبخرتك المدفوعة ثم اختر أي تصميم للمبخرة المجانية. ادفع سعر المنتج المدفوع فقط. عبوات البخور خارج العرض؛ البخور ضمن طقم الطقوس الذهبي.'
+                : 'Choose your paid burner, then pick any burner design free. Pay only the displayed price of your paid piece. Incense packs are excluded; cones are included with the Golden Ritual Set.'}
             </p>
           </div>
           <a href="#collection" className="button dark">
@@ -439,8 +439,8 @@ export function Storefront() {
               {
                 en: 'How does buy 1, get 1 free work?',
                 ar: 'كيف يعمل عرض اشترِ واحدة واحصل على الثانية مجانًا؟',
-                text: `Each burner offer is EGP ${money(products[0].price)} for two burners of the same design: one paid and one free. A quantity of 1 means one offer, so two matching burners arrive. Incense packs are EGP ${money(products.find((p) => p.id === 'incense-10')!.price)} for 10 pieces and are not part of the buy-one-get-one offer.`,
-                arText: `كل عرض بسعر ${money(products[0].price, true)} ج.م يشمل مبخرتين من نفس التصميم: واحدة مدفوعة وواحدة مجانًا. الكمية ١ تعني عرضًا واحدًا، أي مبخرتين. عبوة البخور بسعر ${money(products.find((p) => p.id === 'incense-10')!.price, true)} ج.م تحتوي على ١٠ قطع ولا يشملها عرض واحدة + واحدة مجانًا.`,
+                text: `Choose a paid burner at its displayed price, then choose any of our eight burner designs free, including a different design. A quantity of 1 means one paid burner and one free burner. You can change the free design in your bag or at checkout. For multiple offers of the same paid product, your free choice applies to each offer. Incense packs are EGP ${money(products.find((p) => p.id === 'incense-10')!.price)} for 10 pieces and are excluded from this offer.`,
+                arText: `اختر مبخرة مدفوعة بسعرها الموضح، ثم اختر أيًا من تصاميم المباخر الثمانية مجانًا، حتى لو اختلف التصميم. الكمية ١ تعني مبخرة مدفوعة ومبخرة مجانية. يمكنك تعديل التصميم المجاني في الحقيبة أو عند إتمام الطلب. إذا طلبت عدة عروض لنفس المنتج المدفوع، ينطبق اختيارك المجاني على كل عرض. عبوة البخور بسعر ${money(products.find((p) => p.id === 'incense-10')!.price, true)} ج.م تحتوي على ١٠ قطع ولا يشملها هذا العرض.`,
               },
               {
                 en: 'Where do you deliver, and how long does it take?',
@@ -509,7 +509,11 @@ export function Storefront() {
 function ProductCard({ product: p, index }: { product: Product; index: number }) {
   const s = useStore(),
     saved = s.favorites.includes(p.id),
-    available = s.demo || maxCartQuantity(p, s.stock[p.id] || 0) > 0;
+    available = p.offer
+      ? products.some(
+          (candidate) => candidate.offer === 'bogo' && s.maxQuantity(p.id, candidate.id) > 0,
+        )
+      : s.maxQuantity(p.id) > 0;
   return (
     <article className="product-card">
       <div className="product-photo">
@@ -568,15 +572,15 @@ function ProductCard({ product: p, index }: { product: Product; index: number })
           </p>
           {p.offer && (
             <small className="product-offer-copy">
-              {s.ar ? 'مبخرتان من نفس التصميم' : 'Two matching burners'}
+              {s.ar ? 'اختر تصميم المبخرة المجانية' : 'Choose your free burner design'}
             </small>
           )}
         </div>
         <button
           className="product-add"
-          aria-label={`Add ${p.name}${p.offer ? ' buy-one-get-one pair' : ''} to bag`}
+          aria-label={p.offer ? `Choose free burner with ${p.name}` : `Add ${p.name} to bag`}
           disabled={!available}
-          onClick={() => s.add(p.id)}
+          onClick={() => (p.offer ? s.openProduct(p) : s.add(p.id))}
         >
           {available ? <Plus size={21} /> : <span>×</span>}
         </button>

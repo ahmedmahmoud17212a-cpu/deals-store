@@ -1,17 +1,30 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
-import { calculate, maxCartQuantity, products, unitsPerPurchase } from '../lib/catalog';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, rmSync } from 'node:fs';
+import path from 'node:path';
+import {
+  catalogVersion,
+  calculate,
+  maxCartQuantity,
+  products,
+  stockRequirements,
+  unitsPerPurchase,
+} from '../lib/catalog';
 import { checkoutSchema } from '../lib/validation';
 import { callbackSignature, verifyCallback, egyptPhone, paymentReady } from '../lib/paymob';
 import { checkTransition, publicOrder, type Order } from '../lib/store';
 
 test('server prices and shipping are authoritative', () => {
-  assert.equal(calculate([{ id: 'ember-flow', quantity: 1 }]).total, 1215);
+  assert.equal(calculate([{ id: 'ember-flow', quantity: 1 }]).total, 814);
   const two = calculate([{ id: 'ember-flow', quantity: 2 }]);
-  assert.equal(two.subtotal, 2300);
-  assert.equal(two.shipping, 0);
-  assert.equal(two.total, 2300);
+  assert.equal(two.subtotal, 1498);
+  assert.equal(two.shipping, 65);
+  assert.equal(two.total, 1563);
+  const withFreeShipping = calculate([{ id: 'golden-ritual-set', quantity: 2 }]);
+  assert.equal(withFreeShipping.subtotal, 1798);
+  assert.equal(withFreeShipping.shipping, 0);
   const belowFreeShipping = calculate([{ id: 'incense-10', quantity: 7 }]);
   assert.equal(belowFreeShipping.subtotal, 1393);
   assert.equal(belowFreeShipping.shipping, 65);
@@ -21,22 +34,32 @@ test('server prices and shipping are authoritative', () => {
   assert.equal(aboveFreeShipping.shipping, 0);
 });
 test('each burner offer charges one pair and reserves both physical units', () => {
+  const ownerPrices: Record<string, number> = {
+    'ember-flow': 749,
+    'obsidian-cascade': 649,
+    'mountain-mist': 549,
+    'midnight-falls': 699,
+    'golden-ritual-set': 899,
+    'lotus-flow': 849,
+    'gilded-falls': 799,
+    'ruby-falls': 749,
+  };
   const burners = products.filter((product) => product.category !== 'incense');
   assert.equal(burners.length, 8);
   for (const product of burners) {
     assert.equal(product.offer, 'bogo');
-    assert.equal(product.price, 1150);
+    assert.equal(product.price, ownerPrices[product.id]);
     assert.equal(unitsPerPurchase(product), 2);
     const single = calculate([{ id: product.id, quantity: 1 }]);
     assert.equal(single.lines[0].quantity, 2);
     assert.equal(single.lines[0].chargedQuantity, 1);
     assert.equal(single.lines[0].offer, 'bogo');
-    assert.equal(single.lines[0].lineTotal, 1150);
-    assert.equal(single.total, 1215);
+    assert.equal(single.lines[0].lineTotal, ownerPrices[product.id]);
+    assert.equal(single.total, ownerPrices[product.id] + 65);
     const two = calculate([{ id: product.id, quantity: 2 }]);
     assert.equal(two.lines[0].quantity, 4);
     assert.equal(two.lines[0].chargedQuantity, 2);
-    assert.equal(two.lines[0].lineTotal, 2300);
+    assert.equal(two.lines[0].lineTotal, ownerPrices[product.id] * 2);
   }
 });
 test('odd inventory cannot offer an unmatched free burner', () => {
@@ -53,14 +76,62 @@ test('odd inventory cannot offer an unmatched free burner', () => {
   assert.equal(unitsPerPurchase(incense), 1);
   assert.equal(maxCartQuantity(incense, 7), 7);
 });
-test('mixed burner pair and two incense packs retain separate quantities and earn free delivery', () => {
+test('customers can choose a different free burner without changing the paid price', () => {
+  const result = calculate([{ id: 'ember-flow', quantity: 2, freeProductId: 'golden-ritual-set' }]);
+  assert.equal(result.subtotal, 1498);
+  assert.equal(result.shipping, 65);
+  assert.equal(result.lines.length, 2);
+  assert.equal(result.lines[0].id, 'ember-flow');
+  assert.equal(result.lines[0].quantity, 2);
+  assert.equal(result.lines[0].chargedQuantity, 2);
+  assert.equal(result.lines[0].price, 749);
+  assert.equal(result.lines[0].freeProductId, 'golden-ritual-set');
+  assert.equal(result.lines[1].id, 'golden-ritual-set');
+  assert.equal(result.lines[1].quantity, 2);
+  assert.equal(result.lines[1].chargedQuantity, 0);
+  assert.equal(result.lines[1].price, 0);
+  assert.equal(result.lines[1].lineTotal, 0);
+  assert.equal(result.lines[1].free, true);
+  assert.equal(result.lines[1].offerFor, 'ember-flow');
+  assert.deepEqual(
+    calculate([{ id: 'ember-flow', quantity: 1, freeProductId: 'ember-flow' }]),
+    calculate([{ id: 'ember-flow', quantity: 1 }]),
+  );
+});
+test('free choices exclude incense and unknown products, and respect each selected stock', () => {
+  for (const freeProductId of ['incense-10', 'unknown-product', ''])
+    assert.throws(() => calculate([{ id: 'ember-flow', quantity: 1, freeProductId }]));
+  assert.throws(() => calculate([{ id: 'incense-10', quantity: 1, freeProductId: 'ember-flow' }]));
+  const paid = products.find((product) => product.id === 'ember-flow')!;
+  const free = products.find((product) => product.id === 'ruby-falls')!;
+  const incense = products.find((product) => product.id === 'incense-10')!;
+  assert.equal(maxCartQuantity(paid, 7, free, 3), 3);
+  assert.equal(maxCartQuantity(paid, 1, free, 7), 1);
+  assert.equal(maxCartQuantity(paid, 7, free, 0), 0);
+  assert.equal(maxCartQuantity(paid, 7, free, Number.NaN), 0);
+  assert.equal(maxCartQuantity(paid, 7, incense, 7), 0);
+});
+test('cross-selected offers account for every physical unit of the same stock item', () => {
+  const result = calculate([
+    { id: 'ember-flow', quantity: 2, freeProductId: 'ruby-falls' },
+    { id: 'ruby-falls', quantity: 1, freeProductId: 'ember-flow' },
+  ]);
+  assert.deepEqual(stockRequirements(result.lines), [
+    { id: 'ember-flow', name: 'Ember Flow', quantity: 3 },
+    { id: 'ruby-falls', name: 'Ruby Falls', quantity: 3 },
+  ]);
+  assert.equal(result.subtotal, 2247);
+  assert.equal(result.shipping, 0);
+  assert.equal(result.lines.filter((line) => line.free).length, 2);
+});
+test('mixed burner pair and two incense packs retain separate quantities and delivery charge', () => {
   const result = calculate([
     { id: 'ember-flow', quantity: 1 },
     { id: 'incense-10', quantity: 2 },
   ]);
-  assert.equal(result.subtotal, 1548);
-  assert.equal(result.shipping, 0);
-  assert.equal(result.total, 1548);
+  assert.equal(result.subtotal, 1147);
+  assert.equal(result.shipping, 65);
+  assert.equal(result.total, 1212);
   assert.equal(result.lines[0].quantity, 2);
   assert.equal(result.lines[1].quantity, 2);
   assert.equal(result.lines[1].chargedQuantity, 2);
@@ -82,8 +153,8 @@ test('client supplied prices and offer fields cannot change server totals or qua
     { id: 'incense-10', quantity: 1, price: 0, chargedQuantity: 0, lineTotal: 0, offer: 'bogo' },
   ];
   const result = calculate(tamperedItems);
-  assert.equal(result.total, 1414);
-  assert.equal(result.lines[0].price, 1150);
+  assert.equal(result.total, 1013);
+  assert.equal(result.lines[0].price, 749);
   assert.equal(result.lines[0].quantity, 2);
   assert.equal(result.lines[0].chargedQuantity, 1);
   assert.equal(result.lines[0].offer, 'bogo');
@@ -152,6 +223,124 @@ const valid = {
   payment: 'cod',
   idempotencyKey: 'd82f4446-e635-4f44-bf61-e4c12202b3b8',
 };
+test('compiled quote version covers product prices, chosen free burner semantics and delivery terms', () => {
+  const terms = JSON.parse(catalogVersion);
+  assert.equal(terms.currency, 'EGP');
+  assert.equal(terms.quantity, 'purchased-offers');
+  assert.equal(terms.bogo, 'one-paid-burner-plus-one-chosen-burner');
+  assert.equal(terms.freeSelection, 'any-bogo-product');
+  assert.deepEqual(terms.shipping, { fee: 65, freeAtSubtotal: 1500 });
+  assert.deepEqual(
+    terms.products,
+    [...products]
+      .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+      .map((product) => ({
+        id: product.id,
+        price: product.price,
+        offer: product.offer ?? null,
+        unitsPerPurchase: product.category === 'incense' ? 1 : 2,
+      })),
+  );
+});
+test('checkout rejects missing or stale quotes without creating orders and accepts current retries', (context) => {
+  const testRoot = path.resolve(import.meta.dirname, '..');
+  const demoDirectory = mkdtempSync(path.join(testRoot, '.quote-test-'));
+  assert.equal(path.dirname(path.resolve(demoDirectory)), testRoot);
+  context.after(() => rmSync(demoDirectory, { recursive: true, force: true }));
+  // Exercise the actual handlers in an isolated demo process, with Next's request context.
+  // No live database, payment provider or email service is enabled.
+  const script = String.raw`
+    require('next/dist/server/node-environment-baseline');
+    const fs = require('node:fs');
+    const path = require('node:path');
+    const { NextRequest } = require('next/server');
+    const { createWorkStore } = require('next/dist/server/async-storage/work-store');
+    const { createRequestStoreForAPI } = require('next/dist/server/async-storage/request-store');
+    const { workAsyncStorage } = require('next/dist/server/app-render/work-async-storage.external');
+    const { workUnitAsyncStorage } = require('next/dist/server/app-render/work-unit-async-storage.external');
+    const { catalogVersion, products } = require('./lib/catalog.ts');
+    const { POST } = require('./app/api/orders/route.ts');
+    const { GET } = require('./app/api/catalog/route.ts');
+    const checkout = JSON.parse(process.env.DEALS_TEST_CHECKOUT);
+    const dataPath = path.join(process.env.DEALS_DEMO_DIR, 'demo-orders.json');
+    const seed = JSON.stringify({ orders: [], inventory: Object.fromEntries(products.map(p => [p.id, 7])) });
+    fs.writeFileSync(dataPath, seed);
+    const workStore = createWorkStore({
+      page: '/api/orders/route', buildId: 'test', deploymentId: 'test', previouslyRevalidatedTags: [],
+      renderOpts: { cacheLifeProfiles: {}, staticPageGenerationTimeout: 60, cacheComponents: false,
+        experimental: { isRoutePPREnabled: false, authInterrupts: false, useCacheTimeout: 1000, durableUseCacheEntries: false } }
+    });
+    async function submit(body, hasVisitor = true) {
+      const request = new NextRequest('http://localhost:3000/api/orders', {
+        method: 'POST', headers: { origin: 'http://localhost:3000', 'content-type': 'application/json',
+          ...(hasVisitor ? { cookie: 'deals-visitor=' + 'a'.repeat(64) } : {}) },
+        body: JSON.stringify(body)
+      });
+      const requestStore = createRequestStoreForAPI(request, { pathname: '/api/orders' },
+        { tags: [], expirationsByCacheKind: new Map() }, undefined, undefined, undefined);
+      const response = await workAsyncStorage.run(workStore, () => workUnitAsyncStorage.run(requestStore, () => POST(request)));
+      return { status: response.status, body: await response.json(), cookies: requestStore.mutableCookies.getAll() };
+    }
+    (async () => {
+      const missing = await submit(checkout);
+      const stale = await submit({ ...checkout, quoteVersion: 'previous-release', total: 1 });
+      const invalidChoice = await submit({ ...checkout, quoteVersion: catalogVersion,
+        items: [{ id: 'ember-flow', quantity: 1, freeProductId: 'incense-10' }] });
+      const unchanged = fs.readFileSync(dataPath, 'utf8') === seed;
+      const invalid = await submit({}, false);
+      const catalog = await (await GET()).json();
+      const current = await submit({ ...checkout, quoteVersion: catalogVersion, total: 1,
+        items: checkout.items.map(item => ({ ...item, freeProductId: 'golden-ritual-set', price: 1, offer: undefined })) });
+      const retry = await submit({ ...checkout, quoteVersion: catalogVersion });
+      const orderCount = JSON.parse(fs.readFileSync(dataPath, 'utf8')).orders.length;
+      console.log(JSON.stringify({ missing, stale, invalidChoice, unchanged, invalid, catalogVersion: catalog.quoteVersion, current, retry, orderCount }));
+    })().catch(error => { console.error(error); process.exitCode = 1; });
+  `;
+  const output = execFileSync(process.execPath, ['--import', 'tsx', '--eval', script], {
+    cwd: testRoot,
+    env: {
+      ...process.env,
+      STORE_MODE: 'demo',
+      DEALS_STORAGE: '',
+      DATABASE_URL: '',
+      APP_URL: 'http://localhost:3000',
+      ONLINE_PAYMENTS_ENABLED: 'false',
+      CANCEL_EMAIL_ENABLED: 'false',
+      DEALS_DEMO_DIR: demoDirectory,
+      DEALS_TEST_CHECKOUT: JSON.stringify(valid),
+    },
+    encoding: 'utf8',
+    timeout: 20_000,
+  });
+  const result = JSON.parse(output);
+  for (const rejected of [result.missing, result.stale]) {
+    assert.equal(rejected.status, 409);
+    assert.equal(rejected.body.code, 'CATALOG_CHANGED');
+    assert.equal(rejected.body.quoteVersion, catalogVersion);
+    assert.match(rejected.body.error, /Refresh.*review your bag/);
+    assert.equal('order' in rejected.body, false);
+  }
+  assert.equal(result.unchanged, true);
+  assert.equal(result.invalidChoice.status, 400);
+  assert.equal(result.invalid.status, 400);
+  assert.match(
+    result.invalid.cookies.find((cookie: { name: string }) => cookie.name === 'deals-visitor')
+      .value,
+    /^[a-f0-9]{64}$/,
+  );
+  assert.equal(result.catalogVersion, catalogVersion);
+  assert.equal(result.current.status, 201, JSON.stringify(result.current.body));
+  assert.equal(result.current.body.order.total, 814);
+  assert.equal(result.current.body.order.lines[0].quantity, 1);
+  assert.equal(result.current.body.order.lines[0].price, 749);
+  assert.equal(result.current.body.order.lines[1].id, 'golden-ritual-set');
+  assert.equal(result.current.body.order.lines[1].quantity, 1);
+  assert.equal(result.current.body.order.lines[1].price, 0);
+  assert.equal(result.current.body.order.lines[1].free, true);
+  assert.equal(result.retry.status, 200);
+  assert.equal(result.retry.body.order.id, result.current.body.order.id);
+  assert.equal(result.orderCount, 1);
+});
 test('incense quantities are 10-piece packs at the owner-set price', () => {
   const incense = products.find((p) => p.id === 'incense-10')!;
   assert.equal(incense.price, 199);
@@ -168,6 +357,14 @@ test('checkout accepts the full collection including the new incense pack', () =
   const items = products.map((p) => ({ id: p.id, quantity: 1 }));
   assert.equal(calculate(items).lines.length, 9);
   assert.equal(checkoutSchema.safeParse({ ...valid, items }).success, true);
+});
+test('checkout preserves the selected free burner for server stock reservation', () => {
+  const parsed = checkoutSchema.parse({
+    ...valid,
+    items: [{ id: 'ember-flow', quantity: 1, freeProductId: 'ruby-falls' }],
+  });
+  assert.equal(parsed.items[0].freeProductId, 'ruby-falls');
+  assert.equal(calculate(parsed.items).lines[1].id, 'ruby-falls');
 });
 test('checkout validates Egyptian phones, governorates and limits', () => {
   assert.equal(checkoutSchema.safeParse(valid).success, true);

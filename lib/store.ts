@@ -2,7 +2,7 @@ import postgres from 'postgres';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import { calculate, products } from './catalog';
+import { calculate, products, stockRequirements } from './catalog';
 import type { CheckoutInput } from './validation';
 import { databaseUrl, usesLocalDemo } from './connection';
 import { enqueueCancellationEmail, processCancellationEmails } from './cancellation-email';
@@ -79,6 +79,7 @@ export async function catalogStock() {
 }
 export async function createOrder(input: CheckoutInput, owner: string) {
   const totals = calculate(input.items);
+  const requiredStock = stockRequirements(totals.lines);
   const token = randomBytes(18).toString('hex');
   const order: Order = {
     ...totals,
@@ -111,9 +112,7 @@ export async function createOrder(input: CheckoutInput, owner: string) {
       { payload: Order }[]
     >`SELECT payload FROM orders WHERE owner=${owner} AND idempotency_key=${input.idempotencyKey}`;
     if (existing[0]) return { order: existing[0].payload, fresh: false };
-    for (const line of order.demo
-      ? []
-      : [...totals.lines].sort((a, b) => a.id.localeCompare(b.id))) {
+    for (const line of order.demo ? [] : requiredStock) {
       const updated =
         await tx`UPDATE inventory SET stock=stock-${line.quantity} WHERE id=${line.id} AND stock>=${line.quantity} RETURNING id`;
       if (!updated.length) throw new Error(`${line.name} is no longer available in that quantity.`);

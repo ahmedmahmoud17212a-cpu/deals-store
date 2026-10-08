@@ -23,9 +23,10 @@ import {
   Quantity,
   IncenseAddon,
   OfferSummary,
+  FreeBurnerChoice,
   useStore,
 } from './store-provider';
-import { calculate, money, products, maxCartQuantity } from '@/lib/catalog';
+import { calculate, catalogVersion, money, products } from '@/lib/catalog';
 import type { Order } from '@/lib/store';
 export type PublicOrder = Pick<
   Order,
@@ -47,6 +48,7 @@ export function Checkout() {
     [payment, setPayment] = useState<'cod' | 'card' | 'wallet'>('cod'),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(''),
+    [quoteExpired, setQuoteExpired] = useState(false),
     [done, setDone] = useState<PublicOrder | null>(null),
     [token, setToken] = useState(''),
     [gift, setGift] = useState(false);
@@ -68,10 +70,26 @@ export function Checkout() {
     if (done) window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [done]);
   const totals = s.cart.length ? calculate(s.cart) : null;
+  const catalogNotice =
+    quoteExpired || s.catalogError === 'stale'
+      ? s.ar
+        ? 'تغيّرت الأسعار أو العروض. حدّث الصفحة وراجع حقيبتك قبل تأكيد الطلب. حقيبتك محفوظة.'
+        : 'Prices or offers have changed. Refresh this page and review your bag before placing your order. Your bag is saved.'
+      : s.catalogError === 'unavailable'
+        ? s.ar
+          ? 'تعذّر التحقق من الأسعار الحالية. حدّث الصفحة للمحاولة مرة أخرى. حقيبتك محفوظة.'
+          : 'We couldn’t check the current prices. Refresh this page to try again. Your bag is saved.'
+        : '';
   const update = (k: string, v: string) => setCustomer((c) => ({ ...c, [k]: v }));
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError('');
+    if (!s.catalogLoaded || quoteExpired) {
+      setError(
+        catalogNotice || (s.ar ? 'جارٍ التحقق من الأسعار الحالية...' : 'Checking current prices…'),
+      );
+      return;
+    }
     if (step === 1) {
       setStep(2);
       return;
@@ -85,11 +103,16 @@ export function Checkout() {
         body: JSON.stringify({
           customer: { ...customer, gift: gift ? customer.gift : '' },
           items: s.cart,
+          quoteVersion: catalogVersion,
           payment,
           idempotencyKey: key.current,
         }),
       });
       const result = await r.json();
+      if (r.status === 409 && result.code === 'CATALOG_CHANGED') {
+        setQuoteExpired(true);
+        return;
+      }
       if (!r.ok) throw new Error(result.error || 'Unable to place order.');
       if (result.trackingToken) {
         try {
@@ -171,6 +194,22 @@ export function Checkout() {
                         : 'Delivery across Egypt is EGP 65, estimated in 1–3 business days. Free delivery on orders from EGP 1,500.'}
                     </p>
                   </div>
+                  {catalogNotice ? (
+                    <div className="form-error" role="alert">
+                      <p>{catalogNotice}</p>
+                      <button
+                        type="button"
+                        className="text-button"
+                        onClick={() => window.location.reload()}
+                      >
+                        {s.ar ? 'تحديث الصفحة ومراجعة الحقيبة' : 'Refresh and review your bag'}
+                      </button>
+                    </div>
+                  ) : !s.catalogLoaded ? (
+                    <p role="status">
+                      {s.ar ? 'جارٍ التحقق من الأسعار الحالية...' : 'Checking current prices…'}
+                    </p>
+                  ) : null}
                   {step === 1 ? (
                     <>
                       <div className="form-heading">
@@ -413,7 +452,7 @@ export function Checkout() {
                   <button
                     className="button primary checkout-submit"
                     type="submit"
-                    disabled={busy || !s.payments.cod}
+                    disabled={busy || !s.catalogLoaded || quoteExpired || !s.payments.cod}
                   >
                     {busy
                       ? s.ar
@@ -457,39 +496,52 @@ export function Checkout() {
                           : 'items'}
                     </span>
                   </div>
-                  {totals.lines.map((l) => (
-                    <div className="summary-item" key={l.id}>
-                      <img src={l.image} alt={l.name} />
-                      <div>
-                        <h3>{s.ar ? products.find((p) => p.id === l.id)?.ar : l.name}</h3>
-                        <span>
-                          EGP {money(l.price, s.ar)}{' '}
-                          {l.offer && (s.ar ? '/ عرض مبخرتين' : '/ pair offer')}
-                        </span>
-                        <OfferSummary
-                          product={products.find((p) => p.id === l.id)!}
-                          quantity={l.chargedQuantity}
-                        />
-                        {l.offer && (
-                          <span className="quantity-label">{s.ar ? 'عدد العروض' : 'Offers'}</span>
-                        )}
-                        <Quantity
-                          q={l.chargedQuantity}
-                          max={
-                            s.demo
-                              ? 10
-                              : maxCartQuantity(
-                                  products.find((p) => p.id === l.id)!,
-                                  s.stock[l.id] || 0,
-                                )
-                          }
-                          minus={() => s.quantity(l.id, l.chargedQuantity - 1)}
-                          plus={() => s.quantity(l.id, l.chargedQuantity + 1)}
-                        />
+                  {s.cart.map((item) => {
+                    const p = products.find((p) => p.id === item.id)!;
+                    const freeProduct = products.find(
+                      (p) => p.id === (item.freeProductId || item.id),
+                    )!;
+                    const l = {
+                      ...p,
+                      chargedQuantity: item.quantity,
+                      lineTotal: p.price * item.quantity,
+                    };
+                    return (
+                      <div className="summary-item" key={l.id}>
+                        <img src={l.image} alt={l.name} />
+                        <div>
+                          <h3>{s.ar ? products.find((p) => p.id === l.id)?.ar : l.name}</h3>
+                          <span>
+                            EGP {money(l.price, s.ar)}{' '}
+                            {l.offer && (s.ar ? '/ عرض مبخرتين' : '/ pair offer')}
+                          </span>
+                          <OfferSummary
+                            product={p}
+                            freeProduct={freeProduct}
+                            quantity={l.chargedQuantity}
+                          />
+                          {p.offer && (
+                            <FreeBurnerChoice
+                              product={p}
+                              value={freeProduct.id}
+                              quantity={item.quantity}
+                              onChange={(id) => s.chooseFree(p.id, id)}
+                            />
+                          )}
+                          {l.offer && (
+                            <span className="quantity-label">{s.ar ? 'عدد العروض' : 'Offers'}</span>
+                          )}
+                          <Quantity
+                            q={l.chargedQuantity}
+                            max={s.maxQuantity(p.id, freeProduct.id)}
+                            minus={() => s.quantity(l.id, l.chargedQuantity - 1)}
+                            plus={() => s.quantity(l.id, l.chargedQuantity + 1)}
+                          />
+                        </div>
+                        <strong>EGP {money(l.lineTotal, s.ar)}</strong>
                       </div>
-                      <strong>EGP {money(l.lineTotal, s.ar)}</strong>
-                    </div>
-                  ))}
+                    );
+                  })}
                   <IncenseAddon />
                   <div className="totals">
                     <div>
@@ -643,8 +695,8 @@ export function OrderCard({ order }: { order: PublicOrder }) {
         </span>
       </div>
       <div className="order-card-items">
-        {order.lines.map((l) => (
-          <div key={l.id}>
+        {order.lines.map((l, index) => (
+          <div key={`${l.id}-${index}`}>
             <img src={l.image} alt={l.name} />
             <span className="order-line-description">
               <span>
@@ -652,9 +704,17 @@ export function OrderCard({ order }: { order: PublicOrder }) {
               </span>
               {l.offer === 'bogo' && (
                 <small className="offer-line">
-                  {ar
-                    ? `${money(l.chargedQuantity ?? l.quantity / 2, true)} مدفوعة + ${money(l.chargedQuantity ?? l.quantity / 2, true)} مجانًا`
-                    : `${l.chargedQuantity ?? l.quantity / 2} paid + ${l.chargedQuantity ?? l.quantity / 2} free`}
+                  {l.free
+                    ? ar
+                      ? 'المبخرة المجانية المختارة'
+                      : 'Your chosen free burner'
+                    : l.freeProductId && l.freeProductId !== l.id
+                      ? ar
+                        ? 'المبخرة المدفوعة'
+                        : 'Paid burner'
+                      : ar
+                        ? `${money(l.chargedQuantity ?? l.quantity / 2, true)} مدفوعة + ${money(l.chargedQuantity ?? l.quantity / 2, true)} مجانًا`
+                        : `${l.chargedQuantity ?? l.quantity / 2} paid + ${l.chargedQuantity ?? l.quantity / 2} free`}
                 </small>
               )}
             </span>

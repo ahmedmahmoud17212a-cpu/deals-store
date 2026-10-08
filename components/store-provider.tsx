@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import {
   products,
+  catalogVersion,
   calculate,
   money,
   FREE_SHIPPING,
@@ -34,8 +35,10 @@ type StoreContext = {
   favorites: string[];
   ar: boolean;
   setAr: (ar: boolean) => void;
-  add: (id: string, q?: number) => void;
+  add: (id: string, q?: number, freeProductId?: string) => void;
   quantity: (id: string, q: number) => void;
+  chooseFree: (id: string, freeProductId: string) => void;
+  maxQuantity: (id: string, freeProductId?: string) => number;
   clear: () => void;
   toggleFavorite: (id: string) => void;
   openProduct: (p: Product) => void;
@@ -46,6 +49,8 @@ type StoreContext = {
   searchOpen: boolean;
   setSearchOpen: (s: boolean) => void;
   stock: Record<string, number>;
+  catalogLoaded: boolean;
+  catalogError: 'stale' | 'unavailable' | null;
   demo: boolean;
   payments: { cod: boolean; card: boolean; wallet: boolean };
   toast: (s: string) => void;
@@ -73,7 +78,8 @@ export function StoreProvider({
     [searchOpen, setSearchOpen] = useState(false);
   const [stock, setStock] = useState<Record<string, number>>({}),
     [demo, setDemo] = useState(initialDemo),
-    [catalogReady, setCatalogReady] = useState(false),
+    [catalogLoaded, setCatalogLoaded] = useState(false),
+    [catalogError, setCatalogError] = useState<'stale' | 'unavailable' | null>(null),
     [payments, setPayments] = useState({ cod: false, card: false, wallet: false });
   const [message, setMessage] = useState('');
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -82,13 +88,27 @@ export function StoreProvider({
       const stored = JSON.parse(localStorage.getItem('deals-bag') || '[]');
       if (Array.isArray(stored))
         setCart(
-          stored.filter(
-            (i) =>
-              products.some((p) => p.id === i?.id) &&
-              Number.isInteger(i.quantity) &&
-              i.quantity > 0 &&
-              i.quantity <= 10,
-          ),
+          stored
+            .filter(
+              (i) =>
+                products.some((p) => p.id === i?.id) &&
+                Number.isInteger(i.quantity) &&
+                i.quantity > 0 &&
+                i.quantity <= 10,
+            )
+            .map((item) => ({
+              id: item.id,
+              quantity: item.quantity,
+              ...(products.find((p) => p.id === item.id)?.offer === 'bogo'
+                ? {
+                    freeProductId: products.some(
+                      (p) => p.id === item.freeProductId && p.offer === 'bogo',
+                    )
+                      ? item.freeProductId
+                      : item.id,
+                  }
+                : {}),
+            })),
         );
       const saved = JSON.parse(localStorage.getItem('deals-saved') || '[]');
       if (Array.isArray(saved))
@@ -97,7 +117,7 @@ export function StoreProvider({
     } catch {}
     setReady(true);
     if (new URLSearchParams(window.location.search).get('search') === '1') setSearchOpen(true);
-    fetch('/api/catalog')
+    fetch('/api/catalog', { cache: 'no-store' })
       .then((r) => {
         if (!r.ok) throw new Error('Catalog unavailable');
         return r.json();
@@ -105,6 +125,11 @@ export function StoreProvider({
       .then((d) => {
         if (typeof d.demo !== 'boolean' || !d.stock || !d.payments)
           throw new Error('Catalog unavailable');
+        if (d.quoteVersion !== catalogVersion) {
+          setCatalogLoaded(false);
+          setCatalogError('stale');
+          return;
+        }
         setStock(d.stock || {});
         setDemo(d.demo);
         setPayments({
@@ -112,9 +137,13 @@ export function StoreProvider({
           card: d.payments.card === true,
           wallet: d.payments.wallet === true,
         });
-        setCatalogReady(true);
+        setCatalogError(null);
+        setCatalogLoaded(true);
       })
-      .catch(() => {});
+      .catch(() => {
+        setCatalogLoaded(false);
+        setCatalogError('unavailable');
+      });
   }, []);
   useEffect(() => {
     if (ready) {
@@ -135,11 +164,25 @@ export function StoreProvider({
     timer.current = setTimeout(() => setMessage(''), 3000);
   }, []);
   useEffect(() => {
-    if (!catalogReady || demo) return;
+    if (!catalogLoaded || demo) return;
+    const remaining = { ...stock };
     const availableCart = cart.flatMap((item) => {
       const p = products.find((p) => p.id === item.id)!;
-      const limit = maxCartQuantity(p, stock[item.id] || 0);
-      return limit > 0 ? [{ ...item, quantity: Math.min(item.quantity, limit) }] : [];
+      const freeProduct =
+        p.offer === 'bogo'
+          ? products.find((p) => p.id === (item.freeProductId || item.id))
+          : undefined;
+      const limit = maxCartQuantity(
+        p,
+        remaining[item.id] || 0,
+        freeProduct,
+        remaining[freeProduct?.id || item.id] || 0,
+      );
+      if (limit < 1) return [];
+      const quantity = Math.min(item.quantity, limit);
+      remaining[item.id] -= quantity;
+      if (freeProduct) remaining[freeProduct.id] -= quantity;
+      return [{ ...item, quantity }];
     });
     if (
       availableCart.length !== cart.length ||
@@ -150,20 +193,52 @@ export function StoreProvider({
         ar ? 'تم تحديث حقيبتك حسب المخزون المتاح' : 'Your bag was updated to the available stock.',
       );
     }
-  }, [catalogReady, demo, stock, cart, ar, toast]);
-  const add = (id: string, q = 1) => {
+  }, [catalogLoaded, demo, stock, cart, ar, toast]);
+  const maxQuantity = (id: string, freeProductId?: string) => {
+    const p = products.find((p) => p.id === id);
+    if (!p) return 0;
+    const freeProduct =
+      p.offer === 'bogo'
+        ? products.find((p) => p.id === (freeProductId || id) && p.offer === 'bogo')
+        : undefined;
+    if (p.offer === 'bogo' && !freeProduct) return 0;
+    if (demo) return 10;
+    const remaining = { ...stock };
+    for (const item of cart) {
+      if (item.id === id) continue;
+      remaining[item.id] = (remaining[item.id] || 0) - item.quantity;
+      if (products.find((p) => p.id === item.id)?.offer === 'bogo') {
+        const freeId = item.freeProductId || item.id;
+        remaining[freeId] = (remaining[freeId] || 0) - item.quantity;
+      }
+    }
+    return maxCartQuantity(
+      p,
+      remaining[id] || 0,
+      freeProduct,
+      remaining[freeProduct?.id || id] || 0,
+    );
+  };
+  const add = (id: string, q = 1, freeProductId?: string) => {
     const p = products.find((p) => p.id === id);
     if (!p) return;
-    const existing = cart.find((i) => i.id === id)?.quantity || 0;
-    const limit = demo ? 10 : maxCartQuantity(p, stock[id] || 0);
+    const existingItem = cart.find((i) => i.id === id);
+    const existing = existingItem?.quantity || 0;
+    const freeId =
+      p.offer === 'bogo' ? freeProductId || existingItem?.freeProductId || id : undefined;
+    const limit = maxQuantity(id, freeId);
     if (existing + q > limit) {
       toast(ar ? 'الكمية المطلوبة غير متاحة' : 'That quantity is not available.');
       return;
     }
     setCart((current) =>
       current.some((i) => i.id === id)
-        ? current.map((i) => (i.id === id ? { ...i, quantity: i.quantity + q } : i))
-        : [...current, { id, quantity: q }],
+        ? current.map((i) =>
+            i.id === id
+              ? { ...i, quantity: i.quantity + q, ...(freeId ? { freeProductId: freeId } : {}) }
+              : i,
+          )
+        : [...current, { id, quantity: q, ...(freeId ? { freeProductId: freeId } : {}) }],
     );
     toast(
       ar
@@ -180,7 +255,7 @@ export function StoreProvider({
     }
     const p = products.find((p) => p.id === id);
     if (!p) return;
-    const limit = demo ? 10 : maxCartQuantity(p, stock[id] || 0);
+    const limit = maxQuantity(id, cart.find((item) => item.id === id)?.freeProductId);
     if (limit < 1) {
       toast(ar ? 'الكمية المطلوبة غير متاحة' : 'That quantity is not available.');
       return;
@@ -189,6 +264,22 @@ export function StoreProvider({
     if (nextQuantity !== q)
       toast(ar ? 'تم تعديل الكمية حسب المتاح' : 'Quantity updated to the available stock.');
     setCart((c) => c.map((i) => (i.id === id ? { ...i, quantity: nextQuantity } : i)));
+  };
+  const chooseFree = (id: string, freeProductId: string) => {
+    const p = products.find((p) => p.id === id);
+    if (p?.offer !== 'bogo') return;
+    const limit = maxQuantity(id, freeProductId);
+    if (limit < 1) {
+      toast(ar ? 'الكمية المطلوبة غير متاحة' : 'That choice is not available.');
+      return;
+    }
+    setCart((current) =>
+      current.map((item) =>
+        item.id === id
+          ? { ...item, freeProductId, quantity: Math.min(item.quantity, limit) }
+          : item,
+      ),
+    );
   };
   return (
     <Context.Provider
@@ -199,6 +290,8 @@ export function StoreProvider({
         setAr,
         add,
         quantity,
+        chooseFree,
+        maxQuantity,
         clear: () => setCart([]),
         toggleFavorite: (id) =>
           setFavorites((f) => (f.includes(id) ? f.filter((x) => x !== id) : [...f, id])),
@@ -210,6 +303,8 @@ export function StoreProvider({
         searchOpen,
         setSearchOpen,
         stock,
+        catalogLoaded,
+        catalogError,
         demo,
         payments,
         toast,
@@ -419,8 +514,12 @@ function Dialog({
 function ProductDetail({ product: p, close }: { product: Product; close: () => void }) {
   const s = useStore(),
     [image, setImage] = useState(p.image),
+    [freeProductId, setFreeProductId] = useState(
+      s.cart.find((item) => item.id === p.id)?.freeProductId || p.id,
+    ),
     [q, setQ] = useState(1);
-  const limit = s.demo ? 10 : maxCartQuantity(p, s.stock[p.id] || 0);
+  const freeProduct = products.find((product) => product.id === freeProductId)!;
+  const limit = s.maxQuantity(p.id, freeProductId);
   const available = limit > 0;
   return (
     <div className="product-detail">
@@ -462,8 +561,8 @@ function ProductDetail({ product: p, close }: { product: Product; close: () => v
               <strong>{s.ar ? 'اشترِ واحدة واحصل على الثانية مجانًا' : 'Buy 1, get 1 free'}</strong>
               <p>
                 {s.ar
-                  ? 'مبخرتان من نفس التصميم. واحدة لك وأخرى لمن تحب.'
-                  : 'Two matching burners. One for you, one to share.'}
+                  ? 'اختر أي تصميم للقطعة المجانية، حتى لو اختلف عن القطعة التي تدفع ثمنها.'
+                  : 'Choose any burner design for your free piece, including a different design from the one you pay for.'}
               </p>
             </div>
           </div>
@@ -495,6 +594,17 @@ function ProductDetail({ product: p, close }: { product: Product; close: () => v
                   : 'Backflow cones sold separately'}
           </span>
         </div>
+        {p.offer === 'bogo' && (
+          <FreeBurnerChoice
+            product={p}
+            value={freeProductId}
+            quantity={q}
+            onChange={(id) => {
+              setFreeProductId(id);
+              setQ((quantity) => Math.min(quantity, Math.max(1, s.maxQuantity(p.id, id))));
+            }}
+          />
+        )}
         <div className="detail-buy">
           <Quantity
             q={q}
@@ -502,7 +612,11 @@ function ProductDetail({ product: p, close }: { product: Product; close: () => v
             minus={() => setQ(Math.max(1, q - 1))}
             plus={() => setQ(Math.min(limit, q + 1))}
           />
-          <button className="button primary" disabled={!available} onClick={() => s.add(p.id, q)}>
+          <button
+            className="button primary"
+            disabled={!available}
+            onClick={() => s.add(p.id, q, p.offer ? freeProductId : undefined)}
+          >
             {available
               ? s.ar
                 ? p.offer
@@ -524,7 +638,7 @@ function ProductDetail({ product: p, close }: { product: Product; close: () => v
             <Heart size={21} />
           </button>
         </div>
-        {p.offer === 'bogo' && <OfferSummary product={p} quantity={q} />}
+        {p.offer === 'bogo' && <OfferSummary product={p} freeProduct={freeProduct} quantity={q} />}
         {p.category === 'incense' && (
           <p className="pack-note">
             {s.ar
@@ -566,15 +680,69 @@ function ProductDetail({ product: p, close }: { product: Product; close: () => v
     </div>
   );
 }
-export function OfferSummary({ product, quantity = 1 }: { product: Product; quantity?: number }) {
+export function FreeBurnerChoice({
+  product,
+  value,
+  quantity = 1,
+  onChange,
+}: {
+  product: Product;
+  value: string;
+  quantity?: number;
+  onChange: (id: string) => void;
+}) {
+  const s = useStore();
+  const selected = products.find((p) => p.id === value && p.offer === 'bogo') || product;
+  if (product.offer !== 'bogo') return null;
+  return (
+    <div className="free-burner-choice">
+      <img src={selected.image} alt={s.ar ? selected.ar : selected.name} />
+      <label>
+        <strong>{s.ar ? 'اختر مبخرتك المجانية' : 'Choose your free burner'}</strong>
+        <select
+          aria-label={`${s.ar ? 'المبخرة المجانية مع' : 'Free burner with'} ${s.ar ? product.ar : product.name}`}
+          value={selected.id}
+          onChange={(event) => onChange(event.target.value)}
+        >
+          {products
+            .filter((p) => p.offer === 'bogo')
+            .map((p) => (
+              <option key={p.id} value={p.id} disabled={s.maxQuantity(product.id, p.id) < 1}>
+                {s.ar ? p.ar : p.name}
+                {s.maxQuantity(product.id, p.id) < 1
+                  ? s.ar
+                    ? ' — غير متاح'
+                    : ' — unavailable'
+                  : ''}
+              </option>
+            ))}
+        </select>
+        <small>
+          {s.ar
+            ? `${money(quantity, true)} × ${selected.ar} مجانًا · يمكنك اختيار تصميم مختلف`
+            : `${quantity} × ${selected.name} free · a different design is welcome`}
+        </small>
+      </label>
+    </div>
+  );
+}
+export function OfferSummary({
+  product,
+  freeProduct = product,
+  quantity = 1,
+}: {
+  product: Product;
+  freeProduct?: Product;
+  quantity?: number;
+}) {
   const { ar } = useStore();
   if (product.offer !== 'bogo') return null;
   return (
     <small className="offer-line">
       <Gift size={12} />
       {ar
-        ? `${money(quantity * 2, true)} مبخرة من نفس التصميم · ${money(quantity, true)} مدفوعة + ${money(quantity, true)} مجانًا`
-        : `${quantity * 2} matching burners · ${quantity} paid + ${quantity} free`}
+        ? `${money(quantity, true)} × ${product.ar} مدفوعة + ${money(quantity, true)} × ${freeProduct.ar} مجانًا`
+        : `${quantity} × ${product.name} paid + ${quantity} × ${freeProduct.name} free`}
     </small>
   );
 }
@@ -678,8 +846,14 @@ function Bag({ close }: { close: () => void }) {
             </div>
           </div>
           <div className="bag-items">
-            {totals.lines.map((l) => {
-              const p = products.find((p) => p.id === l.id)!;
+            {s.cart.map((item) => {
+              const p = products.find((p) => p.id === item.id)!;
+              const freeProduct = products.find((p) => p.id === (item.freeProductId || item.id))!;
+              const l = {
+                ...p,
+                chargedQuantity: item.quantity,
+                lineTotal: p.price * item.quantity,
+              };
               return (
                 <div className="bag-item" key={l.id}>
                   <img src={l.image} alt={l.name} />
@@ -704,13 +878,25 @@ function Bag({ close }: { close: () => void }) {
                         </span>
                       )}
                     </p>
-                    <OfferSummary product={p} quantity={l.chargedQuantity} />
+                    <OfferSummary
+                      product={p}
+                      freeProduct={freeProduct}
+                      quantity={l.chargedQuantity}
+                    />
+                    {p.offer && (
+                      <FreeBurnerChoice
+                        product={p}
+                        value={freeProduct.id}
+                        quantity={item.quantity}
+                        onChange={(id) => s.chooseFree(p.id, id)}
+                      />
+                    )}
                     {p.offer && (
                       <span className="quantity-label">{s.ar ? 'عدد العروض' : 'Offers'}</span>
                     )}
                     <Quantity
                       q={l.chargedQuantity}
-                      max={s.demo ? 10 : maxCartQuantity(p, s.stock[p.id] || 0)}
+                      max={s.maxQuantity(p.id, freeProduct.id)}
                       minus={() => s.quantity(l.id, l.chargedQuantity - 1)}
                       plus={() => s.quantity(l.id, l.chargedQuantity + 1)}
                     />
@@ -792,8 +978,17 @@ function Saved({ close }: { close: () => void }) {
                     EGP {money(p.price, s.ar)} {p.offer && (s.ar ? '/ مبخرتين' : '/ 2 burners')}
                   </p>
                   <OfferSummary product={p} />
-                  <button className="text-button" onClick={() => s.add(p.id)}>
-                    {s.ar ? 'أضف للحقيبة' : 'Add to bag'}
+                  <button
+                    className="text-button"
+                    onClick={() => (p.offer ? s.openProduct(p) : s.add(p.id))}
+                  >
+                    {p.offer
+                      ? s.ar
+                        ? 'اختر القطعة المجانية'
+                        : 'Choose your free burner'
+                      : s.ar
+                        ? 'أضف للحقيبة'
+                        : 'Add to bag'}
                     <Plus size={14} />
                   </button>
                 </div>
