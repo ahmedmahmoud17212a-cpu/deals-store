@@ -35,10 +35,11 @@ type StoreContext = {
   favorites: string[];
   ar: boolean;
   setAr: (ar: boolean) => void;
-  add: (id: string, q?: number, freeProductId?: string) => void;
+  add: (id: string, q?: number, freeProductId?: string, secondProductId?: string) => void;
   quantity: (id: string, q: number) => void;
   chooseFree: (id: string, freeProductId: string) => void;
-  maxQuantity: (id: string, freeProductId?: string) => number;
+  chooseSecond: (id: string, secondProductId: string) => void;
+  maxQuantity: (id: string, freeProductId?: string, secondProductId?: string) => number;
   clear: () => void;
   toggleFavorite: (id: string) => void;
   openProduct: (p: Product) => void;
@@ -99,10 +100,15 @@ export function StoreProvider({
             .map((item) => ({
               id: item.id,
               quantity: item.quantity,
-              ...(products.find((p) => p.id === item.id)?.offer === 'bogo'
+              ...(products.find((p) => p.id === item.id)?.offer === 'b2g1'
                 ? {
+                    secondProductId: products.some(
+                      (p) => p.id === item.secondProductId && p.offer === 'b2g1',
+                    )
+                      ? item.secondProductId
+                      : item.id,
                     freeProductId: products.some(
-                      (p) => p.id === item.freeProductId && p.offer === 'bogo',
+                      (p) => p.id === item.freeProductId && p.offer === 'b2g1',
                     )
                       ? item.freeProductId
                       : item.id,
@@ -169,18 +175,25 @@ export function StoreProvider({
     const availableCart = cart.flatMap((item) => {
       const p = products.find((p) => p.id === item.id)!;
       const freeProduct =
-        p.offer === 'bogo'
+        p.offer === 'b2g1'
           ? products.find((p) => p.id === (item.freeProductId || item.id))
+          : undefined;
+      const secondProduct =
+        p.offer === 'b2g1'
+          ? products.find((p) => p.id === (item.secondProductId || item.id))
           : undefined;
       const limit = maxCartQuantity(
         p,
         remaining[item.id] || 0,
         freeProduct,
         remaining[freeProduct?.id || item.id] || 0,
+        secondProduct,
+        remaining[secondProduct?.id || item.id] || 0,
       );
       if (limit < 1) return [];
       const quantity = Math.min(item.quantity, limit);
       remaining[item.id] -= quantity;
+      if (secondProduct) remaining[secondProduct.id] -= quantity;
       if (freeProduct) remaining[freeProduct.id] -= quantity;
       return [{ ...item, quantity }];
     });
@@ -194,20 +207,26 @@ export function StoreProvider({
       );
     }
   }, [catalogLoaded, demo, stock, cart, ar, toast]);
-  const maxQuantity = (id: string, freeProductId?: string) => {
+  const maxQuantity = (id: string, freeProductId?: string, secondProductId?: string) => {
     const p = products.find((p) => p.id === id);
     if (!p) return 0;
     const freeProduct =
-      p.offer === 'bogo'
-        ? products.find((p) => p.id === (freeProductId || id) && p.offer === 'bogo')
+      p.offer === 'b2g1'
+        ? products.find((p) => p.id === (freeProductId || id) && p.offer === 'b2g1')
         : undefined;
-    if (p.offer === 'bogo' && !freeProduct) return 0;
+    const secondProduct =
+      p.offer === 'b2g1'
+        ? products.find((p) => p.id === (secondProductId || id) && p.offer === 'b2g1')
+        : undefined;
+    if (p.offer === 'b2g1' && (!freeProduct || !secondProduct)) return 0;
     if (demo) return 10;
     const remaining = { ...stock };
     for (const item of cart) {
       if (item.id === id) continue;
       remaining[item.id] = (remaining[item.id] || 0) - item.quantity;
-      if (products.find((p) => p.id === item.id)?.offer === 'bogo') {
+      if (products.find((p) => p.id === item.id)?.offer === 'b2g1') {
+        const secondId = item.secondProductId || item.id;
+        remaining[secondId] = (remaining[secondId] || 0) - item.quantity;
         const freeId = item.freeProductId || item.id;
         remaining[freeId] = (remaining[freeId] || 0) - item.quantity;
       }
@@ -217,16 +236,20 @@ export function StoreProvider({
       remaining[id] || 0,
       freeProduct,
       remaining[freeProduct?.id || id] || 0,
+      secondProduct,
+      remaining[secondProduct?.id || id] || 0,
     );
   };
-  const add = (id: string, q = 1, freeProductId?: string) => {
+  const add = (id: string, q = 1, freeProductId?: string, secondProductId?: string) => {
     const p = products.find((p) => p.id === id);
     if (!p) return;
     const existingItem = cart.find((i) => i.id === id);
     const existing = existingItem?.quantity || 0;
     const freeId =
-      p.offer === 'bogo' ? freeProductId || existingItem?.freeProductId || id : undefined;
-    const limit = maxQuantity(id, freeId);
+      p.offer === 'b2g1' ? freeProductId || existingItem?.freeProductId || id : undefined;
+    const secondId =
+      p.offer === 'b2g1' ? secondProductId || existingItem?.secondProductId || id : undefined;
+    const limit = maxQuantity(id, freeId, secondId);
     if (existing + q > limit) {
       toast(ar ? 'الكمية المطلوبة غير متاحة' : 'That quantity is not available.');
       return;
@@ -235,17 +258,28 @@ export function StoreProvider({
       current.some((i) => i.id === id)
         ? current.map((i) =>
             i.id === id
-              ? { ...i, quantity: i.quantity + q, ...(freeId ? { freeProductId: freeId } : {}) }
+              ? {
+                  ...i,
+                  quantity: i.quantity + q,
+                  ...(freeId ? { freeProductId: freeId, secondProductId: secondId } : {}),
+                }
               : i,
           )
-        : [...current, { id, quantity: q, ...(freeId ? { freeProductId: freeId } : {}) }],
+        : [
+            ...current,
+            {
+              id,
+              quantity: q,
+              ...(freeId ? { freeProductId: freeId, secondProductId: secondId } : {}),
+            },
+          ],
     );
     toast(
       ar
-        ? p.offer === 'bogo'
-          ? 'تمت إضافة عرض المبخرتين إلى الحقيبة'
+        ? p.offer === 'b2g1'
+          ? 'تمت إضافة عرض المباخر الثلاث إلى الحقيبة'
           : 'تمت الإضافة إلى الحقيبة'
-        : `${p.name}${p.offer === 'bogo' ? ' pair' : ''} added to your bag`,
+        : `${p.name}${p.offer === 'b2g1' ? ' offer' : ''} added to your bag`,
     );
   };
   const quantity = (id: string, q: number) => {
@@ -255,7 +289,8 @@ export function StoreProvider({
     }
     const p = products.find((p) => p.id === id);
     if (!p) return;
-    const limit = maxQuantity(id, cart.find((item) => item.id === id)?.freeProductId);
+    const item = cart.find((item) => item.id === id);
+    const limit = maxQuantity(id, item?.freeProductId, item?.secondProductId);
     if (limit < 1) {
       toast(ar ? 'الكمية المطلوبة غير متاحة' : 'That quantity is not available.');
       return;
@@ -267,16 +302,52 @@ export function StoreProvider({
   };
   const chooseFree = (id: string, freeProductId: string) => {
     const p = products.find((p) => p.id === id);
-    if (p?.offer !== 'bogo') return;
-    const limit = maxQuantity(id, freeProductId);
+    if (p?.offer !== 'b2g1') return;
+    const limit = maxQuantity(
+      id,
+      freeProductId,
+      cart.find((item) => item.id === id)?.secondProductId,
+    );
     if (limit < 1) {
       toast(ar ? 'الكمية المطلوبة غير متاحة' : 'That choice is not available.');
       return;
     }
+    if ((cart.find((item) => item.id === id)?.quantity || 0) > limit)
+      toast(
+        ar
+          ? 'تم تعديل عدد العروض حسب التصميم المجاني المتاح'
+          : 'Offer quantity updated to the available free design.',
+      );
     setCart((current) =>
       current.map((item) =>
         item.id === id
           ? { ...item, freeProductId, quantity: Math.min(item.quantity, limit) }
+          : item,
+      ),
+    );
+  };
+  const chooseSecond = (id: string, secondProductId: string) => {
+    const p = products.find((p) => p.id === id);
+    if (p?.offer !== 'b2g1') return;
+    const limit = maxQuantity(
+      id,
+      cart.find((item) => item.id === id)?.freeProductId,
+      secondProductId,
+    );
+    if (limit < 1) {
+      toast(ar ? 'الكمية المطلوبة غير متاحة' : 'That choice is not available.');
+      return;
+    }
+    if ((cart.find((item) => item.id === id)?.quantity || 0) > limit)
+      toast(
+        ar
+          ? 'تم تعديل عدد العروض حسب التصميم المدفوع المتاح'
+          : 'Offer quantity updated to the available paid design.',
+      );
+    setCart((current) =>
+      current.map((item) =>
+        item.id === id
+          ? { ...item, secondProductId, quantity: Math.min(item.quantity, limit) }
           : item,
       ),
     );
@@ -291,6 +362,7 @@ export function StoreProvider({
         add,
         quantity,
         chooseFree,
+        chooseSecond,
         maxQuantity,
         clear: () => setCart([]),
         toggleFavorite: (id) =>
@@ -517,10 +589,16 @@ function ProductDetail({ product: p, close }: { product: Product; close: () => v
     [freeProductId, setFreeProductId] = useState(
       s.cart.find((item) => item.id === p.id)?.freeProductId || p.id,
     ),
+    [secondProductId, setSecondProductId] = useState(
+      s.cart.find((item) => item.id === p.id)?.secondProductId || p.id,
+    ),
     [q, setQ] = useState(1);
   const freeProduct = products.find((product) => product.id === freeProductId)!;
-  const limit = s.maxQuantity(p.id, freeProductId);
-  const available = limit > 0;
+  const secondProduct = products.find((product) => product.id === secondProductId)!;
+  const existingQuantity = s.cart.find((item) => item.id === p.id)?.quantity || 0;
+  const limit = Math.max(0, s.maxQuantity(p.id, freeProductId, secondProductId) - existingQuantity);
+  const available = limit >= q;
+  const offerPrice = p.price + secondProduct.price;
   return (
     <div className="product-detail">
       <button className="close-button detail-close" onClick={close} aria-label="Close product">
@@ -548,21 +626,34 @@ function ProductDetail({ product: p, close }: { product: Product; close: () => v
           {s.ar ? 'أشياء للحظات الهادئة' : 'OBJECTS FOR A SLOWER MOMENT'}
         </span>
         <h2>{s.ar ? p.ar : p.name}</h2>
+        {p.offer === 'b2g1' && (
+          <span className="paid-piece-label">
+            {s.ar ? 'المبخرة المدفوعة الأولى' : 'First paid burner'}
+          </span>
+        )}
         <p className="detail-price">
           <span>EGP</span> {money(p.price, s.ar)}
           <small>
-            {s.ar ? (p.offer ? ' / مبخرتين' : ' / عبوة') : p.offer ? ' / 2 burners' : ' / pack'}
+            {s.ar
+              ? p.offer
+                ? ' / قطعة مدفوعة'
+                : ' / عبوة'
+              : p.offer
+                ? ' / paid piece'
+                : ' / pack'}
           </small>
         </p>
-        {p.offer === 'bogo' && (
+        {p.offer === 'b2g1' && (
           <div className="detail-offer">
             <Gift size={21} />
             <div>
-              <strong>{s.ar ? 'اشترِ واحدة واحصل على الثانية مجانًا' : 'Buy 1, get 1 free'}</strong>
+              <strong>
+                {s.ar ? 'اشترِ اثنتين واحصل على الثالثة مجانًا' : 'Buy 2, get 1 free'}
+              </strong>
               <p>
                 {s.ar
-                  ? 'اختر أي تصميم للقطعة المجانية، حتى لو اختلف عن القطعة التي تدفع ثمنها.'
-                  : 'Choose any burner design for your free piece, including a different design from the one you pay for.'}
+                  ? 'اختر تصميم المبخرة المدفوعة الثانية والتصميم المجاني من جميع تصاميمنا الثمانية. ادفع مجموع سعرَي القطعتين المدفوعتين.'
+                  : 'Choose your second paid burner and your free burner from all eight designs. Pay the sum of the two paid pieces’ prices.'}
               </p>
             </div>
           </div>
@@ -594,16 +685,52 @@ function ProductDetail({ product: p, close }: { product: Product; close: () => v
                   : 'Backflow cones sold separately'}
           </span>
         </div>
-        {p.offer === 'bogo' && (
-          <FreeBurnerChoice
-            product={p}
-            value={freeProductId}
-            quantity={q}
-            onChange={(id) => {
-              setFreeProductId(id);
-              setQ((quantity) => Math.min(quantity, Math.max(1, s.maxQuantity(p.id, id))));
-            }}
-          />
+        {p.offer === 'b2g1' && (
+          <>
+            <SecondBurnerChoice
+              product={p}
+              value={secondProductId}
+              freeProductId={freeProductId}
+              quantity={q}
+              allowUnavailable
+              onChange={(id) => {
+                setSecondProductId(id);
+                setQ((quantity) =>
+                  Math.min(
+                    quantity,
+                    Math.max(1, s.maxQuantity(p.id, freeProductId, id) - existingQuantity),
+                  ),
+                );
+              }}
+            />
+            <FreeBurnerChoice
+              product={p}
+              value={freeProductId}
+              secondProductId={secondProductId}
+              quantity={q}
+              allowUnavailable
+              onChange={(id) => {
+                setFreeProductId(id);
+                setQ((quantity) =>
+                  Math.min(
+                    quantity,
+                    Math.max(1, s.maxQuantity(p.id, id, secondProductId) - existingQuantity),
+                  ),
+                );
+              }}
+            />
+            <div className="detail-offer-total">
+              <span>
+                {s.ar
+                  ? 'سعر العرض: قطعتان مدفوعتان + واحدة مجانًا'
+                  : 'Offer price: 2 paid pieces + 1 free'}
+              </span>
+              <strong>
+                EGP {money(offerPrice, s.ar)} <small>{s.ar ? '/ عرض' : '/ offer'}</small>
+              </strong>
+            </div>
+            <span className="quantity-label">{s.ar ? 'عدد العروض' : 'Offers'}</span>
+          </>
         )}
         <div className="detail-buy">
           <Quantity
@@ -615,15 +742,22 @@ function ProductDetail({ product: p, close }: { product: Product; close: () => v
           <button
             className="button primary"
             disabled={!available}
-            onClick={() => s.add(p.id, q, p.offer ? freeProductId : undefined)}
+            onClick={() =>
+              s.add(
+                p.id,
+                q,
+                p.offer ? freeProductId : undefined,
+                p.offer ? secondProductId : undefined,
+              )
+            }
           >
             {available
               ? s.ar
                 ? p.offer
-                  ? 'أضف عرض المبخرتين'
+                  ? 'أضف عرض المباخر الثلاث'
                   : 'أضف للحقيبة'
                 : p.offer
-                  ? 'Add pair to bag'
+                  ? 'Add offer to bag'
                   : 'Add to bag'
               : s.ar
                 ? 'غير متاح'
@@ -638,7 +772,30 @@ function ProductDetail({ product: p, close }: { product: Product; close: () => v
             <Heart size={21} />
           </button>
         </div>
-        {p.offer === 'bogo' && <OfferSummary product={p} freeProduct={freeProduct} quantity={q} />}
+        {p.offer === 'b2g1' && (
+          <>
+            <OfferSummary
+              product={p}
+              secondProduct={secondProduct}
+              freeProduct={freeProduct}
+              quantity={q}
+            />
+            {existingQuantity > 0 && (
+              <p className="pack-note">
+                {s.ar
+                  ? 'اختيارات التصميم الجديدة تنطبق أيضًا على العروض الموجودة من هذا المنتج في حقيبتك.'
+                  : 'Your design choices also apply to offers of this product already in your bag.'}
+              </p>
+            )}
+            {!available && (
+              <p className="pack-note" role="status">
+                {s.ar
+                  ? 'هذه المجموعة غير متاحة بهذه الكمية. جرّب تصميمًا آخر للقطعة الثانية أو المجانية.'
+                  : 'This combination is unavailable at this quantity. Try another second or free design.'}
+              </p>
+            )}
+          </>
+        )}
         {p.category === 'incense' && (
           <p className="pack-note">
             {s.ar
@@ -683,33 +840,106 @@ function ProductDetail({ product: p, close }: { product: Product; close: () => v
 export function FreeBurnerChoice({
   product,
   value,
+  secondProductId,
   quantity = 1,
+  allowUnavailable = false,
   onChange,
 }: {
   product: Product;
   value: string;
+  secondProductId?: string;
   quantity?: number;
+  allowUnavailable?: boolean;
   onChange: (id: string) => void;
 }) {
-  const s = useStore();
-  const selected = products.find((p) => p.id === value && p.offer === 'bogo') || product;
-  if (product.offer !== 'bogo') return null;
   return (
-    <div className="free-burner-choice">
+    <BurnerChoice
+      product={product}
+      value={value}
+      counterpartId={secondProductId}
+      quantity={quantity}
+      allowUnavailable={allowUnavailable}
+      onChange={onChange}
+      free
+    />
+  );
+}
+export function SecondBurnerChoice({
+  product,
+  value,
+  freeProductId,
+  quantity = 1,
+  allowUnavailable = false,
+  onChange,
+}: {
+  product: Product;
+  value: string;
+  freeProductId?: string;
+  quantity?: number;
+  allowUnavailable?: boolean;
+  onChange: (id: string) => void;
+}) {
+  return (
+    <BurnerChoice
+      product={product}
+      value={value}
+      counterpartId={freeProductId}
+      quantity={quantity}
+      allowUnavailable={allowUnavailable}
+      onChange={onChange}
+      free={false}
+    />
+  );
+}
+function BurnerChoice({
+  product,
+  value,
+  counterpartId,
+  quantity,
+  allowUnavailable,
+  onChange,
+  free,
+}: {
+  product: Product;
+  value: string;
+  counterpartId?: string;
+  quantity: number;
+  allowUnavailable: boolean;
+  onChange: (id: string) => void;
+  free: boolean;
+}) {
+  const s = useStore();
+  const selected = products.find((p) => p.id === value && p.offer === 'b2g1') || product;
+  if (product.offer !== 'b2g1') return null;
+  const limit = (id: string) =>
+    free
+      ? s.maxQuantity(product.id, id, counterpartId)
+      : s.maxQuantity(product.id, counterpartId, id);
+  return (
+    <div className={`free-burner-choice ${free ? 'free-choice' : 'paid-choice'}`}>
       <img src={selected.image} alt={s.ar ? selected.ar : selected.name} />
       <label>
-        <strong>{s.ar ? 'اختر مبخرتك المجانية' : 'Choose your free burner'}</strong>
+        <strong>
+          {free
+            ? s.ar
+              ? 'اختر مبخرتك المجانية'
+              : 'Choose your free burner'
+            : s.ar
+              ? 'اختر مبخرتك المدفوعة الثانية'
+              : 'Choose your second paid burner'}
+        </strong>
         <select
-          aria-label={`${s.ar ? 'المبخرة المجانية مع' : 'Free burner with'} ${s.ar ? product.ar : product.name}`}
+          aria-label={`${free ? (s.ar ? 'المبخرة المجانية مع' : 'Free burner with') : s.ar ? 'المبخرة المدفوعة الثانية مع' : 'Second paid burner with'} ${s.ar ? product.ar : product.name}`}
           value={selected.id}
           onChange={(event) => onChange(event.target.value)}
         >
           {products
-            .filter((p) => p.offer === 'bogo')
+            .filter((p) => p.offer === 'b2g1')
             .map((p) => (
-              <option key={p.id} value={p.id} disabled={s.maxQuantity(product.id, p.id) < 1}>
+              <option key={p.id} value={p.id} disabled={!allowUnavailable && limit(p.id) < 1}>
                 {s.ar ? p.ar : p.name}
-                {s.maxQuantity(product.id, p.id) < 1
+                {!free && ` · EGP ${money(p.price, s.ar)}`}
+                {!allowUnavailable && limit(p.id) < 1
                   ? s.ar
                     ? ' — غير متاح'
                     : ' — unavailable'
@@ -718,9 +948,13 @@ export function FreeBurnerChoice({
             ))}
         </select>
         <small>
-          {s.ar
-            ? `${money(quantity, true)} × ${selected.ar} مجانًا · يمكنك اختيار تصميم مختلف`
-            : `${quantity} × ${selected.name} free · a different design is welcome`}
+          {free
+            ? s.ar
+              ? `${money(quantity, true)} × ${selected.ar} مجانًا · ينطبق الاختيار على كل عرض من هذا المنتج`
+              : `${quantity} × ${selected.name} free · selected for every offer of this product`
+            : s.ar
+              ? `EGP ${money(selected.price, true)} / قطعة مدفوعة · ينطبق الاختيار على كل عرض من هذا المنتج`
+              : `EGP ${money(selected.price)} / paid piece · selected for every offer of this product`}
         </small>
       </label>
     </div>
@@ -728,21 +962,23 @@ export function FreeBurnerChoice({
 }
 export function OfferSummary({
   product,
+  secondProduct = product,
   freeProduct = product,
   quantity = 1,
 }: {
   product: Product;
+  secondProduct?: Product;
   freeProduct?: Product;
   quantity?: number;
 }) {
   const { ar } = useStore();
-  if (product.offer !== 'bogo') return null;
+  if (product.offer !== 'b2g1') return null;
   return (
     <small className="offer-line">
       <Gift size={12} />
       {ar
-        ? `${money(quantity, true)} × ${product.ar} مدفوعة + ${money(quantity, true)} × ${freeProduct.ar} مجانًا`
-        : `${quantity} × ${product.name} paid + ${quantity} × ${freeProduct.name} free`}
+        ? `${money(quantity, true)} × ${product.ar} مدفوعة + ${money(quantity, true)} × ${secondProduct.ar} مدفوعة + ${money(quantity, true)} × ${freeProduct.ar} مجانًا`
+        : `${quantity} × ${product.name} paid + ${quantity} × ${secondProduct.name} paid + ${quantity} × ${freeProduct.name} free`}
     </small>
   );
 }
@@ -849,10 +1085,14 @@ function Bag({ close }: { close: () => void }) {
             {s.cart.map((item) => {
               const p = products.find((p) => p.id === item.id)!;
               const freeProduct = products.find((p) => p.id === (item.freeProductId || item.id))!;
+              const secondProduct = products.find(
+                (p) => p.id === (item.secondProductId || item.id),
+              )!;
+              const offerPrice = p.price + (p.offer === 'b2g1' ? secondProduct.price : 0);
               const l = {
                 ...p,
                 chargedQuantity: item.quantity,
-                lineTotal: p.price * item.quantity,
+                lineTotal: offerPrice * item.quantity,
               };
               return (
                 <div className="bag-item" key={l.id}>
@@ -874,29 +1114,44 @@ function Bag({ close }: { close: () => void }) {
                         <span className="quantity-unit">
                           {s.ar
                             ? ` · ${money(l.chargedQuantity, true)} عرض`
-                            : ` · ${l.chargedQuantity} pair ${l.chargedQuantity === 1 ? 'offer' : 'offers'}`}
+                            : ` · ${l.chargedQuantity} ${l.chargedQuantity === 1 ? 'offer' : 'offers'}`}
                         </span>
                       )}
                     </p>
                     <OfferSummary
                       product={p}
+                      secondProduct={secondProduct}
                       freeProduct={freeProduct}
                       quantity={l.chargedQuantity}
                     />
                     {p.offer && (
-                      <FreeBurnerChoice
-                        product={p}
-                        value={freeProduct.id}
-                        quantity={item.quantity}
-                        onChange={(id) => s.chooseFree(p.id, id)}
-                      />
+                      <>
+                        <SecondBurnerChoice
+                          product={p}
+                          value={secondProduct.id}
+                          freeProductId={freeProduct.id}
+                          quantity={item.quantity}
+                          onChange={(id) => s.chooseSecond(p.id, id)}
+                        />
+                        <FreeBurnerChoice
+                          product={p}
+                          value={freeProduct.id}
+                          secondProductId={secondProduct.id}
+                          quantity={item.quantity}
+                          onChange={(id) => s.chooseFree(p.id, id)}
+                        />
+                        <small className="bundle-unit-price">
+                          EGP {money(offerPrice, s.ar)}{' '}
+                          {s.ar ? '/ عرض · ٣ مباخر' : '/ offer · 3 burners'}
+                        </small>
+                      </>
                     )}
                     {p.offer && (
                       <span className="quantity-label">{s.ar ? 'عدد العروض' : 'Offers'}</span>
                     )}
                     <Quantity
                       q={l.chargedQuantity}
-                      max={s.maxQuantity(p.id, freeProduct.id)}
+                      max={s.maxQuantity(p.id, freeProduct.id, secondProduct.id)}
                       minus={() => s.quantity(l.id, l.chargedQuantity - 1)}
                       plus={() => s.quantity(l.id, l.chargedQuantity + 1)}
                     />
@@ -975,7 +1230,8 @@ function Saved({ close }: { close: () => void }) {
                 <div>
                   <h3>{s.ar ? p.ar : p.name}</h3>
                   <p>
-                    EGP {money(p.price, s.ar)} {p.offer && (s.ar ? '/ مبخرتين' : '/ 2 burners')}
+                    EGP {money(p.price, s.ar)}{' '}
+                    {p.offer && (s.ar ? '/ قطعة مدفوعة' : '/ paid piece')}
                   </p>
                   <OfferSummary product={p} />
                   <button
@@ -984,8 +1240,8 @@ function Saved({ close }: { close: () => void }) {
                   >
                     {p.offer
                       ? s.ar
-                        ? 'اختر القطعة المجانية'
-                        : 'Choose your free burner'
+                        ? 'اختر تصميمَي القطعتين الثانية والمجانية'
+                        : 'Choose your second and free designs'
                       : s.ar
                         ? 'أضف للحقيبة'
                         : 'Add to bag'}

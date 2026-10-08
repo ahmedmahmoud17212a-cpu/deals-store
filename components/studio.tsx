@@ -3,8 +3,13 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowUpRight, LogOut } from 'lucide-react';
 import { Brand } from './store-provider';
-import { products, money } from '@/lib/catalog';
+import { products, money, type Product } from '@/lib/catalog';
 import type { Order, OrderStatus } from '@/lib/store';
+import {
+  cancellationReasons,
+  parseCancellationReason,
+  type CancellationReason,
+} from '@/lib/cancellation-reasons';
 type CancellationNotice = {
   status: 'not_required' | 'not_configured' | 'pending' | 'sending' | 'sent' | 'failed';
   attempts: number;
@@ -21,6 +26,7 @@ export function Studio() {
     [password, setPassword] = useState(''),
     [error, setError] = useState(''),
     [busy, setBusy] = useState(false),
+    [cancellingOrder, setCancellingOrder] = useState<string | null>(null),
     [tab, setTab] = useState('orders');
   async function load() {
     try {
@@ -78,8 +84,10 @@ export function Studio() {
       const d = await r.json();
       if (!r.ok) throw new Error(d.error);
       await load();
+      return true;
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Try again.');
+      return false;
     } finally {
       setBusy(false);
     }
@@ -100,7 +108,7 @@ export function Studio() {
         <h1>{authorized ? 'Your store, at a glance.' : 'A space for your store.'}</h1>
         <p className="studio-intro">
           {authorized
-            ? `${demo ? 'Demo mode · ' : ''}Your most recent 100 orders. Inventory counts physical burners or incense packs. Each burner offer includes one paid burner and the customer's chosen free burner; designs may differ.`
+            ? `${demo ? 'Demo mode · ' : ''}Your most recent 100 orders. Inventory counts physical burners or incense packs. Each current burner offer includes two paid burners and the customer's chosen free burner; all three designs may differ.`
             : 'Sign in to manage orders and inventory. Configure your private admin credentials in .env.local.'}
         </p>
         {authorized && !emailConfigured && (
@@ -213,6 +221,15 @@ export function Studio() {
                         {o.lines.map((l, index) => (
                           <p key={`${l.id}-${index}`}>
                             {l.quantity} × {l.name}
+                            {l.offer === 'b2g1' && (
+                              <small className="offer-line">
+                                {l.free
+                                  ? `Free burner with ${products.find((p) => p.id === l.offerFor)?.name || 'paid burners'} offer`
+                                  : l.offerFor
+                                    ? `Second paid burner in ${products.find((p) => p.id === l.offerFor)?.name || 'burner'} offer`
+                                    : `Paid burners · second choice: ${products.find((p) => p.id === l.secondProductId)?.name || l.name} · free choice: ${products.find((p) => p.id === l.freeProductId)?.name || l.name}`}
+                              </small>
+                            )}
                             {l.offer === 'bogo' && (
                               <small className="offer-line">
                                 {l.free
@@ -233,6 +250,12 @@ export function Studio() {
                         <strong>EGP {money(o.total)}</strong>
                         <p>{o.payment === 'cod' ? 'Cash on delivery' : o.payment}</p>
                         <p>{o.paymentStatus.replaceAll('_', ' ')}</p>
+                        {o.status === 'cancelled' && o.cancellationReason && (
+                          <p style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
+                            <strong>Cancellation reason</strong>
+                            {o.cancellationReason.message}
+                          </p>
+                        )}
                         {o.status === 'cancelled' && !o.demo && (
                           <CancellationEmailStatus
                             notice={cancellationEmails[o.id]}
@@ -256,7 +279,13 @@ export function Studio() {
                             disabled={busy}
                             key={status}
                             onClick={() =>
-                              action({ action: 'status', id: o.id, status: status as OrderStatus })
+                              status === 'cancelled'
+                                ? setCancellingOrder(o.id)
+                                : action({
+                                    action: 'status',
+                                    id: o.id,
+                                    status: status as OrderStatus,
+                                  })
                             }
                           >
                             {status === 'cancelled' ? 'Cancel order' : `Mark ${status}`}
@@ -268,6 +297,24 @@ export function Studio() {
                         </span>
                       )}
                     </div>
+                    {cancellingOrder === o.id && (
+                      <CancellationForm
+                        key={o.id}
+                        order={o}
+                        busy={busy}
+                        emailConfigured={emailConfigured}
+                        dismiss={() => setCancellingOrder(null)}
+                        confirm={async (cancellationReason) => {
+                          const saved = await action({
+                            action: 'status',
+                            id: o.id,
+                            status: 'cancelled',
+                            cancellationReason,
+                          });
+                          if (saved) setCancellingOrder(null);
+                        }}
+                      />
+                    )}
                   </article>
                 ))
               ) : (
@@ -282,7 +329,7 @@ export function Studio() {
                     name={p.name}
                     image={p.image}
                     quantity={stock[p.id] || 0}
-                    bogo={p.offer === 'bogo'}
+                    offer={p.offer}
                     busy={busy}
                     save={(q) => action({ action: 'stock', id: p.id, stock: q })}
                   />
@@ -293,6 +340,94 @@ export function Studio() {
         )}
       </div>
     </main>
+  );
+}
+function CancellationForm({
+  order,
+  busy,
+  emailConfigured,
+  dismiss,
+  confirm,
+}: {
+  order: Order;
+  busy: boolean;
+  emailConfigured: boolean;
+  dismiss: () => void;
+  confirm: (reason: CancellationReason) => Promise<void>;
+}) {
+  const [code, setCode] = useState('');
+  const [message, setMessage] = useState('');
+  let reason: CancellationReason | undefined;
+  try {
+    reason = parseCancellationReason({ code, message });
+  } catch {
+    // The confirm button stays unavailable until the reason is complete.
+  }
+  return (
+    <form
+      className="form-fields gift-option"
+      aria-label={`Cancel order ${order.reference}`}
+      onSubmit={async (event) => {
+        event.preventDefault();
+        if (reason && !busy) await confirm(reason);
+      }}
+    >
+      <strong>Cancel {order.reference}</strong>
+      <label>
+        Cancellation reason
+        <select
+          required
+          value={code}
+          disabled={busy}
+          onChange={(event) => setCode(event.target.value)}
+        >
+          <option value="">Choose a reason</option>
+          {cancellationReasons.map((option) => (
+            <option key={option.code} value={option.code}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+      </label>
+      {code === 'other' && (
+        <label>
+          Reason for the customer
+          <textarea
+            required
+            rows={3}
+            maxLength={300}
+            value={message}
+            disabled={busy}
+            placeholder="Explain why this order is being cancelled."
+            onChange={(event) => setMessage(event.target.value)}
+          />
+          <small>{message.trim().length}/300 characters</small>
+        </label>
+      )}
+      {reason && (
+        <div className="studio-email-note" aria-live="polite">
+          <strong>Reason included in the customer email</strong>
+          <p style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
+            Cancellation reason: {reason.message}
+          </p>
+        </div>
+      )}
+      <p>
+        {order.demo
+          ? 'This cancels a demo order. No customer email will be sent.'
+          : emailConfigured
+            ? 'Cancelling restores the reserved stock and queues an email to the customer. The reason cannot be changed after cancellation.'
+            : 'Cancelling restores the reserved stock. The customer email will stay queued until the sending account is connected. The reason cannot be changed after cancellation.'}
+      </p>
+      <div className="studio-order-actions">
+        <button type="button" disabled={busy} onClick={dismiss}>
+          Keep order
+        </button>
+        <button type="submit" disabled={busy || !reason}>
+          {busy ? 'Cancelling…' : 'Confirm cancellation'}
+        </button>
+      </div>
+    </form>
   );
 }
 function CancellationEmailStatus({
@@ -342,7 +477,7 @@ function StockCard({
   name,
   image,
   quantity,
-  bogo,
+  offer,
   busy,
   save,
 }: {
@@ -350,7 +485,7 @@ function StockCard({
   name: string;
   image: string;
   quantity: number;
-  bogo: boolean;
+  offer?: Product['offer'];
   busy: boolean;
   save: (q: number) => void;
 }) {
@@ -363,13 +498,13 @@ function StockCard({
         <h3>{name}</h3>
         <span>{id}</span>
         <small className="stock-unit-note">
-          {bogo
-            ? `${quantity} physical burners · usable as paid or free choices; ${Math.floor(quantity / 2)} matching pairs`
+          {offer
+            ? `${quantity} physical burners · usable as paid or free choices; ${Math.floor(quantity / (offer === 'b2g1' ? 3 : 2))} offers with this same design for every piece`
             : `${quantity} packs · 10 cones per pack`}
         </small>
       </div>
       <input
-        aria-label={`${name} ${bogo ? 'physical burner' : 'pack'} stock`}
+        aria-label={`${name} ${offer ? 'physical burner' : 'pack'} stock`}
         type="number"
         min={0}
         max={1000000}

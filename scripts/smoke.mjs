@@ -35,9 +35,17 @@ const body = {
 };
 const first = await request('/api/orders', 'POST', body);
 assert.equal(first.status, 201, JSON.stringify(first.data));
-assert.equal(first.data.order.total, 1563);
-assert.equal(first.data.order.lines[0].quantity, 4);
-assert.equal(first.data.order.lines[0].chargedQuantity, 2);
+assert.equal(first.data.order.total, 2996);
+assert.equal(
+  first.data.order.lines.reduce((sum, line) => sum + line.quantity, 0),
+  6,
+);
+assert.equal(
+  first.data.order.lines
+    .filter((line) => !line.free)
+    .reduce((sum, line) => sum + line.chargedQuantity, 0),
+  4,
+);
 assert.equal(first.data.order.demo, true);
 assert.ok(first.data.trackingToken);
 const repeat = await request('/api/orders', 'POST', body);

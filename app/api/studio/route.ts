@@ -51,7 +51,11 @@ export async function PATCH(request: Request) {
       typeof body.id === 'string' &&
       typeof body.status === 'string'
     ) {
-      const order = await changeStatus(body.id, body.status as OrderStatus);
+      const order = await changeStatus(
+        body.id,
+        body.status as OrderStatus,
+        body.cancellationReason,
+      );
       if (needsCancellationEmail(order)) {
         cancellationEmail = {
           status: cancellationEmailConfigured() ? 'pending' : 'not_configured',

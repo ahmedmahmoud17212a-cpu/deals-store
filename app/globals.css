@@ -500,6 +500,13 @@ summary::-webkit-details-marker {
   font-size: 9px;
   margin-inline-start: 23px;
 }
+.hero-offer-price {
+  display: block;
+  margin-top: 5px;
+  font-size: 8px;
+  font-weight: 400;
+  color: #777d69;
+}
 .feature-arrow {
   width: 37px;
   height: 37px;
@@ -911,12 +918,51 @@ summary::-webkit-details-marker {
 }
 .offer-line {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 5px;
   color: #73805b;
   font-size: 9px;
   line-height: 1.6;
   margin-top: 5px;
+}
+.offer-line > svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.paid-piece-label {
+  display: block;
+  margin-top: 14px;
+  font-size: 11px;
+  color: #73805b;
+}
+.paid-piece-label + .detail-price {
+  margin-top: 5px;
+}
+.detail-offer-total {
+  display: grid;
+  gap: 6px;
+  padding-block: 12px;
+  margin-block: 10px;
+  border-block: 1px solid var(--border);
+}
+.detail-offer-total > span {
+  font-size: 10px;
+  color: #777d69;
+}
+.detail-offer-total strong {
+  font-size: 22px;
+  font-weight: 500;
+}
+.detail-offer-total small {
+  font-size: 10px;
+  font-weight: 400;
+  color: #818674;
+}
+.bundle-unit-price {
+  display: block;
+  margin-block: 6px 10px;
+  font-size: 10px;
+  color: #707650;
 }
 .quantity-label {
   display: inline-block;
@@ -1401,6 +1447,12 @@ summary::-webkit-details-marker {
   height: 120px;
   object-fit: cover;
   border-radius: 4px;
+  flex-shrink: 0;
+}
+.bag-item > div,
+.summary-item > div {
+  min-width: 0;
+  flex: 1;
 }
 .bag-item .eyebrow {
   font-size: 7px;
@@ -2166,6 +2218,47 @@ label {
   font-size: 10px;
   line-height: 1.6;
   color: #707650;
+}
+.paid-choice {
+  background: #efeee3;
+}
+.bag-item .free-burner-choice,
+.summary-item .free-burner-choice {
+  padding: 9px;
+  gap: 8px;
+  margin-block: 10px;
+}
+.bag-item .free-burner-choice > img,
+.summary-item .free-burner-choice > img {
+  width: 38px;
+  height: 50px;
+}
+.bag-item .free-burner-choice strong,
+.summary-item .free-burner-choice strong {
+  font-size: 10px;
+}
+.bag-item .free-burner-choice select,
+.summary-item .free-burner-choice select {
+  font-size: 10px;
+  padding: 7px 5px;
+}
+.bag-item .free-burner-choice small,
+.summary-item .free-burner-choice small {
+  font-size: 9px;
+}
+.order-cancellation-reason {
+  padding: 13px 15px;
+  margin-top: 16px;
+  border: 1px solid #dccdbf;
+  border-radius: 5px;
+  background: #f4e6df;
+  text-align: start;
+  font-size: 11px;
+}
+.order-cancellation-reason p {
+  margin-top: 5px;
+  color: #815d43;
+  overflow-wrap: anywhere;
 }
 .confirmation {
   max-width: 740px;

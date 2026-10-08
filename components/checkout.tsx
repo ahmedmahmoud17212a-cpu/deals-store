@@ -24,6 +24,7 @@ import {
   IncenseAddon,
   OfferSummary,
   FreeBurnerChoice,
+  SecondBurnerChoice,
   useStore,
 } from './store-provider';
 import { calculate, catalogVersion, money, products } from '@/lib/catalog';
@@ -41,6 +42,7 @@ export type PublicOrder = Pick<
   | 'shipping'
   | 'lines'
   | 'demo'
+  | 'cancellationReason'
 >;
 export function Checkout() {
   const s = useStore(),
@@ -501,10 +503,14 @@ export function Checkout() {
                     const freeProduct = products.find(
                       (p) => p.id === (item.freeProductId || item.id),
                     )!;
+                    const secondProduct = products.find(
+                      (p) => p.id === (item.secondProductId || item.id),
+                    )!;
+                    const offerPrice = p.price + (p.offer === 'b2g1' ? secondProduct.price : 0);
                     const l = {
                       ...p,
                       chargedQuantity: item.quantity,
-                      lineTotal: p.price * item.quantity,
+                      lineTotal: offerPrice * item.quantity,
                     };
                     return (
                       <div className="summary-item" key={l.id}>
@@ -512,28 +518,39 @@ export function Checkout() {
                         <div>
                           <h3>{s.ar ? products.find((p) => p.id === l.id)?.ar : l.name}</h3>
                           <span>
-                            EGP {money(l.price, s.ar)}{' '}
-                            {l.offer && (s.ar ? '/ عرض مبخرتين' : '/ pair offer')}
+                            EGP {money(offerPrice, s.ar)}{' '}
+                            {l.offer && (s.ar ? '/ عرض · ٣ مباخر' : '/ offer · 3 burners')}
                           </span>
                           <OfferSummary
                             product={p}
+                            secondProduct={secondProduct}
                             freeProduct={freeProduct}
                             quantity={l.chargedQuantity}
                           />
                           {p.offer && (
-                            <FreeBurnerChoice
-                              product={p}
-                              value={freeProduct.id}
-                              quantity={item.quantity}
-                              onChange={(id) => s.chooseFree(p.id, id)}
-                            />
+                            <>
+                              <SecondBurnerChoice
+                                product={p}
+                                value={secondProduct.id}
+                                freeProductId={freeProduct.id}
+                                quantity={item.quantity}
+                                onChange={(id) => s.chooseSecond(p.id, id)}
+                              />
+                              <FreeBurnerChoice
+                                product={p}
+                                value={freeProduct.id}
+                                secondProductId={secondProduct.id}
+                                quantity={item.quantity}
+                                onChange={(id) => s.chooseFree(p.id, id)}
+                              />
+                            </>
                           )}
                           {l.offer && (
                             <span className="quantity-label">{s.ar ? 'عدد العروض' : 'Offers'}</span>
                           )}
                           <Quantity
                             q={l.chargedQuantity}
-                            max={s.maxQuantity(p.id, freeProduct.id)}
+                            max={s.maxQuantity(p.id, freeProduct.id, secondProduct.id)}
                             minus={() => s.quantity(l.id, l.chargedQuantity - 1)}
                             plus={() => s.quantity(l.id, l.chargedQuantity + 1)}
                           />
@@ -674,6 +691,16 @@ function ArrowUpRightIcon() {
 }
 export function OrderCard({ order }: { order: PublicOrder }) {
   const { ar } = useStore();
+  const cancellationMessage =
+    ar && order.cancellationReason
+      ? {
+          customer_requested: 'تم إلغاء طلبك بناءً على طلبك.',
+          item_unavailable: 'منتج أو أكثر من طلبك غير متاح.',
+          delivery_unavailable: 'التوصيل غير متاح للعنوان المحدد.',
+          delivery_details_unconfirmed: 'تعذّر تأكيد بيانات التوصيل الخاصة بطلبك.',
+          other: order.cancellationReason.message,
+        }[order.cancellationReason.code]
+      : order.cancellationReason?.message;
   const statuses: Record<string, string> = {
     confirmed: ar ? 'تم تأكيد الطلب' : 'Order confirmed',
     awaiting_payment: ar ? 'في انتظار تأكيد الدفع' : 'Awaiting payment confirmation',
@@ -694,6 +721,12 @@ export function OrderCard({ order }: { order: PublicOrder }) {
           {statuses[order.status] || order.status}
         </span>
       </div>
+      {order.status === 'cancelled' && order.cancellationReason?.message && (
+        <div className="order-cancellation-reason">
+          <strong>{ar ? 'سبب الإلغاء' : 'Cancellation reason'}</strong>
+          <p>{cancellationMessage}</p>
+        </div>
+      )}
       <div className="order-card-items">
         {order.lines.map((l, index) => (
           <div key={`${l.id}-${index}`}>
@@ -702,6 +735,17 @@ export function OrderCard({ order }: { order: PublicOrder }) {
               <span>
                 {money(l.quantity, ar)} × {ar ? products.find((p) => p.id === l.id)?.ar : l.name}
               </span>
+              {l.offer === 'b2g1' && (
+                <small className="offer-line">
+                  {l.free
+                    ? ar
+                      ? 'المبخرة المجانية المختارة'
+                      : 'Your chosen free burner'
+                    : ar
+                      ? 'المباخر المدفوعة'
+                      : 'Paid burners'}
+                </small>
+              )}
               {l.offer === 'bogo' && (
                 <small className="offer-line">
                   {l.free
@@ -718,7 +762,16 @@ export function OrderCard({ order }: { order: PublicOrder }) {
                 </small>
               )}
             </span>
-            <strong>EGP {money(l.lineTotal ?? l.price * l.quantity, ar)}</strong>
+            <strong>
+              EGP{' '}
+              {money(
+                l.lineTotal ??
+                  l.price *
+                    (l.chargedQuantity ??
+                      (l.offer === 'bogo' && !l.freeProductId ? l.quantity / 2 : l.quantity)),
+                ar,
+              )}
+            </strong>
           </div>
         ))}
       </div>

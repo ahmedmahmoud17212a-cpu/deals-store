@@ -16,7 +16,8 @@ import {
   type EmailTransportFactory,
 } from '../lib/cancellation-email';
 import { calculate } from '../lib/catalog';
-import type { Order } from '../lib/store';
+import { changeStatusInTransaction, type Order } from '../lib/store';
+import { cancellationReasons, parseCancellationReason } from '../lib/cancellation-reasons';
 
 const order: Order = {
   ...calculate([{ id: 'ember-flow', quantity: 1 }]),
@@ -48,6 +49,162 @@ const configured: NodeJS.ProcessEnv = {
   SMTP_PORT: '465',
 };
 const messageId = cancellationMessageId(order.id);
+
+test('cancellation requires a recognized reason and trims custom customer text', () => {
+  for (const value of [undefined, null, '', [], {}, { code: 'unrecognized' }])
+    assert.throws(() => parseCancellationReason(value), /cancellation reason/i);
+  for (const message of [undefined, 1, '', '   ', 'x'.repeat(301)])
+    assert.throws(() => parseCancellationReason({ code: 'other', message }), /1 to 300/);
+  assert.deepEqual(parseCancellationReason({ code: 'other', message: '  Customer message.  ' }), {
+    code: 'other',
+    message: 'Customer message.',
+  });
+  assert.equal(
+    parseCancellationReason({ code: 'other', message: 'x'.repeat(300) }).message.length,
+    300,
+  );
+  for (const reason of cancellationReasons.filter((reason) => reason.code !== 'other'))
+    assert.deepEqual(
+      parseCancellationReason({ code: reason.code, message: 'Untrusted override' }),
+      {
+        code: reason.code,
+        message: reason.message,
+      },
+    );
+});
+
+test('invalid reasons cannot touch the order, inventory, events or outbox', async () => {
+  const active = structuredClone({ ...order, status: 'confirmed' as const });
+  const original = structuredClone(active);
+  const calls: string[] = [];
+  const tx = Object.assign(
+    (strings: TemplateStringsArray) => {
+      calls.push(strings.join('?'));
+      return Promise.resolve([{ payload: active }]);
+    },
+    { json: (value: unknown) => value },
+  ) as unknown as postgres.TransactionSql;
+  for (const reason of [
+    null,
+    {},
+    { code: 'other', message: '  ' },
+    { code: 'other', message: 'x'.repeat(301) },
+  ]) {
+    await assert.rejects(changeStatusInTransaction(tx, active.id, 'cancelled', reason));
+    assert.deepEqual(active, original);
+    assert.equal(calls.length, 0);
+  }
+  await assert.rejects(
+    changeStatusInTransaction(tx, active.id, 'cancelled'),
+    /cancellation reason/i,
+  );
+  assert.deepEqual(active, original);
+  assert.equal(calls.length, 1);
+  assert.match(calls[0], /^SELECT payload/);
+});
+
+test('cancellation stores its reason and restores all physical pieces once in the same transaction', async () => {
+  let saved: Order = {
+    ...structuredClone(order),
+    ...calculate([
+      {
+        id: 'ember-flow',
+        quantity: 2,
+        secondProductId: 'obsidian-cascade',
+        freeProductId: 'ember-flow',
+      },
+    ]),
+    status: 'confirmed',
+  };
+  const originalLines = structuredClone(saved.lines);
+  const restored = new Map<string, number>();
+  const calls: string[] = [];
+  const tx = Object.assign(
+    (strings: TemplateStringsArray, ...values: unknown[]) => {
+      const query = strings.join('?');
+      calls.push(query);
+      if (query.startsWith('SELECT payload'))
+        return Promise.resolve([{ payload: structuredClone(saved) }]);
+      if (query.startsWith('UPDATE inventory'))
+        restored.set(
+          values[1] as string,
+          (restored.get(values[1] as string) || 0) + (values[0] as number),
+        );
+      if (query.startsWith('UPDATE orders')) saved = values[1] as Order;
+      return Promise.resolve([]);
+    },
+    { json: (value: unknown) => structuredClone(value) },
+  ) as unknown as postgres.TransactionSql;
+  const reason = {
+    code: 'other',
+    message: '  Controlled publication test; no delivery required.  ',
+  };
+  const first = await changeStatusInTransaction(tx, saved.id, 'cancelled', reason);
+  assert.equal(first.changed, true);
+  assert.equal(saved.status, 'cancelled');
+  assert.deepEqual(saved.cancellationReason, {
+    code: 'other',
+    message: 'Controlled publication test; no delivery required.',
+  });
+  assert.deepEqual(saved.lines, originalLines);
+  assert.deepEqual(Object.fromEntries(restored), { 'ember-flow': 4, 'obsidian-cascade': 2 });
+  assert.equal(calls.filter((query) => query.startsWith('UPDATE orders')).length, 1);
+  assert.equal(calls.filter((query) => query.startsWith('INSERT INTO order_events')).length, 1);
+  assert.equal(
+    calls.filter((query) => query.startsWith('INSERT INTO cancellation_email_jobs')).length,
+    1,
+  );
+  const mutations = calls.length;
+  const repeated = await changeStatusInTransaction(tx, saved.id, 'cancelled', {
+    code: 'item_unavailable',
+  });
+  assert.equal(repeated.changed, false);
+  assert.deepEqual(repeated.order.cancellationReason, first.order.cancellationReason);
+  assert.deepEqual(Object.fromEntries(restored), { 'ember-flow': 4, 'obsidian-cascade': 2 });
+  assert.equal(calls.length, mutations + 1);
+});
+
+test('older cancelled orders stay readable and retry without assigning a new reason', async () => {
+  const legacy = structuredClone(order);
+  const tx = ((strings: TemplateStringsArray) => {
+    assert.match(strings.join('?'), /^SELECT payload/);
+    return Promise.resolve([{ payload: legacy }]);
+  }) as unknown as postgres.TransactionSql;
+  const repeated = await changeStatusInTransaction(tx, legacy.id, 'cancelled');
+  assert.equal(repeated.changed, false);
+  assert.equal(repeated.order.cancellationReason, undefined);
+  const message = cancellationMessage(repeated.order, messageId);
+  assert.match(message.text as string, /has been cancelled/);
+  assert.doesNotMatch(message.text as string, /Cancellation reason:/);
+});
+
+test('emails use stored canonical reasons and escape custom reasons without affecting headers', () => {
+  const canonical = cancellationMessage(
+    { ...order, cancellationReason: parseCancellationReason({ code: 'item_unavailable' }) },
+    messageId,
+  );
+  assert.match(
+    canonical.text as string,
+    /Cancellation reason: One or more items in your order are unavailable\./,
+  );
+  const reason =
+    '<script>alert("reason")</script> & customer\'s request\nBcc: attacker@example.com';
+  const custom = cancellationMessage(
+    { ...order, cancellationReason: parseCancellationReason({ code: 'other', message: reason }) },
+    messageId,
+  );
+  assert.ok((custom.text as string).includes(`Cancellation reason: ${reason}`));
+  assert.match(
+    custom.html as string,
+    /&lt;script&gt;alert\(&quot;reason&quot;\)&lt;\/script&gt; &amp; customer&#39;s request/,
+  );
+  assert.doesNotMatch(custom.html as string, /<script>/);
+  assert.equal(custom.subject, 'Your Deals order has been cancelled');
+  assert.equal(custom.messageId, messageId);
+  assert.deepEqual(custom.to, { address: order.customer.email });
+  assert.equal(custom.bcc, undefined);
+  assert.equal(custom.cc, undefined);
+});
 
 test('cancellation email has one checkout recipient, confirmed sender and escaped content', () => {
   const message = cancellationMessage(order, messageId);

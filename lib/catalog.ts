@@ -3,7 +3,8 @@ export type Product = {
   name: string;
   ar: string;
   price: number;
-  offer?: 'bogo';
+  // Keep the previous offer marker readable in stored order payloads.
+  offer?: 'bogo' | 'b2g1';
   category: 'obsidian' | 'gilded' | 'ruby' | 'sets' | 'incense';
   image: string;
   alternate?: string;
@@ -12,7 +13,7 @@ export type Product = {
   arDescription: string;
 };
 // Owner prices: previous individual burner/set prices less EGP 300,
-// each for one paid piece plus a free burner/set of the customer's choice;
+// each for one paid piece. Customers buy two chosen burners/sets and choose a third free;
 // incense is EGP 199 per 10-piece pack.
 // Owner-approved delivery: EGP 65 across Egypt, estimated 1–3 business days;
 // free delivery from an EGP 1,500 subtotal.
@@ -22,7 +23,7 @@ export const products: Product[] = [
     name: 'Ember Flow',
     ar: 'انسياب الجمر',
     price: 749,
-    offer: 'bogo',
+    offer: 'b2g1',
     category: 'ruby',
     image: '/products/ember.jpg',
     alternate: '/products/ember-detail.jpg',
@@ -35,7 +36,7 @@ export const products: Product[] = [
     name: 'Obsidian Cascade',
     ar: 'شلال الأوبسيديان',
     price: 649,
-    offer: 'bogo',
+    offer: 'b2g1',
     category: 'obsidian',
     image: '/products/obsidian.jpg',
     tag: 'Curated favorite',
@@ -48,7 +49,7 @@ export const products: Product[] = [
     name: 'Mountain Mist',
     ar: 'ضباب الجبل',
     price: 549,
-    offer: 'bogo',
+    offer: 'b2g1',
     category: 'obsidian',
     image: '/products/mountain.jpg',
     description:
@@ -60,7 +61,7 @@ export const products: Product[] = [
     name: 'Midnight Falls',
     ar: 'شلال منتصف الليل',
     price: 699,
-    offer: 'bogo',
+    offer: 'b2g1',
     category: 'obsidian',
     image: '/products/midnight.jpg',
     description:
@@ -72,7 +73,7 @@ export const products: Product[] = [
     name: 'Golden Ritual Set',
     ar: 'طقم الطقوس الذهبي',
     price: 899,
-    offer: 'bogo',
+    offer: 'b2g1',
     category: 'sets',
     image: '/products/ritual-set.jpg',
     tag: 'A thoughtful gift',
@@ -85,7 +86,7 @@ export const products: Product[] = [
     name: 'Lotus Flow',
     ar: 'انسياب اللوتس',
     price: 849,
-    offer: 'bogo',
+    offer: 'b2g1',
     category: 'gilded',
     image: '/products/lotus.jpg',
     description:
@@ -97,7 +98,7 @@ export const products: Product[] = [
     name: 'Gilded Falls',
     ar: 'الشلال الذهبي',
     price: 799,
-    offer: 'bogo',
+    offer: 'b2g1',
     category: 'gilded',
     image: '/products/gilded.jpg',
     description:
@@ -109,7 +110,7 @@ export const products: Product[] = [
     name: 'Ruby Falls',
     ar: 'الشلال الياقوتي',
     price: 749,
-    offer: 'bogo',
+    offer: 'b2g1',
     category: 'ruby',
     image: '/products/ruby.jpg',
     description:
@@ -132,18 +133,39 @@ export const products: Product[] = [
 export const money = (value: number, ar = false) =>
   new Intl.NumberFormat(ar ? 'ar-EG' : 'en-EG', { maximumFractionDigits: 0 }).format(value);
 // Cart quantity counts purchased offers. Order line quantity counts physical units.
-export type CartItem = { id: string; quantity: number; freeProductId?: string };
+export type CartItem = {
+  id: string;
+  quantity: number;
+  secondProductId?: string;
+  freeProductId?: string;
+};
+export type OrderLine = {
+  id: string;
+  name: string;
+  price: number;
+  image: string;
+  quantity: number;
+  chargedQuantity: number;
+  offer?: Product['offer'];
+  secondProductId?: string;
+  freeProductId?: string;
+  free: boolean;
+  offerFor?: string;
+  lineTotal: number;
+};
 export const FREE_SHIPPING = 1500;
 export const SHIPPING = 65;
-export const unitsPerPurchase = (product: Product) => (product.offer === 'bogo' ? 2 : 1);
+export const unitsPerPurchase = (product: Product) =>
+  product.offer === 'b2g1' ? 3 : product.offer === 'bogo' ? 2 : 1;
 // Compare the compiled browser's terms exactly with the server's terms before checkout.
 // Serialized values keep this deterministic and browser-safe without hash collisions.
 export const catalogVersion = JSON.stringify({
-  version: 1,
+  version: 2,
   currency: 'EGP',
   quantity: 'purchased-offers',
-  bogo: 'one-paid-burner-plus-one-chosen-burner',
-  freeSelection: 'any-bogo-product',
+  b2g1: 'two-paid-chosen-burners-plus-one-chosen-free-burner',
+  paidSelection: 'any-b2g1-product-at-its-individual-price',
+  freeSelection: 'any-b2g1-product',
   products: products
     .map((product) => ({
       id: product.id,
@@ -159,13 +181,42 @@ export function maxCartQuantity(
   stock: number,
   freeProduct = product,
   freeStock = stock,
+  secondProduct = product,
+  secondStock = stock,
 ) {
   if (!Number.isFinite(stock) || stock < 0) return 0;
-  if (product.offer === 'bogo' && freeProduct.id !== product.id) {
-    if (freeProduct.offer !== 'bogo' || !Number.isFinite(freeStock) || freeStock < 0) return 0;
-    return Math.min(10, Math.floor(stock), Math.floor(freeStock));
+  if (!product.offer) return Math.min(10, Math.floor(stock));
+  const selections =
+    product.offer === 'b2g1'
+      ? [
+          { product, stock },
+          { product: secondProduct, stock: secondStock },
+          { product: freeProduct, stock: freeStock },
+        ]
+      : [
+          { product, stock },
+          { product: freeProduct, stock: freeStock },
+        ];
+  const requirements = new Map<string, { units: number; stock: number }>();
+  for (const selection of selections) {
+    if (
+      selection.product.offer !== product.offer ||
+      !Number.isFinite(selection.stock) ||
+      selection.stock < 0
+    )
+      return 0;
+    const existing = requirements.get(selection.product.id);
+    requirements.set(selection.product.id, {
+      units: (existing?.units ?? 0) + 1,
+      stock: Math.min(existing?.stock ?? selection.stock, selection.stock),
+    });
   }
-  return Math.min(10, Math.floor(stock / unitsPerPurchase(product)));
+  return Math.min(
+    10,
+    ...[...requirements.values()].map((requirement) =>
+      Math.floor(requirement.stock / requirement.units),
+    ),
+  );
 }
 export function calculate(items: CartItem[]) {
   if (
@@ -174,36 +225,48 @@ export function calculate(items: CartItem[]) {
     new Set(items.map((item) => item.id)).size !== items.length
   )
     throw new Error('Please check the items in your bag.');
-  const lines = items.flatMap((item) => {
+  const lines: OrderLine[] = items.flatMap((item): OrderLine[] => {
     const product = products.find((p) => p.id === item.id);
     if (!product || !Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 10)
       throw new Error('Please check the items in your bag.');
-    const freeProduct =
-      product.offer === 'bogo'
-        ? products.find((p) => p.id === (item.freeProductId ?? product.id))
+    const freeProduct = product.offer
+      ? products.find((p) => p.id === (item.freeProductId ?? product.id))
+      : undefined;
+    const secondProduct =
+      product.offer === 'b2g1'
+        ? products.find((p) => p.id === (item.secondProductId ?? product.id))
         : undefined;
     if (
-      (product.offer === 'bogo' && freeProduct?.offer !== 'bogo') ||
-      (product.offer !== 'bogo' && item.freeProductId !== undefined)
+      (product.offer && freeProduct?.offer !== product.offer) ||
+      (!product.offer && item.freeProductId !== undefined)
     )
       throw new Error('Choose a valid free burner for your offer.');
-    const sameProduct = freeProduct?.id === product.id;
-    const paidLine = {
-      id: product.id,
-      name: product.name,
-      price: product.price,
-      image: product.image,
-      quantity: item.quantity * (sameProduct ? 2 : 1),
-      chargedQuantity: item.quantity,
+    if (
+      (product.offer === 'b2g1' && secondProduct?.offer !== 'b2g1') ||
+      (product.offer !== 'b2g1' && item.secondProductId !== undefined)
+    )
+      throw new Error('Choose a valid second paid burner for your offer.');
+    const samePaidProduct = secondProduct?.id === product.id;
+    const paidLine = (paidProduct: Product, quantity: number, offerFor?: string): OrderLine => ({
+      id: paidProduct.id,
+      name: paidProduct.name,
+      price: paidProduct.price,
+      image: paidProduct.image,
+      quantity,
+      chargedQuantity: quantity,
       offer: product.offer,
+      secondProductId: secondProduct?.id,
       freeProductId: freeProduct?.id,
       free: false,
-      offerFor: undefined as string | undefined,
-      lineTotal: product.price * item.quantity,
-    };
-    if (!freeProduct || sameProduct) return [paidLine];
+      offerFor,
+      lineTotal: paidProduct.price * quantity,
+    });
+    const paidLines = [paidLine(product, item.quantity * (samePaidProduct ? 2 : 1))];
+    if (secondProduct && !samePaidProduct)
+      paidLines.push(paidLine(secondProduct, item.quantity, product.id));
+    if (!freeProduct) return paidLines;
     return [
-      paidLine,
+      ...paidLines,
       {
         id: freeProduct.id,
         name: freeProduct.name,
@@ -212,7 +275,6 @@ export function calculate(items: CartItem[]) {
         quantity: item.quantity,
         chargedQuantity: 0,
         offer: product.offer,
-        freeProductId: undefined,
         free: true,
         offerFor: product.id,
         lineTotal: 0,

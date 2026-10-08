@@ -6,6 +6,7 @@ import { calculate, products, stockRequirements } from './catalog';
 import type { CheckoutInput } from './validation';
 import { databaseUrl, usesLocalDemo } from './connection';
 import { enqueueCancellationEmail, processCancellationEmails } from './cancellation-email';
+import { parseCancellationReason, type CancellationReason } from './cancellation-reasons';
 
 export type OrderStatus =
   | 'confirmed'
@@ -30,6 +31,7 @@ export type Order = ReturnType<typeof calculate> & {
   demo: boolean;
   providerOrderId?: string;
   checkoutUrl?: string;
+  cancellationReason?: CancellationReason;
 };
 export const isDemo = () => process.env.STORE_MODE !== 'live';
 let connection: ReturnType<typeof postgres> | undefined;
@@ -51,7 +53,7 @@ const dataPath = path.join(
   'demo-orders.json',
 );
 let queue: Promise<unknown> = Promise.resolve();
-async function local<T>(fn: (data: DemoData) => T | Promise<T>): Promise<T> {
+async function local<T>(fn: (data: DemoData) => T | Promise<T>, persist = true): Promise<T> {
   const task = queue.then(async () => {
     let data: DemoData;
     try {
@@ -64,6 +66,7 @@ async function local<T>(fn: (data: DemoData) => T | Promise<T>): Promise<T> {
       if (!(product.id in data.inventory)) data.inventory[product.id] = 25;
     }
     const result = await fn(data);
+    if (!persist) return result;
     await fs.mkdir(path.dirname(dataPath), { recursive: true });
     await fs.writeFile(dataPath + '.tmp', JSON.stringify(data, null, 2), { mode: 0o600 });
     await fs.rename(dataPath + '.tmp', dataPath);
@@ -124,7 +127,8 @@ export async function createOrder(input: CheckoutInput, owner: string) {
   });
 }
 export async function getOrder(id: string) {
-  if (usesLocalDemo()) return local((d) => d.orders.find((o) => o.id === id || o.reference === id));
+  if (usesLocalDemo())
+    return local((d) => d.orders.find((o) => o.id === id || o.reference === id), false);
   const rows = await database()<
     { payload: Order }[]
   >`SELECT payload FROM orders WHERE id::text=${id} OR reference=${id} LIMIT 1`;
@@ -162,6 +166,9 @@ export function publicOrder(order: Order) {
     shipping: order.shipping,
     lines: order.lines,
     demo: order.demo,
+    cancellationReason: order.cancellationReason
+      ? { code: order.cancellationReason.code, message: order.cancellationReason.message }
+      : undefined,
   };
 }
 export async function attachPayment(id: string, providerOrderId: string, checkoutUrl: string) {
@@ -202,7 +209,46 @@ export function checkTransition(order: Order, status: OrderStatus) {
   if (status === 'cancelled' && order.paymentStatus === 'paid')
     throw new Error('Refund this paid order in Paymob and reconcile it before cancellation.');
 }
-export async function changeStatus(id: string, status: OrderStatus) {
+export async function changeStatusInTransaction(
+  tx: postgres.TransactionSql,
+  id: string,
+  status: OrderStatus,
+  cancellationReason?: unknown,
+) {
+  // Validate supplied text before taking a lock or making any changes.
+  const reason =
+    status === 'cancelled' && cancellationReason !== undefined
+      ? parseCancellationReason(cancellationReason)
+      : undefined;
+  const rows = await tx<{ payload: Order }[]>`SELECT payload FROM orders WHERE id=${id} FOR UPDATE`;
+  if (!rows[0]) throw new Error('Order not found.');
+  const order = rows[0].payload;
+  // The original reason and outbox job remain unchanged on a retried cancellation.
+  if (order.status === 'cancelled' && status === 'cancelled') return { order, changed: false };
+  if (status === 'cancelled' && !reason) parseCancellationReason(undefined);
+  checkTransition(order, status);
+  order.status = status;
+  if (status === 'cancelled') order.cancellationReason = reason;
+  if (status === 'cancelled' && !order.demo)
+    for (const line of stockRequirements(order.lines))
+      await tx`UPDATE inventory SET stock=stock+${line.quantity} WHERE id=${line.id}`;
+  await tx`UPDATE orders SET status=${status},payload=${tx.json(order)} WHERE id=${id}`;
+  if (!order.demo)
+    await tx`INSERT INTO order_events(order_id,kind) VALUES (${id},${'order.' + status}) ON CONFLICT DO NOTHING`;
+  if (status === 'cancelled') await enqueueCancellationEmail(tx, order);
+  return { order, changed: true };
+}
+export async function changeStatus(id: string, status: OrderStatus, cancellationReason?: unknown) {
+  const reason =
+    status === 'cancelled' && cancellationReason !== undefined
+      ? parseCancellationReason(cancellationReason)
+      : undefined;
+  if (status === 'cancelled' && !reason) {
+    // Older cancellations can still be retried without inventing or changing a reason.
+    const existing = await getOrder(id);
+    if (existing?.status === 'cancelled') return existing;
+    parseCancellationReason(undefined);
+  }
   if (usesLocalDemo())
     return local((d) => {
       const order = d.orders.find((o) => o.id === id);
@@ -210,28 +256,13 @@ export async function changeStatus(id: string, status: OrderStatus) {
       if (order.status === 'cancelled' && status === 'cancelled') return order;
       checkTransition(order, status);
       order.status = status;
+      if (status === 'cancelled') order.cancellationReason = reason;
       return order;
     });
-  const order = await database().begin(async (tx) => {
-    const rows = await tx<
-      { payload: Order }[]
-    >`SELECT payload FROM orders WHERE id=${id} FOR UPDATE`;
-    if (!rows[0]) throw new Error('Order not found.');
-    const order = rows[0].payload;
-    // A retried Studio request does not restock inventory or enqueue a second email.
-    if (order.status === 'cancelled' && status === 'cancelled') return order;
-    checkTransition(order, status);
-    order.status = status;
-    if (status === 'cancelled' && !order.demo)
-      for (const line of [...order.lines].sort((a, b) => a.id.localeCompare(b.id)))
-        await tx`UPDATE inventory SET stock=stock+${line.quantity} WHERE id=${line.id}`;
-    await tx`UPDATE orders SET status=${status},payload=${tx.json(order)} WHERE id=${id}`;
-    if (!order.demo)
-      await tx`INSERT INTO order_events(order_id,kind) VALUES (${id},${'order.' + status}) ON CONFLICT DO NOTHING`;
-    if (status === 'cancelled') await enqueueCancellationEmail(tx, order);
-    return order;
-  });
-  if (status === 'cancelled' && !order.demo) {
+  const { order, changed } = await database().begin((tx) =>
+    changeStatusInTransaction(tx, id, status, reason),
+  );
+  if (changed && status === 'cancelled' && !order.demo) {
     try {
       // Sending happens after commit. SMTP failures never undo the cancellation.
       await processCancellationEmails(database(), { orderId: order.id, limit: 1 });

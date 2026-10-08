@@ -3,11 +3,33 @@ import { products } from './catalog';
 export const checkoutSchema = z.object({
   items: z
     .array(
-      z.object({
-        id: z.string().max(64),
-        quantity: z.number().int().min(1).max(10),
-        freeProductId: z.string().max(64).optional(),
-      }),
+      z
+        .object({
+          id: z.string().max(64),
+          quantity: z.number().int().min(1).max(10),
+          secondProductId: z.string().max(64).optional(),
+          freeProductId: z.string().max(64).optional(),
+        })
+        .superRefine((item, context) => {
+          const product = products.find((candidate) => candidate.id === item.id);
+          if (!product) {
+            context.addIssue({ code: 'custom', path: ['id'], message: 'Choose a valid product.' });
+            return;
+          }
+          for (const field of ['secondProductId', 'freeProductId'] as const) {
+            if (item[field] === undefined) continue;
+            const selected = products.find((candidate) => candidate.id === item[field]);
+            if (product.offer !== 'b2g1' || selected?.offer !== 'b2g1')
+              context.addIssue({
+                code: 'custom',
+                path: [field],
+                message:
+                  field === 'secondProductId'
+                    ? 'Choose a valid second paid burner for your offer.'
+                    : 'Choose a valid free burner for your offer.',
+              });
+          }
+        }),
     )
     .min(1)
     .max(products.length),

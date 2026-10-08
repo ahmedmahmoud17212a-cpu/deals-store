@@ -17,12 +17,15 @@ import { callbackSignature, verifyCallback, egyptPhone, paymentReady } from '../
 import { checkTransition, publicOrder, type Order } from '../lib/store';
 
 test('server prices and shipping are authoritative', () => {
-  assert.equal(calculate([{ id: 'ember-flow', quantity: 1 }]).total, 814);
+  const samePaid = calculate([{ id: 'ember-flow', quantity: 1 }]);
+  assert.equal(samePaid.subtotal, 1498);
+  assert.equal(samePaid.shipping, 65);
+  assert.equal(samePaid.total, 1563);
   const two = calculate([{ id: 'ember-flow', quantity: 2 }]);
-  assert.equal(two.subtotal, 1498);
-  assert.equal(two.shipping, 65);
-  assert.equal(two.total, 1563);
-  const withFreeShipping = calculate([{ id: 'golden-ritual-set', quantity: 2 }]);
+  assert.equal(two.subtotal, 2996);
+  assert.equal(two.shipping, 0);
+  assert.equal(two.total, 2996);
+  const withFreeShipping = calculate([{ id: 'golden-ritual-set', quantity: 1 }]);
   assert.equal(withFreeShipping.subtotal, 1798);
   assert.equal(withFreeShipping.shipping, 0);
   const belowFreeShipping = calculate([{ id: 'incense-10', quantity: 7 }]);
@@ -33,7 +36,7 @@ test('server prices and shipping are authoritative', () => {
   assert.equal(aboveFreeShipping.subtotal, 1592);
   assert.equal(aboveFreeShipping.shipping, 0);
 });
-test('each burner offer charges one pair and reserves both physical units', () => {
+test('each burner offer charges two individual prices and contains three physical units', () => {
   const ownerPrices: Record<string, number> = {
     'ember-flow': 749,
     'obsidian-cascade': 649,
@@ -47,96 +50,186 @@ test('each burner offer charges one pair and reserves both physical units', () =
   const burners = products.filter((product) => product.category !== 'incense');
   assert.equal(burners.length, 8);
   for (const product of burners) {
-    assert.equal(product.offer, 'bogo');
+    assert.equal(product.offer, 'b2g1');
     assert.equal(product.price, ownerPrices[product.id]);
-    assert.equal(unitsPerPurchase(product), 2);
+    assert.equal(unitsPerPurchase(product), 3);
     const single = calculate([{ id: product.id, quantity: 1 }]);
     assert.equal(single.lines[0].quantity, 2);
-    assert.equal(single.lines[0].chargedQuantity, 1);
-    assert.equal(single.lines[0].offer, 'bogo');
-    assert.equal(single.lines[0].lineTotal, ownerPrices[product.id]);
-    assert.equal(single.total, ownerPrices[product.id] + 65);
+    assert.equal(single.lines[0].chargedQuantity, 2);
+    assert.equal(single.lines[0].offer, 'b2g1');
+    assert.equal(single.lines[0].lineTotal, ownerPrices[product.id] * 2);
+    assert.equal(single.lines[1].quantity, 1);
+    assert.equal(single.lines[1].chargedQuantity, 0);
+    assert.equal(single.lines[1].free, true);
+    assert.equal(single.lines[1].price, 0);
+    assert.equal(
+      single.total,
+      ownerPrices[product.id] * 2 + (ownerPrices[product.id] * 2 >= 1500 ? 0 : 65),
+    );
+    assert.deepEqual(stockRequirements(single.lines), [
+      { id: product.id, name: product.name, quantity: 3 },
+    ]);
     const two = calculate([{ id: product.id, quantity: 2 }]);
     assert.equal(two.lines[0].quantity, 4);
-    assert.equal(two.lines[0].chargedQuantity, 2);
-    assert.equal(two.lines[0].lineTotal, ownerPrices[product.id] * 2);
+    assert.equal(two.lines[0].chargedQuantity, 4);
+    assert.equal(two.lines[0].lineTotal, ownerPrices[product.id] * 4);
+    assert.equal(two.lines[1].quantity, 2);
+    assert.deepEqual(stockRequirements(two.lines), [
+      { id: product.id, name: product.name, quantity: 6 },
+    ]);
   }
 });
-test('odd inventory cannot offer an unmatched free burner', () => {
+test('an offer with three identical selections is limited by three physical units of stock', () => {
   const burner = products.find((product) => product.id === 'ember-flow')!;
   const incense = products.find((product) => product.id === 'incense-10')!;
-  assert.equal(maxCartQuantity(burner, 7), 3);
-  assert.equal(maxCartQuantity(burner, 6), 3);
+  assert.equal(maxCartQuantity(burner, 7), 2);
+  assert.equal(maxCartQuantity(burner, 6), 2);
+  assert.equal(maxCartQuantity(burner, 2), 0);
   assert.equal(maxCartQuantity(burner, 1), 0);
   assert.equal(maxCartQuantity(burner, 0), 0);
   assert.equal(maxCartQuantity(burner, -1), 0);
   assert.equal(maxCartQuantity(burner, Number.NaN), 0);
   assert.equal(maxCartQuantity(burner, Number.POSITIVE_INFINITY), 0);
-  assert.equal(maxCartQuantity(burner, 25), 10);
+  assert.equal(maxCartQuantity(burner, 25), 8);
+  assert.equal(maxCartQuantity(burner, 40), 10);
   assert.equal(unitsPerPurchase(incense), 1);
   assert.equal(maxCartQuantity(incense, 7), 7);
 });
-test('customers can choose a different free burner without changing the paid price', () => {
-  const result = calculate([{ id: 'ember-flow', quantity: 2, freeProductId: 'golden-ritual-set' }]);
-  assert.equal(result.subtotal, 1498);
+test('customers choose both paid designs and any free burner at their individual paid prices', () => {
+  const result = calculate([
+    {
+      id: 'ember-flow',
+      quantity: 1,
+      secondProductId: 'obsidian-cascade',
+      freeProductId: 'golden-ritual-set',
+    },
+  ]);
+  assert.equal(result.subtotal, 1398);
   assert.equal(result.shipping, 65);
-  assert.equal(result.lines.length, 2);
+  assert.equal(result.total, 1463);
+  assert.equal(result.lines.length, 3);
   assert.equal(result.lines[0].id, 'ember-flow');
-  assert.equal(result.lines[0].quantity, 2);
-  assert.equal(result.lines[0].chargedQuantity, 2);
+  assert.equal(result.lines[0].quantity, 1);
+  assert.equal(result.lines[0].chargedQuantity, 1);
   assert.equal(result.lines[0].price, 749);
   assert.equal(result.lines[0].freeProductId, 'golden-ritual-set');
-  assert.equal(result.lines[1].id, 'golden-ritual-set');
-  assert.equal(result.lines[1].quantity, 2);
-  assert.equal(result.lines[1].chargedQuantity, 0);
-  assert.equal(result.lines[1].price, 0);
-  assert.equal(result.lines[1].lineTotal, 0);
-  assert.equal(result.lines[1].free, true);
-  assert.equal(result.lines[1].offerFor, 'ember-flow');
+  assert.equal(result.lines[0].secondProductId, 'obsidian-cascade');
+  assert.equal(result.lines[1].id, 'obsidian-cascade');
+  assert.equal(result.lines[1].quantity, 1);
+  assert.equal(result.lines[1].chargedQuantity, 1);
+  assert.equal(result.lines[1].price, 649);
+  assert.equal(result.lines[1].lineTotal, 649);
+  assert.equal(result.lines[2].id, 'golden-ritual-set');
+  assert.equal(result.lines[2].quantity, 1);
+  assert.equal(result.lines[2].chargedQuantity, 0);
+  assert.equal(result.lines[2].price, 0);
+  assert.equal(result.lines[2].lineTotal, 0);
+  assert.equal(result.lines[2].free, true);
+  assert.equal(result.lines[2].offerFor, 'ember-flow');
+  assert.deepEqual(stockRequirements(result.lines), [
+    { id: 'ember-flow', name: 'Ember Flow', quantity: 1 },
+    { id: 'golden-ritual-set', name: 'Golden Ritual Set', quantity: 1 },
+    { id: 'obsidian-cascade', name: 'Obsidian Cascade', quantity: 1 },
+  ]);
   assert.deepEqual(
-    calculate([{ id: 'ember-flow', quantity: 1, freeProductId: 'ember-flow' }]),
+    calculate([
+      { id: 'ember-flow', quantity: 1, secondProductId: 'ember-flow', freeProductId: 'ember-flow' },
+    ]),
     calculate([{ id: 'ember-flow', quantity: 1 }]),
   );
 });
-test('free choices exclude incense and unknown products, and respect each selected stock', () => {
+test('paid and free choices exclude incense and unknown products, and respect every selected stock', () => {
   for (const freeProductId of ['incense-10', 'unknown-product', ''])
     assert.throws(() => calculate([{ id: 'ember-flow', quantity: 1, freeProductId }]));
   assert.throws(() => calculate([{ id: 'incense-10', quantity: 1, freeProductId: 'ember-flow' }]));
+  for (const secondProductId of ['incense-10', 'unknown-product', ''])
+    assert.throws(() => calculate([{ id: 'ember-flow', quantity: 1, secondProductId }]));
+  assert.throws(() =>
+    calculate([{ id: 'incense-10', quantity: 1, secondProductId: 'ember-flow' }]),
+  );
   const paid = products.find((product) => product.id === 'ember-flow')!;
   const free = products.find((product) => product.id === 'ruby-falls')!;
   const incense = products.find((product) => product.id === 'incense-10')!;
   assert.equal(maxCartQuantity(paid, 7, free, 3), 3);
-  assert.equal(maxCartQuantity(paid, 1, free, 7), 1);
+  assert.equal(maxCartQuantity(paid, 1, free, 7), 0);
   assert.equal(maxCartQuantity(paid, 7, free, 0), 0);
   assert.equal(maxCartQuantity(paid, 7, free, Number.NaN), 0);
   assert.equal(maxCartQuantity(paid, 7, incense, 7), 0);
+  const second = products.find((product) => product.id === 'obsidian-cascade')!;
+  assert.equal(maxCartQuantity(paid, 7, free, 3, second, 2), 2);
+  assert.equal(maxCartQuantity(paid, 7, free, 3, second, 0), 0);
+  assert.equal(maxCartQuantity(paid, 7, free, 3, second, Number.NaN), 0);
+  assert.equal(maxCartQuantity(paid, 7, free, 3, incense, 3), 0);
+  // Both paid slots and paid/free aliases consume their shared SKU more than once.
+  assert.equal(maxCartQuantity(paid, 7, free, 7, paid, 7), 3);
+  assert.equal(maxCartQuantity(paid, 7, paid, 7, second, 7), 3);
+  assert.equal(maxCartQuantity(paid, 7, free, 7, free, 7), 3);
 });
 test('cross-selected offers account for every physical unit of the same stock item', () => {
   const result = calculate([
-    { id: 'ember-flow', quantity: 2, freeProductId: 'ruby-falls' },
-    { id: 'ruby-falls', quantity: 1, freeProductId: 'ember-flow' },
+    {
+      id: 'ember-flow',
+      quantity: 2,
+      secondProductId: 'obsidian-cascade',
+      freeProductId: 'ruby-falls',
+    },
+    {
+      id: 'ruby-falls',
+      quantity: 1,
+      secondProductId: 'ember-flow',
+      freeProductId: 'obsidian-cascade',
+    },
   ]);
   assert.deepEqual(stockRequirements(result.lines), [
     { id: 'ember-flow', name: 'Ember Flow', quantity: 3 },
+    { id: 'obsidian-cascade', name: 'Obsidian Cascade', quantity: 3 },
     { id: 'ruby-falls', name: 'Ruby Falls', quantity: 3 },
   ]);
-  assert.equal(result.subtotal, 2247);
+  assert.equal(result.subtotal, 4294);
   assert.equal(result.shipping, 0);
   assert.equal(result.lines.filter((line) => line.free).length, 2);
 });
-test('mixed burner pair and two incense packs retain separate quantities and delivery charge', () => {
+test('a free selection matching either paid design remains free and consumes its shared stock', () => {
+  for (const freeProductId of ['ember-flow', 'obsidian-cascade']) {
+    const result = calculate([
+      {
+        id: 'ember-flow',
+        quantity: 2,
+        secondProductId: 'obsidian-cascade',
+        freeProductId,
+      },
+    ]);
+    assert.equal(result.subtotal, 2796);
+    assert.equal(result.lines[0].lineTotal, 1498);
+    assert.equal(result.lines[1].lineTotal, 1298);
+    assert.equal(result.lines[2].id, freeProductId);
+    assert.equal(result.lines[2].quantity, 2);
+    assert.equal(result.lines[2].lineTotal, 0);
+    assert.deepEqual(stockRequirements(result.lines), [
+      { id: 'ember-flow', name: 'Ember Flow', quantity: freeProductId === 'ember-flow' ? 4 : 2 },
+      {
+        id: 'obsidian-cascade',
+        name: 'Obsidian Cascade',
+        quantity: freeProductId === 'obsidian-cascade' ? 4 : 2,
+      },
+    ]);
+  }
+});
+test('a three-burner offer and two incense packs retain separate physical quantities', () => {
   const result = calculate([
     { id: 'ember-flow', quantity: 1 },
     { id: 'incense-10', quantity: 2 },
   ]);
-  assert.equal(result.subtotal, 1147);
-  assert.equal(result.shipping, 65);
-  assert.equal(result.total, 1212);
+  assert.equal(result.subtotal, 1896);
+  assert.equal(result.shipping, 0);
+  assert.equal(result.total, 1896);
   assert.equal(result.lines[0].quantity, 2);
-  assert.equal(result.lines[1].quantity, 2);
-  assert.equal(result.lines[1].chargedQuantity, 2);
-  assert.equal(result.lines[1].offer, undefined);
-  assert.equal(result.lines[1].lineTotal, 398);
+  assert.equal(result.lines[1].quantity, 1);
+  assert.equal(result.lines[1].free, true);
+  assert.equal(result.lines[2].quantity, 2);
+  assert.equal(result.lines[2].chargedQuantity, 2);
+  assert.equal(result.lines[2].offer, undefined);
+  assert.equal(result.lines[2].lineTotal, 398);
 });
 test('client supplied prices and offer fields cannot change server totals or quantities', () => {
   const tamperedItems = [
@@ -153,16 +246,19 @@ test('client supplied prices and offer fields cannot change server totals or qua
     { id: 'incense-10', quantity: 1, price: 0, chargedQuantity: 0, lineTotal: 0, offer: 'bogo' },
   ];
   const result = calculate(tamperedItems);
-  assert.equal(result.total, 1013);
+  assert.equal(result.total, 1697);
   assert.equal(result.lines[0].price, 749);
   assert.equal(result.lines[0].quantity, 2);
-  assert.equal(result.lines[0].chargedQuantity, 1);
-  assert.equal(result.lines[0].offer, 'bogo');
+  assert.equal(result.lines[0].chargedQuantity, 2);
+  assert.equal(result.lines[0].offer, 'b2g1');
   assert.equal(result.lines[0].name, 'Ember Flow');
   assert.equal('unknownClientField' in result.lines[0], false);
   assert.equal(result.lines[1].quantity, 1);
-  assert.equal(result.lines[1].price, 199);
-  assert.equal(result.lines[1].offer, undefined);
+  assert.equal(result.lines[1].free, true);
+  assert.equal(result.lines[1].price, 0);
+  assert.equal(result.lines[2].quantity, 1);
+  assert.equal(result.lines[2].price, 199);
+  assert.equal(result.lines[2].offer, undefined);
 });
 test('configured payment credentials do not enable online checkout without owner opt-in', () => {
   const settings = {
@@ -223,12 +319,14 @@ const valid = {
   payment: 'cod',
   idempotencyKey: 'd82f4446-e635-4f44-bf61-e4c12202b3b8',
 };
-test('compiled quote version covers product prices, chosen free burner semantics and delivery terms', () => {
+test('compiled quote version covers both paid choices, the free choice and delivery terms', () => {
   const terms = JSON.parse(catalogVersion);
   assert.equal(terms.currency, 'EGP');
   assert.equal(terms.quantity, 'purchased-offers');
-  assert.equal(terms.bogo, 'one-paid-burner-plus-one-chosen-burner');
-  assert.equal(terms.freeSelection, 'any-bogo-product');
+  assert.equal(terms.version, 2);
+  assert.equal(terms.b2g1, 'two-paid-chosen-burners-plus-one-chosen-free-burner');
+  assert.equal(terms.paidSelection, 'any-b2g1-product-at-its-individual-price');
+  assert.equal(terms.freeSelection, 'any-b2g1-product');
   assert.deepEqual(terms.shipping, { fee: 65, freeAtSubtotal: 1500 });
   assert.deepEqual(
     terms.products,
@@ -238,7 +336,7 @@ test('compiled quote version covers product prices, chosen free burner semantics
         id: product.id,
         price: product.price,
         offer: product.offer ?? null,
-        unitsPerPurchase: product.category === 'incense' ? 1 : 2,
+        unitsPerPurchase: product.category === 'incense' ? 1 : 3,
       })),
   );
 });
@@ -286,14 +384,16 @@ test('checkout rejects missing or stale quotes without creating orders and accep
       const stale = await submit({ ...checkout, quoteVersion: 'previous-release', total: 1 });
       const invalidChoice = await submit({ ...checkout, quoteVersion: catalogVersion,
         items: [{ id: 'ember-flow', quantity: 1, freeProductId: 'incense-10' }] });
+      const invalidPaidChoice = await submit({ ...checkout, quoteVersion: catalogVersion,
+        items: [{ id: 'ember-flow', quantity: 1, secondProductId: 'incense-10' }] });
       const unchanged = fs.readFileSync(dataPath, 'utf8') === seed;
       const invalid = await submit({}, false);
       const catalog = await (await GET()).json();
       const current = await submit({ ...checkout, quoteVersion: catalogVersion, total: 1,
-        items: checkout.items.map(item => ({ ...item, freeProductId: 'golden-ritual-set', price: 1, offer: undefined })) });
+        items: checkout.items.map(item => ({ ...item, secondProductId: 'obsidian-cascade', freeProductId: 'golden-ritual-set', price: 1, offer: undefined })) });
       const retry = await submit({ ...checkout, quoteVersion: catalogVersion });
       const orderCount = JSON.parse(fs.readFileSync(dataPath, 'utf8')).orders.length;
-      console.log(JSON.stringify({ missing, stale, invalidChoice, unchanged, invalid, catalogVersion: catalog.quoteVersion, current, retry, orderCount }));
+      console.log(JSON.stringify({ missing, stale, invalidChoice, invalidPaidChoice, unchanged, invalid, catalogVersion: catalog.quoteVersion, current, retry, orderCount }));
     })().catch(error => { console.error(error); process.exitCode = 1; });
   `;
   const output = execFileSync(process.execPath, ['--import', 'tsx', '--eval', script], {
@@ -322,6 +422,7 @@ test('checkout rejects missing or stale quotes without creating orders and accep
   }
   assert.equal(result.unchanged, true);
   assert.equal(result.invalidChoice.status, 400);
+  assert.equal(result.invalidPaidChoice.status, 400);
   assert.equal(result.invalid.status, 400);
   assert.match(
     result.invalid.cookies.find((cookie: { name: string }) => cookie.name === 'deals-visitor')
@@ -330,13 +431,19 @@ test('checkout rejects missing or stale quotes without creating orders and accep
   );
   assert.equal(result.catalogVersion, catalogVersion);
   assert.equal(result.current.status, 201, JSON.stringify(result.current.body));
-  assert.equal(result.current.body.order.total, 814);
+  assert.equal(result.current.body.order.total, 1463);
+  assert.equal(result.current.body.order.subtotal, 1398);
+  assert.equal(result.current.body.order.shipping, 65);
   assert.equal(result.current.body.order.lines[0].quantity, 1);
   assert.equal(result.current.body.order.lines[0].price, 749);
-  assert.equal(result.current.body.order.lines[1].id, 'golden-ritual-set');
+  assert.equal(result.current.body.order.lines[0].secondProductId, 'obsidian-cascade');
+  assert.equal(result.current.body.order.lines[1].id, 'obsidian-cascade');
   assert.equal(result.current.body.order.lines[1].quantity, 1);
-  assert.equal(result.current.body.order.lines[1].price, 0);
-  assert.equal(result.current.body.order.lines[1].free, true);
+  assert.equal(result.current.body.order.lines[1].price, 649);
+  assert.equal(result.current.body.order.lines[2].id, 'golden-ritual-set');
+  assert.equal(result.current.body.order.lines[2].quantity, 1);
+  assert.equal(result.current.body.order.lines[2].price, 0);
+  assert.equal(result.current.body.order.lines[2].free, true);
   assert.equal(result.retry.status, 200);
   assert.equal(result.retry.body.order.id, result.current.body.order.id);
   assert.equal(result.orderCount, 1);
@@ -355,16 +462,45 @@ test('incense quantities are 10-piece packs at the owner-set price', () => {
 });
 test('checkout accepts the full collection including the new incense pack', () => {
   const items = products.map((p) => ({ id: p.id, quantity: 1 }));
-  assert.equal(calculate(items).lines.length, 9);
+  assert.equal(calculate(items).lines.length, 17);
   assert.equal(checkoutSchema.safeParse({ ...valid, items }).success, true);
 });
-test('checkout preserves the selected free burner for server stock reservation', () => {
+test('checkout preserves both selected designs for server prices and stock reservation', () => {
   const parsed = checkoutSchema.parse({
     ...valid,
-    items: [{ id: 'ember-flow', quantity: 1, freeProductId: 'ruby-falls' }],
+    items: [
+      {
+        id: 'ember-flow',
+        quantity: 1,
+        secondProductId: 'obsidian-cascade',
+        freeProductId: 'ruby-falls',
+      },
+    ],
   });
+  assert.equal(parsed.items[0].secondProductId, 'obsidian-cascade');
   assert.equal(parsed.items[0].freeProductId, 'ruby-falls');
-  assert.equal(calculate(parsed.items).lines[1].id, 'ruby-falls');
+  assert.equal(calculate(parsed.items).lines[1].id, 'obsidian-cascade');
+  assert.equal(calculate(parsed.items).lines[2].id, 'ruby-falls');
+});
+test('checkout rejects incense and unknown designs in either offer selection', () => {
+  for (const field of ['secondProductId', 'freeProductId']) {
+    for (const selected of ['incense-10', 'unknown-product', '']) {
+      assert.equal(
+        checkoutSchema.safeParse({
+          ...valid,
+          items: [{ id: 'ember-flow', quantity: 1, [field]: selected }],
+        }).success,
+        false,
+      );
+    }
+    assert.equal(
+      checkoutSchema.safeParse({
+        ...valid,
+        items: [{ id: 'incense-10', quantity: 1, [field]: 'ember-flow' }],
+      }).success,
+      false,
+    );
+  }
 });
 test('checkout validates Egyptian phones, governorates and limits', () => {
   assert.equal(checkoutSchema.safeParse(valid).success, true);

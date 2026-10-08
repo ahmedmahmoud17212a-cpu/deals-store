@@ -120,6 +120,7 @@ export function cancellationMessage(order: Order, messageId: string): SendMailOp
     order.payment === 'cod'
       ? 'This was a cash-on-delivery order. No online payment was collected, and no payment is due for this cancelled order.'
       : 'No payment is due for this cancelled order. Contact support if you have a payment question.';
+  const reasonMessage = order.cancellationReason?.message;
   return {
     from: { name: 'Deals Egypt', address: CANCELLATION_FROM },
     replyTo: { name: 'Deals support', address: CANCELLATION_SUPPORT },
@@ -127,8 +128,8 @@ export function cancellationMessage(order: Order, messageId: string): SendMailOp
     envelope: { from: CANCELLATION_FROM, to: [order.customer.email] },
     subject: 'Your Deals order has been cancelled',
     messageId,
-    text: `Hi ${order.customer.name},\n\nYour Deals order ${order.reference} has been cancelled.\n\n${paymentMessage}\n\nFor help, reply to this email or contact ${CANCELLATION_SUPPORT}.\n\nDeals Egypt`,
-    html: `<div style="font-family:Arial,sans-serif;line-height:1.6;color:#252c27"><h1 style="font-size:24px">Your order has been cancelled</h1><p>Hi ${escapeHtml(order.customer.name)},</p><p>Your Deals order <strong>${escapeHtml(order.reference)}</strong> has been cancelled.</p><p>${paymentMessage}</p><p>For help, reply to this email or contact <a href="mailto:${CANCELLATION_SUPPORT}">${CANCELLATION_SUPPORT}</a>.</p><p>Deals Egypt</p></div>`,
+    text: `Hi ${order.customer.name},\n\nYour Deals order ${order.reference} has been cancelled.${reasonMessage ? `\n\nCancellation reason: ${reasonMessage}` : ''}\n\n${paymentMessage}\n\nFor help, reply to this email or contact ${CANCELLATION_SUPPORT}.\n\nDeals Egypt`,
+    html: `<div style="font-family:Arial,sans-serif;line-height:1.6;color:#252c27"><h1 style="font-size:24px">Your order has been cancelled</h1><p>Hi ${escapeHtml(order.customer.name)},</p><p>Your Deals order <strong>${escapeHtml(order.reference)}</strong> has been cancelled.</p>${reasonMessage ? `<p style="white-space:pre-line"><strong>Cancellation reason:</strong> ${escapeHtml(reasonMessage)}</p>` : ''}<p>${paymentMessage}</p><p>For help, reply to this email or contact <a href="mailto:${CANCELLATION_SUPPORT}">${CANCELLATION_SUPPORT}</a>.</p><p>Deals Egypt</p></div>`,
     disableFileAccess: true,
     disableUrlAccess: true,
   };
