@@ -7,13 +7,15 @@ import { callbackSignature, verifyCallback, egyptPhone, paymentReady } from '../
 import { checkTransition, publicOrder, type Order } from '../lib/store';
 
 test('server prices and shipping are authoritative', () => {
-  assert.equal(calculate([{ id: 'ember-flow', quantity: 1 }]).total, 365);
+  assert.equal(calculate([{ id: 'ember-flow', quantity: 1 }]).total, 1114);
   const two = calculate([{ id: 'ember-flow', quantity: 2 }]);
-  assert.equal(two.subtotal, 600);
-  assert.equal(two.shipping, 65);
-  const free = calculate([{ id: 'gilded-falls', quantity: 5 }]);
-  assert.equal(free.shipping, 0);
-  assert.equal(free.total, 1500);
+  assert.equal(two.subtotal, 2098);
+  assert.equal(two.shipping, 0);
+  assert.equal(two.total, 2098);
+  const belowFreeShipping = calculate([{ id: 'incense-10', quantity: 10 }]);
+  assert.equal(belowFreeShipping.subtotal, 1490);
+  assert.equal(belowFreeShipping.shipping, 65);
+  assert.equal(belowFreeShipping.total, 1555);
 });
 test('configured payment credentials do not enable online checkout without owner opt-in', () => {
   const settings = {

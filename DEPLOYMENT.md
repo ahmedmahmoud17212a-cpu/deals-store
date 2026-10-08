@@ -2,7 +2,7 @@
 
 ## Current hosted build
 
-The production build is deployed in the owner's Netlify Free account at `https://deals-egypt-rituals.netlify.app`, connected to the private GitHub repository `ahmedmahmoud17212a-cpu/deals-store`. Production visitor access is public; test previews remain private. Both database migrations have applied, including seven units of opening stock per product. Burner and set prices are EGP 300; a 10-piece incense pack is EGP 149. Support is `ahmedmahmoud17212@gmail.com`.
+The production build is deployed in the owner's Netlify Free account at `https://deals-egypt-rituals.netlify.app`, connected to the private GitHub repository `ahmedmahmoud17212a-cpu/deals-store`. Production visitor access is public; test previews remain private. Both database migrations have applied, including seven units of opening stock per product. The corrected source prices add EGP 300 to each original burner/set price: Ember Flow 1,049; Obsidian Cascade 949; Mountain Mist 849; Midnight Falls 999; Golden Ritual Set 1,199; Lotus Flow 1,149; Gilded Falls 1,099; Ruby Falls 1,049. A 10-piece incense pack remains EGP 149. Redeploy this correction before relying on the hosted prices. Support is `ahmedmahmoud17212@gmail.com`.
 
 The default Netlify address timed out from the owner's connection in Egypt. The `cloudflare/` folder provides a tested Worker gateway for a free public Cloudflare address; account signup and deployment are pending. Once deployed, set `APP_URL` to its actual HTTPS URL and redeploy the Netlify backend before verifying checkout there.
 

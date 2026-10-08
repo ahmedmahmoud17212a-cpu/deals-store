@@ -10,14 +10,15 @@ export type Product = {
   description: string;
   arDescription: string;
 };
-// Owner prices: EGP 300 per burner/set; EGP 149 per 10-piece incense pack.
+// Owner prices: original burner/set prices increased by EGP 300;
+// incense remains EGP 149 per 10-piece pack.
 // Shipping is awaiting the owner's delivery details.
 export const products: Product[] = [
   {
     id: 'ember-flow',
     name: 'Ember Flow',
     ar: 'انسياب الجمر',
-    price: 300,
+    price: 1049,
     category: 'ruby',
     image: '/products/ember.jpg',
     alternate: '/products/ember-detail.jpg',
@@ -29,7 +30,7 @@ export const products: Product[] = [
     id: 'obsidian-cascade',
     name: 'Obsidian Cascade',
     ar: 'شلال الأوبسيديان',
-    price: 300,
+    price: 949,
     category: 'obsidian',
     image: '/products/obsidian.jpg',
     tag: 'Curated favorite',
@@ -41,7 +42,7 @@ export const products: Product[] = [
     id: 'mountain-mist',
     name: 'Mountain Mist',
     ar: 'ضباب الجبل',
-    price: 300,
+    price: 849,
     category: 'obsidian',
     image: '/products/mountain.jpg',
     description:
@@ -52,7 +53,7 @@ export const products: Product[] = [
     id: 'midnight-falls',
     name: 'Midnight Falls',
     ar: 'شلال منتصف الليل',
-    price: 300,
+    price: 999,
     category: 'obsidian',
     image: '/products/midnight.jpg',
     description:
@@ -63,7 +64,7 @@ export const products: Product[] = [
     id: 'golden-ritual-set',
     name: 'Golden Ritual Set',
     ar: 'طقم الطقوس الذهبي',
-    price: 300,
+    price: 1199,
     category: 'sets',
     image: '/products/ritual-set.jpg',
     tag: 'A thoughtful gift',
@@ -75,7 +76,7 @@ export const products: Product[] = [
     id: 'lotus-flow',
     name: 'Lotus Flow',
     ar: 'انسياب اللوتس',
-    price: 300,
+    price: 1149,
     category: 'gilded',
     image: '/products/lotus.jpg',
     description:
@@ -86,7 +87,7 @@ export const products: Product[] = [
     id: 'gilded-falls',
     name: 'Gilded Falls',
     ar: 'الشلال الذهبي',
-    price: 300,
+    price: 1099,
     category: 'gilded',
     image: '/products/gilded.jpg',
     description:
@@ -97,7 +98,7 @@ export const products: Product[] = [
     id: 'ruby-falls',
     name: 'Ruby Falls',
     ar: 'الشلال الياقوتي',
-    price: 300,
+    price: 1049,
     category: 'ruby',
     image: '/products/ruby.jpg',
     description:

@@ -34,7 +34,7 @@ const body = {
 };
 const first = await request('/api/orders', 'POST', body);
 assert.equal(first.status, 201, JSON.stringify(first.data));
-assert.equal(first.data.order.total, 665);
+assert.equal(first.data.order.total, 2098);
 assert.equal(first.data.order.demo, true);
 assert.ok(first.data.trackingToken);
 const repeat = await request('/api/orders', 'POST', body);
