@@ -133,7 +133,8 @@ export function Storefront() {
                 <div>
                   <span>{s.ar ? 'قطعتنا المميزة' : 'MEET YOUR NEW FAVORITE'}</span>
                   <strong>
-                    {s.ar ? 'انسياب الجمر' : 'Ember Flow'} <small>EGP 749</small>
+                    {s.ar ? products[0].ar : products[0].name}{' '}
+                    <small>EGP {money(products[0].price, s.ar)}</small>
                   </strong>
                 </div>
                 <span className="feature-arrow">

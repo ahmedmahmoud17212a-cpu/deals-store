@@ -28,7 +28,7 @@ For pnpm use `pnpm install` / `pnpm dev`. `pnpm-lock.yaml` pins the verified ver
 
 ## Customize
 
-- `lib/catalog.ts`: product names, descriptions, sample EGP prices, sample shipping fee, and free delivery threshold. All amounts are calculated again on the server. Confirm the set contents, photographs, specifications, prices, and shipping policy before launch.
+- `lib/catalog.ts`: product names, descriptions, owner-approved EGP prices, shipping fee, and free delivery threshold. All amounts are calculated again on the server. Shipping still needs owner confirmation before real sales.
 - `public/products/`: your original photos, unchanged.
 - `app/globals.css`: colors, responsive layout, typography, and animation. Fonts are served by Google Fonts with local system fallbacks.
 - `components/storefront.tsx`: home page and ritual guide.

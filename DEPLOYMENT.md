@@ -1,5 +1,13 @@
 # Publishing Deals
 
+## Current hosted build
+
+The production build is deployed in the owner's Netlify Free account at `https://deals-egypt-rituals.netlify.app`, connected to the private GitHub repository `ahmedmahmoud17212a-cpu/deals-store`. Production visitor access is public; test previews remain private. Both database migrations have applied, including seven units of opening stock per product. Burner and set prices are EGP 300; a 10-piece incense pack is EGP 149. Support is `ahmedmahmoud17212@gmail.com`.
+
+The default Netlify address timed out from the owner's connection in Egypt. The `cloudflare/` folder provides a tested Worker gateway for a free public Cloudflare address; account signup and deployment are pending. Once deployed, set `APP_URL` to its actual HTTPS URL and redeploy the Netlify backend before verifying checkout there.
+
+`STORE_MODE=demo` remains active until the owner confirms delivery fees, areas, and timing. Demo orders are clearly marked and never dispatched. Online payments remain disabled. Successful deployment does not establish that real customer fulfillment or large traffic is ready.
+
 ## Card-free hosting on Netlify
 
 The owner selected Netlify Free after Render required card verification. Connect the private `deals-store` GitHub repository and keep the **Free** credit-based plan selected. The included `netlify.toml` builds the app with Node 24.19.0 and pnpm; Netlify automatically supplies its Next.js adapter.
@@ -52,7 +60,7 @@ Set `APP_URL` to the externally reachable canonical URL. Use live mode with Post
 
 ## Before accepting customers
 
-- Replace sample prices, stock, descriptions, and shipping fees. Verify the set includes the photographed cones and confirm product specifications with your supplier.
+- Confirm shipping fees, areas, and delivery times. Prices and seven-per-product opening stock were supplied by the owner. Verify the set includes the photographed cones and confirm product specifications with your supplier.
 - Publish business identity, contact methods, privacy and retention rules, delivery timelines, return conditions, refund procedures, and taxes appropriate to your business.
 - For this COD launch, keep online payments disabled. Test order creation, duplicate submissions, tracking, and Studio fulfillment updates. For a future online-payment release, verify Paymob sandbox callbacks, including failed, delayed, repeated, and invalid callbacks.
 - Test inventory races on staging PostgreSQL, including two customers trying to reserve the last piece. Review indexes, connection pooling, and database backups.
