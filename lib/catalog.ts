@@ -3,6 +3,7 @@ export type Product = {
   name: string;
   ar: string;
   price: number;
+  offer?: 'bogo';
   category: 'obsidian' | 'gilded' | 'ruby' | 'sets' | 'incense';
   image: string;
   alternate?: string;
@@ -10,15 +11,17 @@ export type Product = {
   description: string;
   arDescription: string;
 };
-// Owner prices: original burner/set prices increased by EGP 300;
-// incense remains EGP 149 per 10-piece pack.
-// Shipping is awaiting the owner's delivery details.
+// Owner prices: EGP 1,150 for two identical burners/sets (buy one, get one free);
+// incense is EGP 199 per 10-piece pack.
+// Owner-approved delivery: EGP 65 across Egypt, estimated 1–3 business days;
+// free delivery from an EGP 1,500 subtotal.
 export const products: Product[] = [
   {
     id: 'ember-flow',
     name: 'Ember Flow',
     ar: 'انسياب الجمر',
-    price: 1049,
+    price: 1150,
+    offer: 'bogo',
     category: 'ruby',
     image: '/products/ember.jpg',
     alternate: '/products/ember-detail.jpg',
@@ -30,7 +33,8 @@ export const products: Product[] = [
     id: 'obsidian-cascade',
     name: 'Obsidian Cascade',
     ar: 'شلال الأوبسيديان',
-    price: 949,
+    price: 1150,
+    offer: 'bogo',
     category: 'obsidian',
     image: '/products/obsidian.jpg',
     tag: 'Curated favorite',
@@ -42,7 +46,8 @@ export const products: Product[] = [
     id: 'mountain-mist',
     name: 'Mountain Mist',
     ar: 'ضباب الجبل',
-    price: 849,
+    price: 1150,
+    offer: 'bogo',
     category: 'obsidian',
     image: '/products/mountain.jpg',
     description:
@@ -53,7 +58,8 @@ export const products: Product[] = [
     id: 'midnight-falls',
     name: 'Midnight Falls',
     ar: 'شلال منتصف الليل',
-    price: 999,
+    price: 1150,
+    offer: 'bogo',
     category: 'obsidian',
     image: '/products/midnight.jpg',
     description:
@@ -64,7 +70,8 @@ export const products: Product[] = [
     id: 'golden-ritual-set',
     name: 'Golden Ritual Set',
     ar: 'طقم الطقوس الذهبي',
-    price: 1199,
+    price: 1150,
+    offer: 'bogo',
     category: 'sets',
     image: '/products/ritual-set.jpg',
     tag: 'A thoughtful gift',
@@ -76,7 +83,8 @@ export const products: Product[] = [
     id: 'lotus-flow',
     name: 'Lotus Flow',
     ar: 'انسياب اللوتس',
-    price: 1149,
+    price: 1150,
+    offer: 'bogo',
     category: 'gilded',
     image: '/products/lotus.jpg',
     description:
@@ -87,7 +95,8 @@ export const products: Product[] = [
     id: 'gilded-falls',
     name: 'Gilded Falls',
     ar: 'الشلال الذهبي',
-    price: 1099,
+    price: 1150,
+    offer: 'bogo',
     category: 'gilded',
     image: '/products/gilded.jpg',
     description:
@@ -98,7 +107,8 @@ export const products: Product[] = [
     id: 'ruby-falls',
     name: 'Ruby Falls',
     ar: 'الشلال الياقوتي',
-    price: 1049,
+    price: 1150,
+    offer: 'bogo',
     category: 'ruby',
     image: '/products/ruby.jpg',
     description:
@@ -109,26 +119,41 @@ export const products: Product[] = [
     id: 'incense-10',
     name: 'Incense — 10 pieces',
     ar: 'بخور — ١٠ قطع',
-    price: 149,
+    price: 199,
     category: 'incense',
     image: '/products/incense.png',
     description:
-      'Keep your ritual flowing. A resealable Magic Incense pack with 10 backflow incense cones to pair with your favorite burner. EGP 149 per pack; burner sold separately.',
+      'Keep your ritual flowing. A resealable Magic Incense pack with 10 backflow incense cones to pair with your favorite burner. EGP 199 per pack; burner sold separately.',
     arDescription:
-      'استمر في طقوسك الهادئة. عبوة ماجيك إنسنس قابلة للإغلاق تحتوي على ١٠ مخاريط بخور انسيابي لمبخرتك المفضلة. ١٤٩ ج.م للعبوة؛ المبخرة تباع منفصلة.',
+      'استمر في طقوسك الهادئة. عبوة ماجيك إنسنس قابلة للإغلاق تحتوي على ١٠ مخاريط بخور انسيابي لمبخرتك المفضلة. ١٩٩ ج.م للعبوة؛ المبخرة تباع منفصلة.',
   },
 ];
 export const money = (value: number, ar = false) =>
   new Intl.NumberFormat(ar ? 'ar-EG' : 'en-EG', { maximumFractionDigits: 0 }).format(value);
+// Cart quantity counts purchased offers. Order line quantity counts physical units.
 export type CartItem = { id: string; quantity: number };
 export const FREE_SHIPPING = 1500;
 export const SHIPPING = 65;
+export const unitsPerPurchase = (product: Product) => (product.offer === 'bogo' ? 2 : 1);
+export function maxCartQuantity(product: Product, stock: number) {
+  if (!Number.isFinite(stock) || stock < 0) return 0;
+  return Math.min(10, Math.floor(stock / unitsPerPurchase(product)));
+}
 export function calculate(items: CartItem[]) {
   const lines = items.map((item) => {
     const product = products.find((p) => p.id === item.id);
     if (!product || !Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 10)
       throw new Error('Please check the items in your bag.');
-    return { ...item, name: product.name, price: product.price, image: product.image };
+    return {
+      id: product.id,
+      name: product.name,
+      price: product.price,
+      image: product.image,
+      quantity: item.quantity * unitsPerPurchase(product),
+      chargedQuantity: item.quantity,
+      offer: product.offer,
+      lineTotal: product.price * item.quantity,
+    };
   });
   if (
     !lines.length ||
@@ -136,7 +161,7 @@ export function calculate(items: CartItem[]) {
     new Set(lines.map((l) => l.id)).size !== lines.length
   )
     throw new Error('Please check the items in your bag.');
-  const subtotal = lines.reduce((s, l) => s + l.price * l.quantity, 0);
+  const subtotal = lines.reduce((s, l) => s + l.lineTotal, 0);
   const shipping = subtotal >= FREE_SHIPPING ? 0 : SHIPPING;
   return { lines, subtotal, shipping, total: subtotal + shipping };
 }

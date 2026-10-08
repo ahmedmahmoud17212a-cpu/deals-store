@@ -16,8 +16,16 @@ import {
   Wallet,
   ShoppingBag,
 } from 'lucide-react';
-import { Brand, Footer, Header, Quantity, IncenseAddon, useStore } from './store-provider';
-import { calculate, money, products } from '@/lib/catalog';
+import {
+  Brand,
+  Footer,
+  Header,
+  Quantity,
+  IncenseAddon,
+  OfferSummary,
+  useStore,
+} from './store-provider';
+import { calculate, money, products, maxCartQuantity } from '@/lib/catalog';
 import type { Order } from '@/lib/store';
 export type PublicOrder = Pick<
   Order,
@@ -149,12 +157,20 @@ export function Checkout() {
                         </strong>
                         <p>
                           {s.ar
-                            ? 'رسوم الشحن بانتظار التأكيد. الطلبات تجريبية ولن يتم تحصيل أموال أو إرسال منتجات.'
-                            : 'Delivery fees are awaiting confirmation. Orders are demos: no money is collected and no products are dispatched.'}
+                            ? 'الطلبات في هذا المتجر التجريبي للاختبار فقط؛ لن يتم تحصيل أموال أو إرسال منتجات.'
+                            : 'Orders in this preview store are for testing only: no money is collected and no products are dispatched.'}
                         </p>
                       </div>
                     </div>
                   )}
+                  <div className="security-note">
+                    <Truck size={20} />
+                    <p>
+                      {s.ar
+                        ? 'التوصيل إلى جميع أنحاء مصر مقابل ٦٥ ج.م، خلال ١–٣ أيام عمل تقديريًا. شحن مجاني للطلبات من ١٬٥٠٠ ج.م.'
+                        : 'Delivery across Egypt is EGP 65, estimated in 1–3 business days. Free delivery on orders from EGP 1,500.'}
+                    </p>
+                  </div>
                   {step === 1 ? (
                     <>
                       <div className="form-heading">
@@ -433,10 +449,10 @@ export function Checkout() {
                   <div className="summary-heading">
                     <h2>{s.ar ? 'قطعك المختارة' : 'Your little collection'}</h2>
                     <span>
-                      {s.cart.reduce((n, i) => n + i.quantity, 0)}{' '}
+                      {totals.lines.reduce((n, l) => n + l.quantity, 0)}{' '}
                       {s.ar
                         ? 'منتج'
-                        : s.cart.reduce((n, i) => n + i.quantity, 0) === 1
+                        : totals.lines.reduce((n, l) => n + l.quantity, 0) === 1
                           ? 'item'
                           : 'items'}
                     </span>
@@ -446,14 +462,32 @@ export function Checkout() {
                       <img src={l.image} alt={l.name} />
                       <div>
                         <h3>{s.ar ? products.find((p) => p.id === l.id)?.ar : l.name}</h3>
-                        <span>EGP {money(l.price, s.ar)}</span>
+                        <span>
+                          EGP {money(l.price, s.ar)}{' '}
+                          {l.offer && (s.ar ? '/ عرض مبخرتين' : '/ pair offer')}
+                        </span>
+                        <OfferSummary
+                          product={products.find((p) => p.id === l.id)!}
+                          quantity={l.chargedQuantity}
+                        />
+                        {l.offer && (
+                          <span className="quantity-label">{s.ar ? 'عدد العروض' : 'Offers'}</span>
+                        )}
                         <Quantity
-                          q={l.quantity}
-                          minus={() => s.quantity(l.id, l.quantity - 1)}
-                          plus={() => s.quantity(l.id, l.quantity + 1)}
+                          q={l.chargedQuantity}
+                          max={
+                            s.demo
+                              ? 10
+                              : maxCartQuantity(
+                                  products.find((p) => p.id === l.id)!,
+                                  s.stock[l.id] || 0,
+                                )
+                          }
+                          minus={() => s.quantity(l.id, l.chargedQuantity - 1)}
+                          plus={() => s.quantity(l.id, l.chargedQuantity + 1)}
                         />
                       </div>
-                      <strong>EGP {money(l.price * l.quantity, s.ar)}</strong>
+                      <strong>EGP {money(l.lineTotal, s.ar)}</strong>
                     </div>
                   ))}
                   <IncenseAddon />
@@ -540,9 +574,13 @@ export function OrderConfirmation({ order, token }: { order: PublicOrder; token?
             ? s.ar
               ? 'في انتظار تأكيد الدفع. لن يتم إرسال الطلب حتى تأكيد الدفع.'
               : 'We’re waiting for payment confirmation. Your order will be dispatched only after payment is confirmed.'
-            : s.ar
-              ? 'تم استلام طلبك. تابع حالته هنا.'
-              : 'Your order has been received. Follow its progress here.'}
+            : order.payment === 'cod'
+              ? s.ar
+                ? 'تم استلام طلبك. التوصيل المتوقع خلال ١–٣ أيام عمل. ادفع نقدًا عند الاستلام وتابع حالة طلبك هنا.'
+                : 'Your order has been received. Delivery is estimated in 1–3 business days. Pay in cash on arrival and follow your order here.'
+              : s.ar
+                ? 'تم استلام طلبك. تابع حالته هنا.'
+                : 'Your order has been received. Follow its progress here.'}
       </p>
       <OrderCard order={order} />
       {token && (
@@ -608,10 +646,19 @@ export function OrderCard({ order }: { order: PublicOrder }) {
         {order.lines.map((l) => (
           <div key={l.id}>
             <img src={l.image} alt={l.name} />
-            <span>
-              {l.quantity} × {ar ? products.find((p) => p.id === l.id)?.ar : l.name}
+            <span className="order-line-description">
+              <span>
+                {money(l.quantity, ar)} × {ar ? products.find((p) => p.id === l.id)?.ar : l.name}
+              </span>
+              {l.offer === 'bogo' && (
+                <small className="offer-line">
+                  {ar
+                    ? `${money(l.chargedQuantity ?? l.quantity / 2, true)} مدفوعة + ${money(l.chargedQuantity ?? l.quantity / 2, true)} مجانًا`
+                    : `${l.chargedQuantity ?? l.quantity / 2} paid + ${l.chargedQuantity ?? l.quantity / 2} free`}
+                </small>
+              )}
             </span>
-            <strong>EGP {money(l.price * l.quantity, ar)}</strong>
+            <strong>EGP {money(l.lineTotal ?? l.price * l.quantity, ar)}</strong>
           </div>
         ))}
       </div>

@@ -5,12 +5,19 @@ import { ArrowUpRight, LogOut } from 'lucide-react';
 import { Brand } from './store-provider';
 import { products, money } from '@/lib/catalog';
 import type { Order, OrderStatus } from '@/lib/store';
+type CancellationNotice = {
+  status: 'not_required' | 'not_configured' | 'pending' | 'sending' | 'sent' | 'failed';
+  attempts: number;
+  sentAt?: string;
+};
 export function Studio() {
   const [authorized, setAuthorized] = useState(false),
     [loading, setLoading] = useState(true),
     [orders, setOrders] = useState<Order[]>([]),
     [stock, setStock] = useState<Record<string, number>>({}),
     [demo, setDemo] = useState(true),
+    [emailConfigured, setEmailConfigured] = useState(false),
+    [cancellationEmails, setCancellationEmails] = useState<Record<string, CancellationNotice>>({}),
     [password, setPassword] = useState(''),
     [error, setError] = useState(''),
     [busy, setBusy] = useState(false),
@@ -27,6 +34,8 @@ export function Studio() {
       setOrders(d.orders);
       setStock(d.stock);
       setDemo(d.demo);
+      setEmailConfigured(d.emailConfigured === true);
+      setCancellationEmails(d.cancellationEmails || {});
       setAuthorized(true);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Unable to load.');
@@ -91,9 +100,18 @@ export function Studio() {
         <h1>{authorized ? 'Your store, at a glance.' : 'A space for your store.'}</h1>
         <p className="studio-intro">
           {authorized
-            ? `${demo ? 'Demo mode · ' : ''}Your most recent 100 orders. Sample catalog prices live in lib/catalog.ts.`
+            ? `${demo ? 'Demo mode · ' : ''}Your most recent 100 orders. Inventory counts physical burners or incense packs; each burner offer sends two matching burners.`
             : 'Sign in to manage orders and inventory. Configure your private admin credentials in .env.local.'}
         </p>
+        {authorized && !emailConfigured && (
+          <div className="studio-email-note">
+            <strong>Connect sending account</strong>
+            <p>
+              Cancellation emails are not enabled yet. Connect the store’s sending account to send
+              automatic customer notifications.
+            </p>
+          </div>
+        )}
         {error && (
           <p className="form-error" role="alert">
             {error}
@@ -195,6 +213,15 @@ export function Studio() {
                         {o.lines.map((l) => (
                           <p key={l.id}>
                             {l.quantity} × {l.name}
+                            {l.offer === 'bogo' && (
+                              <small className="offer-line">
+                                {l.chargedQuantity ?? l.quantity / 2} paid +{' '}
+                                {l.chargedQuantity ?? l.quantity / 2} free
+                              </small>
+                            )}
+                            <small className="studio-line-total">
+                              EGP {money(l.lineTotal ?? l.price * l.quantity)}
+                            </small>
                           </p>
                         ))}
                         {o.customer.gift && <p>Gift note: {o.customer.gift}</p>}
@@ -203,6 +230,12 @@ export function Studio() {
                         <strong>EGP {money(o.total)}</strong>
                         <p>{o.payment === 'cod' ? 'Cash on delivery' : o.payment}</p>
                         <p>{o.paymentStatus.replaceAll('_', ' ')}</p>
+                        {o.status === 'cancelled' && !o.demo && (
+                          <CancellationEmailStatus
+                            notice={cancellationEmails[o.id]}
+                            configured={emailConfigured}
+                          />
+                        )}
                       </div>
                     </div>
                     <div className="studio-order-actions">
@@ -246,6 +279,7 @@ export function Studio() {
                     name={p.name}
                     image={p.image}
                     quantity={stock[p.id] || 0}
+                    bogo={p.offer === 'bogo'}
                     busy={busy}
                     save={(q) => action({ action: 'stock', id: p.id, stock: q })}
                   />
@@ -258,11 +292,54 @@ export function Studio() {
     </main>
   );
 }
+function CancellationEmailStatus({
+  notice,
+  configured,
+}: {
+  notice?: CancellationNotice;
+  configured: boolean;
+}) {
+  const state = notice?.status;
+  const label =
+    state === 'sent'
+      ? 'Cancellation email sent to mail server'
+      : state === 'sending'
+        ? 'Sending cancellation email…'
+        : state === 'pending'
+          ? 'Cancellation email queued'
+          : state === 'failed'
+            ? 'Cancellation email could not be sent'
+            : state === 'not_required'
+              ? 'No cancellation email required'
+              : state === 'not_configured' || !configured
+                ? 'Cancellation email not sent · connect sending account'
+                : 'Cancellation email status unavailable';
+  return (
+    <div
+      className={`cancellation-email-status ${state === 'sent' ? 'sent' : state === 'failed' ? 'failed' : ''}`}
+    >
+      <strong>{label}</strong>
+      {state === 'sent' && notice?.sentAt && (
+        <small>Accepted by mail server {new Date(notice.sentAt).toLocaleString('en-GB')}</small>
+      )}
+      {state === 'pending' && configured && (
+        <small>Queued notifications are retried every 15 minutes.</small>
+      )}
+      {state === 'failed' && (
+        <small>
+          {notice?.attempts || 0} sending attempts. Check the sending account in your hosting
+          settings.
+        </small>
+      )}
+    </div>
+  );
+}
 function StockCard({
   id,
   name,
   image,
   quantity,
+  bogo,
   busy,
   save,
 }: {
@@ -270,6 +347,7 @@ function StockCard({
   name: string;
   image: string;
   quantity: number;
+  bogo: boolean;
   busy: boolean;
   save: (q: number) => void;
 }) {
@@ -281,9 +359,14 @@ function StockCard({
       <div>
         <h3>{name}</h3>
         <span>{id}</span>
+        <small className="stock-unit-note">
+          {bogo
+            ? `${quantity} physical burners · ${Math.floor(quantity / 2)} pair offers available`
+            : `${quantity} packs · 10 cones per pack`}
+        </small>
       </div>
       <input
-        aria-label={`${name} stock`}
+        aria-label={`${name} ${bogo ? 'physical burner' : 'pack'} stock`}
         type="number"
         min={0}
         max={1000000}

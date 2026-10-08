@@ -10,6 +10,6 @@
 [[plugins]]
   package = "@netlify/plugin-nextjs"
 
-# Set STORE_MODE=demo, DEALS_STORAGE=postgres, ONLINE_PAYMENTS_ENABLED=false,
+# Production uses STORE_MODE=live, DEALS_STORAGE=postgres, ONLINE_PAYMENTS_ENABLED=false,
 # and APP_URL to the verified public URL in Netlify's environment settings.
 # Private admin credentials must be set there by the owner.

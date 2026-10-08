@@ -1,21 +1,97 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
-import { calculate, products } from '../lib/catalog';
+import { calculate, maxCartQuantity, products, unitsPerPurchase } from '../lib/catalog';
 import { checkoutSchema } from '../lib/validation';
 import { callbackSignature, verifyCallback, egyptPhone, paymentReady } from '../lib/paymob';
 import { checkTransition, publicOrder, type Order } from '../lib/store';
 
 test('server prices and shipping are authoritative', () => {
-  assert.equal(calculate([{ id: 'ember-flow', quantity: 1 }]).total, 1114);
+  assert.equal(calculate([{ id: 'ember-flow', quantity: 1 }]).total, 1215);
   const two = calculate([{ id: 'ember-flow', quantity: 2 }]);
-  assert.equal(two.subtotal, 2098);
+  assert.equal(two.subtotal, 2300);
   assert.equal(two.shipping, 0);
-  assert.equal(two.total, 2098);
-  const belowFreeShipping = calculate([{ id: 'incense-10', quantity: 10 }]);
-  assert.equal(belowFreeShipping.subtotal, 1490);
+  assert.equal(two.total, 2300);
+  const belowFreeShipping = calculate([{ id: 'incense-10', quantity: 7 }]);
+  assert.equal(belowFreeShipping.subtotal, 1393);
   assert.equal(belowFreeShipping.shipping, 65);
-  assert.equal(belowFreeShipping.total, 1555);
+  assert.equal(belowFreeShipping.total, 1458);
+  const aboveFreeShipping = calculate([{ id: 'incense-10', quantity: 8 }]);
+  assert.equal(aboveFreeShipping.subtotal, 1592);
+  assert.equal(aboveFreeShipping.shipping, 0);
+});
+test('each burner offer charges one pair and reserves both physical units', () => {
+  const burners = products.filter((product) => product.category !== 'incense');
+  assert.equal(burners.length, 8);
+  for (const product of burners) {
+    assert.equal(product.offer, 'bogo');
+    assert.equal(product.price, 1150);
+    assert.equal(unitsPerPurchase(product), 2);
+    const single = calculate([{ id: product.id, quantity: 1 }]);
+    assert.equal(single.lines[0].quantity, 2);
+    assert.equal(single.lines[0].chargedQuantity, 1);
+    assert.equal(single.lines[0].offer, 'bogo');
+    assert.equal(single.lines[0].lineTotal, 1150);
+    assert.equal(single.total, 1215);
+    const two = calculate([{ id: product.id, quantity: 2 }]);
+    assert.equal(two.lines[0].quantity, 4);
+    assert.equal(two.lines[0].chargedQuantity, 2);
+    assert.equal(two.lines[0].lineTotal, 2300);
+  }
+});
+test('odd inventory cannot offer an unmatched free burner', () => {
+  const burner = products.find((product) => product.id === 'ember-flow')!;
+  const incense = products.find((product) => product.id === 'incense-10')!;
+  assert.equal(maxCartQuantity(burner, 7), 3);
+  assert.equal(maxCartQuantity(burner, 6), 3);
+  assert.equal(maxCartQuantity(burner, 1), 0);
+  assert.equal(maxCartQuantity(burner, 0), 0);
+  assert.equal(maxCartQuantity(burner, -1), 0);
+  assert.equal(maxCartQuantity(burner, Number.NaN), 0);
+  assert.equal(maxCartQuantity(burner, Number.POSITIVE_INFINITY), 0);
+  assert.equal(maxCartQuantity(burner, 25), 10);
+  assert.equal(unitsPerPurchase(incense), 1);
+  assert.equal(maxCartQuantity(incense, 7), 7);
+});
+test('mixed burner pair and two incense packs retain separate quantities and earn free delivery', () => {
+  const result = calculate([
+    { id: 'ember-flow', quantity: 1 },
+    { id: 'incense-10', quantity: 2 },
+  ]);
+  assert.equal(result.subtotal, 1548);
+  assert.equal(result.shipping, 0);
+  assert.equal(result.total, 1548);
+  assert.equal(result.lines[0].quantity, 2);
+  assert.equal(result.lines[1].quantity, 2);
+  assert.equal(result.lines[1].chargedQuantity, 2);
+  assert.equal(result.lines[1].offer, undefined);
+  assert.equal(result.lines[1].lineTotal, 398);
+});
+test('client supplied prices and offer fields cannot change server totals or quantities', () => {
+  const tamperedItems = [
+    {
+      id: 'ember-flow',
+      quantity: 1,
+      price: 1,
+      chargedQuantity: 0,
+      lineTotal: 1,
+      offer: undefined,
+      name: 'Altered item',
+      unknownClientField: 'must not persist',
+    },
+    { id: 'incense-10', quantity: 1, price: 0, chargedQuantity: 0, lineTotal: 0, offer: 'bogo' },
+  ];
+  const result = calculate(tamperedItems);
+  assert.equal(result.total, 1414);
+  assert.equal(result.lines[0].price, 1150);
+  assert.equal(result.lines[0].quantity, 2);
+  assert.equal(result.lines[0].chargedQuantity, 1);
+  assert.equal(result.lines[0].offer, 'bogo');
+  assert.equal(result.lines[0].name, 'Ember Flow');
+  assert.equal('unknownClientField' in result.lines[0], false);
+  assert.equal(result.lines[1].quantity, 1);
+  assert.equal(result.lines[1].price, 199);
+  assert.equal(result.lines[1].offer, undefined);
 });
 test('configured payment credentials do not enable online checkout without owner opt-in', () => {
   const settings = {
@@ -55,6 +131,8 @@ test('unknown products, repeated lines and invalid quantities fail closed', () =
     [{ id: 'ember-flow', quantity: 0 }],
     [{ id: 'ember-flow', quantity: 11 }],
     [{ id: 'ember-flow', quantity: 1.5 }],
+    [{ id: 'ember-flow', quantity: Number.NaN }],
+    [{ id: 'ember-flow', quantity: Number.POSITIVE_INFINITY }],
     [
       { id: 'ember-flow', quantity: 1 },
       { id: 'ember-flow', quantity: 1 },
@@ -76,12 +154,15 @@ const valid = {
 };
 test('incense quantities are 10-piece packs at the owner-set price', () => {
   const incense = products.find((p) => p.id === 'incense-10')!;
-  assert.equal(incense.price, 149);
+  assert.equal(incense.price, 199);
   assert.match(incense.name, /10 pieces/);
   const twoPacks = calculate([{ id: incense.id, quantity: 2 }]);
-  assert.equal(twoPacks.subtotal, 298);
-  assert.equal(twoPacks.total, 363);
+  assert.equal(twoPacks.subtotal, 398);
+  assert.equal(twoPacks.total, 463);
   assert.equal(twoPacks.lines[0].quantity, 2);
+  assert.equal(twoPacks.lines[0].chargedQuantity, 2);
+  assert.equal(twoPacks.lines[0].lineTotal, 398);
+  assert.equal(twoPacks.lines[0].offer, undefined);
 });
 test('checkout accepts the full collection including the new incense pack', () => {
   const items = products.map((p) => ({ id: p.id, quantity: 1 }));

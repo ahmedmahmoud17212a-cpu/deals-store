@@ -13,7 +13,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" data-scroll-behavior="smooth">
       <body>
-        <StoreProvider>{children}</StoreProvider>
+        <StoreProvider initialDemo={process.env.STORE_MODE !== 'live'}>{children}</StoreProvider>
       </body>
     </html>
   );

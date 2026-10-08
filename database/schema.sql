@@ -10,3 +10,18 @@ CREATE INDEX IF NOT EXISTS orders_pending_date ON orders(status,created_at);
 CREATE TABLE IF NOT EXISTS payment_events (event_id TEXT PRIMARY KEY,order_id UUID NOT NULL REFERENCES orders(id),created_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
 CREATE TABLE IF NOT EXISTS order_events (id BIGSERIAL PRIMARY KEY,order_id UUID NOT NULL REFERENCES orders(id),kind TEXT NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),processed_at TIMESTAMPTZ,UNIQUE(order_id,kind));
 CREATE TABLE IF NOT EXISTS request_limits (key TEXT NOT NULL,window_start BIGINT NOT NULL,count INTEGER NOT NULL,PRIMARY KEY(key,window_start));
+CREATE TABLE IF NOT EXISTS cancellation_email_jobs (
+  order_id UUID PRIMARY KEY REFERENCES orders(id),
+  message_id TEXT NOT NULL UNIQUE,
+  status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','sending','sent','failed')),
+  attempts INTEGER NOT NULL DEFAULT 0 CHECK(attempts>=0),
+  next_attempt_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  lease_until TIMESTAMPTZ,
+  lease_token UUID,
+  sent_at TIMESTAMPTZ,
+  last_error TEXT CHECK(last_error IS NULL OR last_error='delivery_failed'),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS cancellation_email_jobs_due
+  ON cancellation_email_jobs(status,next_attempt_at,lease_until);

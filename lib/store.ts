@@ -5,6 +5,7 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { calculate, products } from './catalog';
 import type { CheckoutInput } from './validation';
 import { databaseUrl, usesLocalDemo } from './connection';
+import { enqueueCancellationEmail, processCancellationEmails } from './cancellation-email';
 
 export type OrderStatus =
   | 'confirmed'
@@ -207,16 +208,19 @@ export async function changeStatus(id: string, status: OrderStatus) {
     return local((d) => {
       const order = d.orders.find((o) => o.id === id);
       if (!order) throw new Error('Order not found.');
+      if (order.status === 'cancelled' && status === 'cancelled') return order;
       checkTransition(order, status);
       order.status = status;
       return order;
     });
-  return database().begin(async (tx) => {
+  const order = await database().begin(async (tx) => {
     const rows = await tx<
       { payload: Order }[]
     >`SELECT payload FROM orders WHERE id=${id} FOR UPDATE`;
     if (!rows[0]) throw new Error('Order not found.');
     const order = rows[0].payload;
+    // A retried Studio request does not restock inventory or enqueue a second email.
+    if (order.status === 'cancelled' && status === 'cancelled') return order;
     checkTransition(order, status);
     order.status = status;
     if (status === 'cancelled' && !order.demo)
@@ -225,8 +229,18 @@ export async function changeStatus(id: string, status: OrderStatus) {
     await tx`UPDATE orders SET status=${status},payload=${tx.json(order)} WHERE id=${id}`;
     if (!order.demo)
       await tx`INSERT INTO order_events(order_id,kind) VALUES (${id},${'order.' + status}) ON CONFLICT DO NOTHING`;
+    if (status === 'cancelled') await enqueueCancellationEmail(tx, order);
     return order;
   });
+  if (status === 'cancelled' && !order.demo) {
+    try {
+      // Sending happens after commit. SMTP failures never undo the cancellation.
+      await processCancellationEmails(database(), { orderId: order.id, limit: 1 });
+    } catch {
+      // The transaction already committed a durable job; its lease or retry will recover.
+    }
+  }
+  return order;
 }
 export async function setStock(id: string, stock: number) {
   if (

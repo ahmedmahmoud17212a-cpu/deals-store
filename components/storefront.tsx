@@ -14,7 +14,7 @@ import {
   X,
   Sparkles,
 } from 'lucide-react';
-import { products, money, type Product } from '@/lib/catalog';
+import { products, money, maxCartQuantity, type Product } from '@/lib/catalog';
 import { Footer, Header, useStore } from './store-provider';
 
 const filters = [
@@ -90,12 +90,12 @@ export function Storefront() {
                 <span className="mini-orbit">✳</span>
                 <div>
                   <strong>
-                    {s.ar ? 'فنّ في كل انسياب.' : 'A little art. A little atmosphere.'}
+                    {s.ar ? 'اشترِ واحدة واحصل على الثانية مجانًا.' : 'Buy 1, get 1 free.'}
                   </strong>
                   <span>
                     {s.ar
-                      ? 'قطع مميزة لزواياك المفضلة.'
-                      : 'Considered pieces for your favorite corners.'}
+                      ? `مبخرتان من نفس التصميم مقابل ${money(products[0].price, true)} ج.م.`
+                      : `Two matching burners for EGP ${money(products[0].price)}.`}
                   </span>
                 </div>
               </div>
@@ -131,10 +131,12 @@ export function Storefront() {
               </div>
               <button className="hero-feature" onClick={() => s.openProduct(products[0])}>
                 <div>
-                  <span>{s.ar ? 'قطعتنا المميزة' : 'MEET YOUR NEW FAVORITE'}</span>
+                  <span>{s.ar ? 'واحدة + واحدة مجانًا' : 'BUY 1 + GET 1 FREE'}</span>
                   <strong>
                     {s.ar ? products[0].ar : products[0].name}{' '}
-                    <small>EGP {money(products[0].price, s.ar)}</small>
+                    <small>
+                      EGP {money(products[0].price, s.ar)} {s.ar ? '/ مبخرتين' : '/ 2 burners'}
+                    </small>
                   </strong>
                 </div>
                 <span className="feature-arrow">
@@ -166,7 +168,11 @@ export function Storefront() {
               <Truck size={22} />
               <span>
                 {s.ar ? 'منّا إلى بابك' : 'From us to your door'}
-                <small>{s.ar ? 'شحن إلى جميع أنحاء مصر' : 'Delivery across Egypt'}</small>
+                <small>
+                  {s.ar
+                    ? 'مصر · التوصيل المتوقع خلال ١–٣ أيام عمل'
+                    : 'Egypt · estimated 1–3 business days'}
+                </small>
               </span>
             </div>
             <div>
@@ -187,6 +193,32 @@ export function Storefront() {
             </div>
           </div>
         </div>
+        <section
+          className="offer-banner container"
+          aria-label={s.ar ? 'عرض مبخرتين' : 'Buy one, get one free offer'}
+        >
+          <div className="offer-banner-symbol">
+            <span>1</span>
+            <b>+</b>
+            <span>1</span>
+            <small>{s.ar ? 'مجانًا' : 'FREE'}</small>
+          </div>
+          <div className="offer-banner-copy">
+            <span className="eyebrow">
+              {s.ar ? 'الهدوء أجمل حين نتقاسمه' : 'CALM IS BETTER SHARED'}
+            </span>
+            <h2>{s.ar ? 'واحدة لك. وأخرى مجانًا.' : 'One for you. One on us.'}</h2>
+            <p>
+              {s.ar
+                ? `اختر تصميمك واحصل على مبخرتين متطابقتين مقابل ${money(products[0].price, true)} ج.م. البخور يباع منفصلًا باستثناء طقم الطقوس الذهبي.`
+                : `Choose your design. Get two matching burners for EGP ${money(products[0].price)}. Incense sold separately, except with the Golden Ritual Set.`}
+            </p>
+          </div>
+          <a href="#collection" className="button dark">
+            {s.ar ? 'تسوق العرض' : 'Shop the offer'}
+            <ArrowUpRight size={18} />
+          </a>
+        </section>
         <section className="collection container" id="collection">
           <div className="section-heading">
             <div>
@@ -401,9 +433,21 @@ export function Storefront() {
               {
                 en: 'Are incense cones included?',
                 ar: 'هل تشمل مخاريط البخور؟',
-                text: 'The Golden Ritual Set includes incense cones. Other burners are sold separately from cones. Our Incense pack contains 10 backflow cones for EGP 149.',
+                text: `The Golden Ritual Set includes incense cones. Other burners are sold separately from cones. Our Incense pack contains 10 backflow cones for EGP ${money(products.find((p) => p.id === 'incense-10')!.price)}.`,
+                arText: `طقم الطقوس الذهبي يشمل مخاريط بخور. المباخر الأخرى تباع منفصلة عن البخور. عبوة البخور تحتوي على ١٠ مخاريط انسيابية بسعر ${money(products.find((p) => p.id === 'incense-10')!.price, true)} ج.م.`,
+              },
+              {
+                en: 'How does buy 1, get 1 free work?',
+                ar: 'كيف يعمل عرض اشترِ واحدة واحصل على الثانية مجانًا؟',
+                text: `Each burner offer is EGP ${money(products[0].price)} for two burners of the same design: one paid and one free. A quantity of 1 means one offer, so two matching burners arrive. Incense packs are EGP ${money(products.find((p) => p.id === 'incense-10')!.price)} for 10 pieces and are not part of the buy-one-get-one offer.`,
+                arText: `كل عرض بسعر ${money(products[0].price, true)} ج.م يشمل مبخرتين من نفس التصميم: واحدة مدفوعة وواحدة مجانًا. الكمية ١ تعني عرضًا واحدًا، أي مبخرتين. عبوة البخور بسعر ${money(products.find((p) => p.id === 'incense-10')!.price, true)} ج.م تحتوي على ١٠ قطع ولا يشملها عرض واحدة + واحدة مجانًا.`,
+              },
+              {
+                en: 'Where do you deliver, and how long does it take?',
+                ar: 'أين توصلون الطلبات وكم يستغرق التوصيل؟',
+                text: 'We deliver across Egypt for EGP 65, with delivery estimated in 1–3 business days. Delivery is free on orders with a subtotal of EGP 1,500 or more.',
                 arText:
-                  'طقم الطقوس الذهبي يشمل مخاريط بخور. المباخر الأخرى تباع منفصلة عن البخور. عبوة البخور تحتوي على ١٠ مخاريط انسيابية بسعر ١٤٩ ج.م.',
+                  'نوصل إلى جميع أنحاء مصر مقابل ٦٥ ج.م، ويستغرق التوصيل ١–٣ أيام عمل تقديريًا. الشحن مجاني للطلبات التي يبلغ مجموع منتجاتها ١٬٥٠٠ ج.م أو أكثر.',
               },
               {
                 en: 'How can I pay?',
@@ -465,7 +509,7 @@ export function Storefront() {
 function ProductCard({ product: p, index }: { product: Product; index: number }) {
   const s = useStore(),
     saved = s.favorites.includes(p.id),
-    available = s.demo || (s.stock[p.id] || 0) > 0;
+    available = s.demo || maxCartQuantity(p, s.stock[p.id] || 0) > 0;
   return (
     <article className="product-card">
       <div className="product-photo">
@@ -476,13 +520,17 @@ function ProductCard({ product: p, index }: { product: Product; index: number })
         >
           <img src={p.image} alt={p.name} loading="lazy" />
         </button>
-        {p.tag && (
-          <span className="product-tag">
-            {s.ar
-              ? ['القطعة المميزة', 'مختاراتنا', 'هدية مميزة'][
-                  p.id === 'ember-flow' ? 0 : p.id === 'obsidian-cascade' ? 1 : 2
-                ]
-              : p.tag}
+        {(p.offer || p.tag) && (
+          <span className={`product-tag ${p.offer ? 'product-offer-tag' : ''}`}>
+            {p.offer
+              ? s.ar
+                ? 'واحدة + واحدة مجانًا'
+                : 'BUY 1 + GET 1 FREE'
+              : s.ar
+                ? ['القطعة المميزة', 'مختاراتنا', 'هدية مميزة'][
+                    p.id === 'ember-flow' ? 0 : p.id === 'obsidian-cascade' ? 1 : 2
+                  ]
+                : p.tag}
           </span>
         )}
         <button
@@ -514,11 +562,19 @@ function ProductCard({ product: p, index }: { product: Product; index: number })
           </button>
           <p className="product-price">
             <span>EGP</span> {money(p.price, s.ar)}
+            <small>
+              {p.offer ? (s.ar ? '/ مبخرتين' : '/ 2 burners') : s.ar ? '/ ١٠ قطع' : '/ 10 pieces'}
+            </small>
           </p>
+          {p.offer && (
+            <small className="product-offer-copy">
+              {s.ar ? 'مبخرتان من نفس التصميم' : 'Two matching burners'}
+            </small>
+          )}
         </div>
         <button
           className="product-add"
-          aria-label={`Add ${p.name} to bag`}
+          aria-label={`Add ${p.name}${p.offer ? ' buy-one-get-one pair' : ''} to bag`}
           disabled={!available}
           onClick={() => s.add(p.id)}
         >

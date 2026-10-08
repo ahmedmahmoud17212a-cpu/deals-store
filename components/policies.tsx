@@ -1,0 +1,65 @@
+'use client';
+import { Header, Footer, useStore } from './store-provider';
+import { FREE_SHIPPING, SHIPPING, money } from '@/lib/catalog';
+
+export function Policies() {
+  const { ar, demo } = useStore();
+  return (
+    <>
+      <Header />
+      <main className="simple-page container policy-page">
+        <span className="eyebrow">{ar ? 'معلومات مفيدة' : 'GOOD THINGS TO KNOW'}</span>
+        <h1>{ar ? 'القليل من العناية يصنع فرقًا.' : 'A little care goes a long way.'}</h1>
+        <p>
+          {ar
+            ? 'معلومات التوصيل والدفع والعناية بمنتجات Deals.'
+            : 'Delivery, payment, and care information for your Deals order.'}
+        </p>
+        {demo && (
+          <p className="preview-note">
+            {ar
+              ? 'هذا متجر تجريبي. الطلبات هنا للاختبار فقط؛ لن يتم إرسال منتجات أو تحصيل أموال.'
+              : 'This is a preview store. Orders here are for testing only: no products are dispatched and no money is collected.'}
+          </p>
+        )}
+        <article>
+          <h2>{ar ? 'التوصيل' : 'Delivery'}</h2>
+          <p>
+            {ar
+              ? `نوصل إلى جميع أنحاء مصر مقابل ${money(SHIPPING, true)} ج.م. الشحن مجاني للطلبات التي يبلغ مجموع منتجاتها ${money(FREE_SHIPPING, true)} ج.م أو أكثر. التوصيل المتوقع خلال ١–٣ أيام عمل.`
+              : `We deliver across Egypt for EGP ${money(SHIPPING)}. Delivery is free for orders with a product subtotal of EGP ${money(FREE_SHIPPING)} or more. Estimated delivery time is 1–3 business days.`}
+          </p>
+          <h2>{ar ? 'الدفع' : 'Payments'}</h2>
+          <p>
+            {ar
+              ? 'نقبل الدفع النقدي عند الاستلام. ادفع نقدًا عند وصول طلبك؛ لا يلزم أي دفع إلكتروني مقدمًا. الدفع الإلكتروني غير متاح حاليًا.'
+              : 'We accept cash on delivery. Pay in cash when your order arrives; no advance online payment is required. Online payments are currently unavailable.'}
+          </p>
+          <h2>{ar ? 'الإرجاع وخدمة العملاء' : 'Returns & support'}</h2>
+          <p>
+            {ar
+              ? 'للاستفسار عن طلبك أو الإرجاع أو استرداد الأموال، تواصل مع Deals على '
+              : 'For questions about your order, returns, or refunds, contact Deals at '}
+            <a href="mailto:ahmedmahmoud17212@gmail.com">ahmedmahmoud17212@gmail.com</a>.{' '}
+            {ar
+              ? 'اذكر رقم طلبك لمساعدتنا على خدمتك.'
+              : 'Include your order reference so we can help.'}
+          </p>
+          <h2>{ar ? 'العناية والاستخدام' : 'Care & use'}</h2>
+          <p>
+            {ar
+              ? 'استخدم مخاريط بخور انسيابي ذات فتحة في الأسفل للحصول على تأثير الشلال. ضع المبخرة على سطح ثابت مقاوم للحرارة في مكان جيد التهوية. أبقها بعيدًا عن المواد القابلة للاشتعال والأطفال والحيوانات الأليفة. لا تترك البخور مشتعلاً دون مراقبة، واترك المبخرة تبرد تمامًا قبل لمسها أو تنظيفها.'
+              : 'Use hollow-bottom backflow incense cones for the waterfall effect. Place the burner on a stable, heat-resistant surface in a ventilated area. Keep away from flammable items, children, and pets. Never leave burning incense unattended. Allow it to cool completely before handling or cleaning.'}
+          </p>
+          <h2>{ar ? 'معلوماتك' : 'Your information'}</h2>
+          <p>
+            {ar
+              ? 'نجمع اسمك وبريدك الإلكتروني ورقم هاتفك وعنوان التوصيل لإدارة طلبك. تُحفظ الطلبات بشكل خاص في المتجر. تُحفظ منتجات الحقيبة والمفضلة في متصفحك، ويسمح ملف تعريف ارتباط خاص لهذا المتصفح بعرض طلباتك. تستخدم جلسات إدارة المتجر ملف تعريف ارتباط خاصًا آخر. للاستفسار عن معلوماتك أو طلب حذفها، تواصل مع خدمة العملاء أعلاه.'
+              : 'Checkout collects your name, email, phone, and delivery address to manage your order. Orders are saved privately by the store. Cart items and favorites are saved in your browser; a private cookie lets this browser view its orders. Store Studio sessions use an additional private cookie. For questions about your information or to request deletion, contact customer support above.'}
+          </p>
+        </article>
+      </main>
+      <Footer />
+    </>
+  );
+}

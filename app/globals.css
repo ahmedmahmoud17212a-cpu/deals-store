@@ -800,6 +800,252 @@ summary::-webkit-details-marker {
   font-size: 10px;
   letter-spacing: 0.2px;
 }
+.offer-banner {
+  margin-block: 38px 0;
+  padding: 30px 34px;
+  border: 1px solid #dadccc;
+  border-radius: 8px;
+  background: var(--sage);
+  display: flex;
+  align-items: center;
+  gap: 28px;
+}
+.offer-banner-symbol {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 118px;
+  color: var(--ink);
+}
+.offer-banner-symbol > span {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 58px;
+  border-radius: 24px 24px 4px 4px;
+  background: var(--paper);
+  font-family: var(--serif);
+  font-size: 37px;
+}
+.offer-banner-symbol > span:nth-of-type(2) {
+  background: var(--yellow);
+}
+.offer-banner-symbol b {
+  font-size: 18px;
+  font-weight: 400;
+}
+.offer-banner-symbol small {
+  position: absolute;
+  bottom: -15px;
+  inset-inline-end: 3px;
+  font-size: 7px;
+  letter-spacing: 1px;
+}
+.offer-banner-copy {
+  flex: 1;
+}
+.offer-banner-copy .eyebrow {
+  font-size: 8px;
+  color: #7c816b;
+}
+.offer-banner h2 {
+  font-size: 30px;
+  margin-top: 8px;
+}
+.offer-banner p {
+  font-size: 10px;
+  color: #737964;
+  line-height: 1.8;
+  margin-top: 10px;
+  max-width: 515px;
+}
+.offer-banner .button {
+  white-space: nowrap;
+  font-size: 10px;
+  padding: 14px 18px;
+  min-height: 44px;
+}
+.product-offer-tag {
+  background: var(--yellow);
+  font-size: 7px;
+  letter-spacing: 0.2px;
+  font-weight: 650;
+}
+.product-price small {
+  font-size: 8px;
+  margin-inline-start: 5px;
+  color: #818674;
+  font-weight: 400;
+}
+.product-offer-copy {
+  font-size: 8px;
+  color: #777d69;
+  display: block;
+  margin-top: 3px;
+}
+.detail-price > small {
+  font-size: 11px;
+  font-weight: 400;
+  color: #818674;
+}
+.detail-offer {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  background: #f3edcf;
+  border: 1px solid #e5d799;
+  border-radius: 5px;
+  padding: 14px;
+  margin-top: 18px;
+}
+.detail-offer strong {
+  font-size: 11px;
+  font-weight: 600;
+}
+.detail-offer p {
+  font-size: 10px;
+  color: #858061;
+  margin-top: 4px;
+  line-height: 1.7;
+}
+.offer-line {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: #73805b;
+  font-size: 9px;
+  line-height: 1.6;
+  margin-top: 5px;
+}
+.quantity-label {
+  display: inline-block;
+  font-size: 8px;
+  color: #818674;
+  margin-inline-end: 8px;
+}
+.quantity-unit {
+  font-size: 8px;
+  font-weight: 400;
+  color: #818674;
+}
+.bag-item .offer-line {
+  margin-bottom: 8px;
+}
+.summary-item .offer-line {
+  margin-bottom: 7px;
+  font-size: 8px;
+}
+.order-line-description {
+  display: grid;
+  gap: 3px;
+}
+.order-card-items .offer-line {
+  margin-top: 0;
+}
+.studio-line-total {
+  display: block;
+  font-size: 11px;
+  color: #777d69;
+}
+.stock-unit-note {
+  display: block;
+  font-size: 9px;
+  color: #737964;
+  margin-top: 5px;
+}
+.studio-email-note {
+  padding: 16px 19px;
+  background: #f3edcf;
+  border: 1px solid #e5d799;
+  border-radius: 5px;
+  margin-top: 20px;
+  max-width: 730px;
+}
+.studio-email-note strong {
+  font-size: 12px;
+}
+.studio-email-note p {
+  margin-top: 5px;
+  font-size: 11px;
+  color: #7c775d;
+}
+.cancellation-email-status {
+  margin-top: 12px;
+  padding: 9px 11px;
+  background: #efeee3;
+  border-radius: 4px;
+  max-width: 240px;
+}
+.cancellation-email-status strong {
+  display: block;
+  font-size: 10px;
+  line-height: 1.6;
+}
+.cancellation-email-status small {
+  display: block;
+  margin-top: 4px;
+  font-size: 9px;
+  color: #7c816b;
+  line-height: 1.6;
+}
+.cancellation-email-status.sent {
+  background: #e3e8d4;
+}
+.cancellation-email-status.failed {
+  background: #f0ded5;
+}
+@media (max-width: 700px) {
+  .offer-banner {
+    padding: 22px;
+    gap: 20px;
+    flex-wrap: wrap;
+    margin-top: 25px;
+  }
+  .offer-banner-symbol {
+    min-width: 94px;
+    gap: 6px;
+  }
+  .offer-banner-symbol > span {
+    width: 34px;
+    height: 47px;
+    font-size: 29px;
+  }
+  .offer-banner-symbol small {
+    inset-inline-end: 8px;
+    bottom: -13px;
+  }
+  .offer-banner-copy {
+    flex: 1;
+    min-width: 140px;
+  }
+  .offer-banner h2 {
+    font-size: 24px;
+  }
+  .offer-banner p {
+    font-size: 9px;
+  }
+  .offer-banner .button {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .product-offer-tag {
+    top: 11px;
+    inset-inline-start: 7px;
+    padding: 5px 6px;
+    font-size: 6px;
+  }
+  .product-price small {
+    font-size: 7px;
+    display: inline-block;
+  }
+  .product-offer-copy {
+    font-size: 7px;
+  }
+  .summary-item .offer-line {
+    max-width: 175px;
+  }
+}
 .collection-mark {
   display: block;
   font-size: 27px;

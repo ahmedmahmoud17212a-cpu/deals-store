@@ -2,9 +2,9 @@
 
 A complete, mobile-friendly shopping web app for your backflow incense collection, built with Next.js, React, and TypeScript. Includes all ten supplied product photographs, English/Arabic switching, filters and search, saved favorites, a persistent shopping bag, checkout with delivery and gift notes, cash on delivery, order tracking, and a password-protected Store Studio. Online payments are disabled for this release. The optional Paymob integration is retained for a future release.
 
-Open the public app at **[Deals Egypt](https://deals-egypt.ahmedmahmoud17212a.workers.dev)**. Anyone can visit without a ChatGPT account or hosting login. The Cloudflare Worker serves the Netlify application and its PostgreSQL database. **The store remains in demo mode: orders are test records and are not dispatched.** Delivery fees below the free-delivery threshold, delivery areas, and delivery timing still need confirmation before real sales.
+Open the public app at **[Deals Egypt](https://shop.deals-egypt.workers.dev)**. Anyone can visit without a ChatGPT account or hosting login. The Cloudflare Worker serves the Netlify application and its PostgreSQL database. The owner approved real cash-on-delivery sales with EGP 65 delivery across Egypt, free delivery from EGP 1,500, and estimated delivery in 1–3 business days. See `VERIFICATION.md` for the latest deployment checks.
 
-The Incense product contains **10 pieces per pack** and costs **EGP 149 per pack**, as specified by you. It has its own category and an optional refill suggestion in the bag and checkout. A quantity of 2 means two packs (20 cones). Burner and set prices have each increased by **EGP 300 from their original prices**: Ember Flow 1,049; Obsidian Cascade 949; Mountain Mist 849; Midnight Falls 999; Golden Ritual Set 1,199; Lotus Flow 1,149; Gilded Falls 1,099; Ruby Falls 1,049. Opening inventory is **7 per product**. Customer support is **ahmedmahmoud17212@gmail.com**. Free delivery applies to orders of **EGP 1,500 or more**, confirmed by the owner; the current EGP 65 fee below that amount remains a sample pending confirmation.
+All eight burner/set offers are **Buy 1, Get 1 Free: EGP 1,150 for two matching units**. The Incense product contains **10 pieces per pack** and costs **EGP 199 per pack**. A burner bag quantity of 1 buys one offer and reserves two physical units; incense quantity 2 buys two packs (20 cones). Opening physical inventory is **7 per product**, allowing three burner pairs with one unit remaining. Customer support is **ahmedmahmoud17212@gmail.com**. Product dimensions await the owner's measurements.
 
 ## Open in VS Code and run
 
@@ -24,18 +24,18 @@ npm run dev
 
 Open **http://localhost:3000**. Demo mode works immediately without a database or payment account. Demo orders persist in `data/demo-orders.json`; never use the local demo store for real customers or multiple instances. No payments or deliveries happen in demo mode. Do not enter real customer information in the preview.
 
-The Netlify configuration explicitly activates `@netlify/plugin-nextjs` and uses `DEALS_STORAGE=postgres` for durable hosted demo records, while keeping `STORE_MODE=demo` and online payments off. Both database migrations have applied. The public `APP_URL` is `https://deals-egypt.ahmedmahmoud17212a.workers.dev`. See `DEPLOYMENT.md` for environment variables and the providers' free-plan limits.
+The Netlify configuration explicitly activates `@netlify/plugin-nextjs` and uses `DEALS_STORAGE=postgres`, `STORE_MODE=live`, and online payments off in production. The public `APP_URL` is `https://shop.deals-egypt.workers.dev`. Local preview remains in demo mode. See `DEPLOYMENT.md` for private environment settings and the providers' free-plan limits.
 
 For pnpm use `pnpm install` / `pnpm dev`. `pnpm-lock.yaml` pins the verified versions. On Windows without symlink privileges, `pnpm install --node-linker=hoisted --store-dir ./node_modules/.cache/pnpm-store` is supported.
 
 ## Customize
 
-- `lib/catalog.ts`: product names, descriptions, owner-approved EGP prices, shipping fee, and free delivery threshold. All amounts are calculated again on the server. The EGP 1,500 free-delivery threshold is confirmed; the fee below it, areas, and timing still need owner confirmation before real sales.
+- `lib/catalog.ts`: product names, descriptions, approved EGP prices, BOGO offers, shipping fee, and free delivery threshold. All amounts and physical quantities are calculated again on the server.
 - `public/products/`: your original photos, unchanged.
 - `app/globals.css`: colors, responsive layout, typography, and animation. Fonts are served by Google Fonts with local system fallbacks.
 - `components/storefront.tsx`: home page and ritual guide.
 - `components/checkout.tsx`: checkout and order confirmation.
-- `app/policies/page.tsx`: replace preview information with your actual company, delivery, return, and privacy policies and customer support contact.
+- `components/policies.tsx`: bilingual delivery, care, cancellation, privacy, and customer support information.
 
 ## Store Studio
 
@@ -88,4 +88,4 @@ npm run build
 node scripts/smoke.mjs
 ```
 
-Smoke tests create one labelled demo order. They refuse to run against live mode. No live database, merchant credentials, mail provider, or carrier service is bundled. Email/SMS notifications and shipping labels are not connected; Studio and tracking show order status. `order_events` is a transactional event table for a future notification/fulfillment worker, not an implemented delivery service.
+Smoke tests create one labelled demo order and refuse live mode. Private database and mail credentials are not bundled. Cancellation email uses a durable PostgreSQL outbox, immediate best-effort delivery, and a scheduled Netlify retry every 15 minutes. It requires the owner's secure Gmail setup; Studio shows configuration and delivery status. SMS and carrier bookings are not connected. Review real orders in Studio and arrange delivery yourself. See `EMAIL-SETUP.md`.

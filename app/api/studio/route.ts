@@ -3,19 +3,39 @@ import { assertOrigin, errorResponse, isAdmin, readBody } from '@/lib/http';
 import {
   catalogStock,
   changeStatus,
+  database,
   isDemo,
   listOrders,
   setStock,
   type OrderStatus,
 } from '@/lib/store';
+import {
+  cancellationEmailConfigured,
+  cancellationEmailStates,
+  needsCancellationEmail,
+  type CancellationEmailState,
+} from '@/lib/cancellation-email';
+import { usesLocalDemo } from '@/lib/connection';
 export async function GET() {
   if (!(await isAdmin()))
     return NextResponse.json({ error: 'Sign in to Store Studio.' }, { status: 401 });
   const orders = (await listOrders()).map(
     ({ owner, key, tokenHash, checkoutUrl, ...order }) => order,
   );
+  const cancellationEmails = usesLocalDemo()
+    ? {}
+    : await cancellationEmailStates(
+        database(),
+        orders.filter(needsCancellationEmail).map((order) => order.id),
+      );
   return NextResponse.json(
-    { orders, stock: await catalogStock(), demo: isDemo() },
+    {
+      orders,
+      stock: await catalogStock(),
+      demo: isDemo(),
+      emailConfigured: cancellationEmailConfigured(),
+      cancellationEmails,
+    },
     { headers: { 'Cache-Control': 'no-store' } },
   );
 }
@@ -24,15 +44,31 @@ export async function PATCH(request: Request) {
   try {
     assertOrigin(request);
     const body = await readBody(request);
+    let cancellationEmail: CancellationEmailState = { status: 'not_required', attempts: 0 };
     if (body.action === 'stock') await setStock(body.id, body.stock);
     else if (
       body.action === 'status' &&
       typeof body.id === 'string' &&
       typeof body.status === 'string'
-    )
-      await changeStatus(body.id, body.status as OrderStatus);
-    else throw new Error('Invalid action.');
-    return NextResponse.json({ ok: true });
+    ) {
+      const order = await changeStatus(body.id, body.status as OrderStatus);
+      if (needsCancellationEmail(order)) {
+        cancellationEmail = {
+          status: cancellationEmailConfigured() ? 'pending' : 'not_configured',
+          attempts: 0,
+        };
+        try {
+          cancellationEmail =
+            (await cancellationEmailStates(database(), [order.id]))[order.id] || cancellationEmail;
+        } catch {
+          // Cancellation succeeded. A temporary status lookup failure must not report it failed.
+        }
+      }
+    } else throw new Error('Invalid action.');
+    return NextResponse.json(
+      { ok: true, cancellationEmail },
+      { headers: { 'Cache-Control': 'no-store' } },
+    );
   } catch (e) {
     return errorResponse(e);
   }
