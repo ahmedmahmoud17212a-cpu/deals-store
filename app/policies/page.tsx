@@ -26,9 +26,10 @@ export default function Page() {
           </p>
           <h2>Returns & support</h2>
           <p>
-            The owner must publish the business name, support contact, return window, refund
-            process, product specifications, and applicable customer terms before taking live
-            orders.
+            Contact Deals at{' '}
+            <a href="mailto:ahmedmahmoud17212@gmail.com">ahmedmahmoud17212@gmail.com</a>. The return
+            window, refund process, and applicable customer terms will be confirmed before live
+            sales begin.
           </p>
           <h2>Care & use</h2>
           <p>
@@ -40,8 +41,8 @@ export default function Page() {
           <h2>Your information</h2>
           <p>
             Checkout collects your name, email, phone, and delivery address for your order. The
-            preview stores demo orders on this machine. The live configuration stores orders in the
-            merchant’s PostgreSQL database. Cart items and favorites are saved in your browser; a
+            published store saves orders privately in its hosted PostgreSQL database. Preview orders
+            are demos and are not dispatched. Cart items and favorites are saved in your browser; a
             private cookie allows this browser to view its orders. An additional private cookie is
             used only for Store Studio sessions. Before launch, the merchant must define retention,
             deletion, and support procedures in a complete privacy policy.

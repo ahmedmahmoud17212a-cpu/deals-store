@@ -295,6 +295,9 @@ export function Footer() {
           <Link href="/#ritual">{ar ? 'دليل الطقوس' : 'Ritual guide'}</Link>
           <Link href="/orders">{ar ? 'طلباتي' : 'My orders'}</Link>
           <Link href="/policies">{ar ? 'الشحن والعناية' : 'Delivery & care'}</Link>
+          <a href="mailto:ahmedmahmoud17212@gmail.com">
+            {ar ? 'خدمة العملاء' : 'Customer support'}
+          </a>
         </div>
         <div className="footer-note">
           <p>{ar ? 'صُنع للحظاتك الهادئة.' : 'For your quieter moments.'}</p>
