@@ -106,14 +106,24 @@ test('invalid reasons cannot touch the order, inventory, events or outbox', asyn
 test('cancellation stores its reason and restores all physical pieces once in the same transaction', async () => {
   let saved: Order = {
     ...structuredClone(order),
+    // An archived promotional order keeps its original paid/free physical snapshot.
     ...calculate([
-      {
-        id: 'ember-flow',
-        quantity: 2,
-        secondProductId: 'obsidian-cascade',
-        freeProductId: 'ember-flow',
-      },
+      { id: 'ember-flow', quantity: 2 },
+      { id: 'obsidian-cascade', quantity: 2 },
     ]),
+    lines: [
+      { ...calculate([{ id: 'ember-flow', quantity: 2 }]).lines[0], offer: 'b2g1' },
+      { ...calculate([{ id: 'obsidian-cascade', quantity: 2 }]).lines[0], offer: 'b2g1' },
+      {
+        ...calculate([{ id: 'ember-flow', quantity: 2 }]).lines[0],
+        offer: 'b2g1',
+        price: 0,
+        lineTotal: 0,
+        chargedQuantity: 0,
+        free: true,
+        offerFor: 'ember-flow',
+      },
+    ],
     status: 'confirmed',
   };
   const originalLines = structuredClone(saved.lines);

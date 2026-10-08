@@ -108,7 +108,7 @@ export function Studio() {
         <h1>{authorized ? 'Your store, at a glance.' : 'A space for your store.'}</h1>
         <p className="studio-intro">
           {authorized
-            ? `${demo ? 'Demo mode · ' : ''}Your most recent 100 orders. Inventory counts physical burners or incense packs. Each current burner offer includes two paid burners and the customer's chosen free burner; all three designs may differ.`
+            ? `${demo ? 'Demo mode · ' : ''}Your most recent 100 orders. Inventory counts physical burners or incense packs. Products are sold individually; free-burner promotions are disabled.`
             : 'Sign in to manage orders and inventory. Configure your private admin credentials in .env.local.'}
         </p>
         {authorized && !emailConfigured && (
@@ -330,6 +330,7 @@ export function Studio() {
                     image={p.image}
                     quantity={stock[p.id] || 0}
                     offer={p.offer}
+                    incense={p.category === 'incense'}
                     busy={busy}
                     save={(q) => action({ action: 'stock', id: p.id, stock: q })}
                   />
@@ -478,6 +479,7 @@ function StockCard({
   image,
   quantity,
   offer,
+  incense,
   busy,
   save,
 }: {
@@ -486,6 +488,7 @@ function StockCard({
   image: string;
   quantity: number;
   offer?: Product['offer'];
+  incense: boolean;
   busy: boolean;
   save: (q: number) => void;
 }) {
@@ -500,11 +503,13 @@ function StockCard({
         <small className="stock-unit-note">
           {offer
             ? `${quantity} physical burners · usable as paid or free choices; ${Math.floor(quantity / (offer === 'b2g1' ? 3 : 2))} offers with this same design for every piece`
-            : `${quantity} packs · 10 cones per pack`}
+            : incense
+              ? `${quantity} packs · 10 cones per pack`
+              : `${quantity} physical burners`}
         </small>
       </div>
       <input
-        aria-label={`${name} ${offer ? 'physical burner' : 'pack'} stock`}
+        aria-label={`${name} ${incense ? 'pack' : 'physical burner'} stock`}
         type="number"
         min={0}
         max={1000000}

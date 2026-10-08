@@ -6,42 +6,27 @@ The public store is **[Deals Egypt](https://shop.deals-egypt.workers.dev)**. Vis
 
 The Cloudflare account's `workers.dev` subdomain is now `deals-egypt`, and the Worker is named `shop`. Both names were changed through the owner's signed-in dashboard. The previous `deals-egypt.ahmedmahmoud17212a.workers.dev` address is no longer used. The Worker proxies the existing Netlify application at `https://deals-egypt-rituals.netlify.app`; see [cloudflare/README.md](cloudflare/README.md) for maintenance details.
 
-Netlify production deployment `6ac80fa208cadc000810b947`, built from runtime commit `cf4cf65dce89f8ae56e9a9e223e245d0fc6657c4`, was published and ready at `2026-10-08T21:48:54.529Z`. The published release includes Buy 2 Get 1 Free and customer-facing cancellation reasons. It runs on the owner's Netlify Free account, connected to the private repository `ahmedmahmoud17212a-cpu/deals-store`. The explicit `@netlify/plugin-nextjs` configuration builds the server routes and assets.
+Free-burner offers are disabled in the current source with `BURNER_PROMOTION_ENABLED=false`. The updated production deployment and verification will be recorded after release. The prior deployment `6ac80fa208cadc000810b947` used Buy 2 Get 1 Free and is historical.
 
-The production settings are:
+Production remains `APP_URL=https://shop.deals-egypt.workers.dev`, `STORE_MODE=live`, `DEALS_STORAGE=postgres`, and `ONLINE_PAYMENTS_ENABLED=false`. Existing hosting, database, COD orders, cancellation reasons, and cancellation emails remain connected.
 
-```text
-APP_URL=https://shop.deals-egypt.workers.dev
-STORE_MODE=live
-DEALS_STORAGE=postgres
-ONLINE_PAYMENTS_ENABLED=false
-```
+| Product             | Individual price |
+| ------------------- | ---------------: |
+| Ember Flow          |          EGP 749 |
+| Obsidian Cascade    |          EGP 649 |
+| Mountain Mist       |          EGP 549 |
+| Midnight Falls      |          EGP 699 |
+| Golden Ritual Set   |          EGP 899 |
+| Lotus Flow          |          EGP 849 |
+| Gilded Falls        |          EGP 799 |
+| Ruby Falls          |          EGP 749 |
+| Incense — 10 pieces | EGP 199 per pack |
 
-The following owner-approved terms are published and verified on the live store.
+Each purchased burner reserves one physical unit. No free gift is added. Two Ember Flow burners cost EGP 1,498 before EGP 65 delivery, or EGP 1,563 total. Paid Ember Flow and Obsidian Cascade cost EGP 1,398 before delivery, or EGP 1,463 total, for two physical burners.
 
-All eight burner/set products use **Buy 2 Get 1 Free**. Customers choose both paid designs and the free design from the eight burners/sets. One offer costs the sum of the two paid-unit prices and delivers **three physical units**.
+Delivery remains EGP 65 across Egypt, free from products subtotal EGP 1,500, estimated in 1–3 business days. Customer support is `ahmedmahmoud17212@gmail.com`. Opening stock was seven per product; existing orders and current inventory are not reset. Orders already placed under earlier promotions retain their saved lines, quantities and prices. Cancelling an archived promotional order restores its original physical quantities.
 
-| Paid product      | Price per paid unit |
-| ----------------- | ------------------: |
-| Ember Flow        |             EGP 749 |
-| Obsidian Cascade  |             EGP 649 |
-| Mountain Mist     |             EGP 549 |
-| Midnight Falls    |             EGP 699 |
-| Golden Ritual Set |             EGP 899 |
-| Lotus Flow        |             EGP 849 |
-| Gilded Falls      |             EGP 799 |
-| Ruby Falls        |             EGP 749 |
-
-- Incense costs **EGP 199 per 10-piece pack** and is excluded from the burner offer.
-- Delivery costs **EGP 65 across Egypt**, or is free when the products subtotal is at least **EGP 1,500**. Estimated delivery is **1–3 business days**.
-- Opening stock was seven physical units per product. Choosing the same design for all three pieces consumes three units, allowing two offers with one unit left. Three different choices consume one unit of each design. The server checks combined paid/free quantities across the whole cart. Burner bag quantities count offers; incense quantities count packs.
-- Customer support is `ahmedmahmoud17212@gmail.com`.
-
-Paid Ember Flow plus paid Obsidian Cascade and a free Golden Ritual Set cost EGP 1,398 before delivery, or EGP 1,463 including delivery. Two paid Ember Flow burners plus a selected free burner cost EGP 1,498 before delivery, or EGP 1,563 including delivery. Two offers with two paid Ember Flow burners each cost EGP 2,996 and qualify for free delivery.
-
-TypeScript and all **35 commerce and cancellation tests** passed. Controlled live checkout bought paid Ember Flow plus paid Obsidian Cascade and a free Golden Ritual Set for EGP 1,463 including delivery, reserving all three physical units. Concurrent duplicate submissions returned the same order and reserved stock once. Missing or stale quotes created no order. Private order access, tracking, disabled card payments, and checkout Origin checks passed.
-
-Cancellation without a reason was rejected without changing the order. Cancelling with the custom reason “Controlled publication test; no delivery required.” stored that message in the customer-visible order, restored all three products to their respective pre-test stock quantities, and returned email status `SENT`. Gmail accepted the owner-addressed cancellation email. Repeating cancellation with a different reason preserved the original message, email attempt count, and restored inventory. Public browser checks verified selected paid/free designs, three-piece bag quantities, EGP 1,463 checkout, Arabic labels, incense pricing, and layouts at desktop and mobile sizes. See [VERIFICATION.md](VERIFICATION.md).
+TypeScript and regression verification are recorded in [VERIFICATION.md](VERIFICATION.md).
 
 ## Card-free hosting on Netlify
 

@@ -1,6 +1,12 @@
 # Verification
 
-## Published release: Buy 2 Get 1 Free and cancellation reasons
+## Current source: free-burner promotions disabled
+
+On 9 October 2026, the owner requested that free-burner promotions stay disabled. Current prices, delivery, COD, inventory, existing orders and cancellation emails are preserved. New purchases contain individual paid items only. Saved promotional bags retain paid selections and remove free gifts, with a review notice. Promotion selections are rejected by the server while disabled; quote versions prevent checkout using outdated terms.
+
+All **34 tests passed**: 20 commerce tests and 14 cancellation/email tests. They cover individual prices, one-unit stock requirements, rejecting free selections and client offer tampering, safe saved-bag migration, quote guards, COD gating and historical promotional-order cancellation. TypeScript and latest production/browser results will be recorded after release.
+
+## Previous production release: Buy 2 Get 1 Free and cancellation reasons
 
 Local checks on 9 October 2026 passed using Node 24.19.0 and Next.js 16.4.0:
 

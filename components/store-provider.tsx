@@ -20,6 +20,8 @@ import {
 } from 'lucide-react';
 import {
   products,
+  restoreCart,
+  BURNER_PROMOTION_ENABLED,
   catalogVersion,
   calculate,
   money,
@@ -87,34 +89,16 @@ export function StoreProvider({
   useEffect(() => {
     try {
       const stored = JSON.parse(localStorage.getItem('deals-bag') || '[]');
-      if (Array.isArray(stored))
-        setCart(
-          stored
-            .filter(
-              (i) =>
-                products.some((p) => p.id === i?.id) &&
-                Number.isInteger(i.quantity) &&
-                i.quantity > 0 &&
-                i.quantity <= 10,
-            )
-            .map((item) => ({
-              id: item.id,
-              quantity: item.quantity,
-              ...(products.find((p) => p.id === item.id)?.offer === 'b2g1'
-                ? {
-                    secondProductId: products.some(
-                      (p) => p.id === item.secondProductId && p.offer === 'b2g1',
-                    )
-                      ? item.secondProductId
-                      : item.id,
-                    freeProductId: products.some(
-                      (p) => p.id === item.freeProductId && p.offer === 'b2g1',
-                    )
-                      ? item.freeProductId
-                      : item.id,
-                  }
-                : {}),
-            })),
+      setCart(restoreCart(stored));
+      if (
+        !BURNER_PROMOTION_ENABLED &&
+        Array.isArray(stored) &&
+        stored.some((item) => item?.secondProductId || item?.freeProductId)
+      )
+        toast(
+          localStorage.getItem('deals-language') === 'ar'
+            ? 'انتهى العرض. تم الاحتفاظ بالقطع المدفوعة فقط في حقيبتك. راجع الكمية والإجمالي.'
+            : 'The promotion has ended. Your bag keeps only your paid items. Review quantities and totals.',
         );
       const saved = JSON.parse(localStorage.getItem('deals-saved') || '[]');
       if (Array.isArray(saved))
@@ -637,10 +621,14 @@ function ProductDetail({ product: p, close }: { product: Product; close: () => v
             {s.ar
               ? p.offer
                 ? ' / قطعة مدفوعة'
-                : ' / عبوة'
+                : p.category === 'incense'
+                  ? ' / عبوة'
+                  : ' / قطعة'
               : p.offer
                 ? ' / paid piece'
-                : ' / pack'}
+                : p.category === 'incense'
+                  ? ' / pack'
+                  : ' / piece'}
           </small>
         </p>
         {p.offer === 'b2g1' && (

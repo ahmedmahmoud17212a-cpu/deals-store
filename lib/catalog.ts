@@ -13,17 +13,18 @@ export type Product = {
   arDescription: string;
 };
 // Owner prices: previous individual burner/set prices less EGP 300,
-// each for one paid piece. Customers buy two chosen burners/sets and choose a third free;
+// each for one purchased piece. Burner promotions remain disabled until the owner enables them;
 // incense is EGP 199 per 10-piece pack.
 // Owner-approved delivery: EGP 65 across Egypt, estimated 1–3 business days;
 // free delivery from an EGP 1,500 subtotal.
+export const BURNER_PROMOTION_ENABLED = false;
 export const products: Product[] = [
   {
     id: 'ember-flow',
     name: 'Ember Flow',
     ar: 'انسياب الجمر',
     price: 749,
-    offer: 'b2g1',
+    offer: BURNER_PROMOTION_ENABLED ? 'b2g1' : undefined,
     category: 'ruby',
     image: '/products/ember.jpg',
     alternate: '/products/ember-detail.jpg',
@@ -36,7 +37,7 @@ export const products: Product[] = [
     name: 'Obsidian Cascade',
     ar: 'شلال الأوبسيديان',
     price: 649,
-    offer: 'b2g1',
+    offer: BURNER_PROMOTION_ENABLED ? 'b2g1' : undefined,
     category: 'obsidian',
     image: '/products/obsidian.jpg',
     tag: 'Curated favorite',
@@ -49,7 +50,7 @@ export const products: Product[] = [
     name: 'Mountain Mist',
     ar: 'ضباب الجبل',
     price: 549,
-    offer: 'b2g1',
+    offer: BURNER_PROMOTION_ENABLED ? 'b2g1' : undefined,
     category: 'obsidian',
     image: '/products/mountain.jpg',
     description:
@@ -61,7 +62,7 @@ export const products: Product[] = [
     name: 'Midnight Falls',
     ar: 'شلال منتصف الليل',
     price: 699,
-    offer: 'b2g1',
+    offer: BURNER_PROMOTION_ENABLED ? 'b2g1' : undefined,
     category: 'obsidian',
     image: '/products/midnight.jpg',
     description:
@@ -73,7 +74,7 @@ export const products: Product[] = [
     name: 'Golden Ritual Set',
     ar: 'طقم الطقوس الذهبي',
     price: 899,
-    offer: 'b2g1',
+    offer: BURNER_PROMOTION_ENABLED ? 'b2g1' : undefined,
     category: 'sets',
     image: '/products/ritual-set.jpg',
     tag: 'A thoughtful gift',
@@ -86,7 +87,7 @@ export const products: Product[] = [
     name: 'Lotus Flow',
     ar: 'انسياب اللوتس',
     price: 849,
-    offer: 'b2g1',
+    offer: BURNER_PROMOTION_ENABLED ? 'b2g1' : undefined,
     category: 'gilded',
     image: '/products/lotus.jpg',
     description:
@@ -98,7 +99,7 @@ export const products: Product[] = [
     name: 'Gilded Falls',
     ar: 'الشلال الذهبي',
     price: 799,
-    offer: 'b2g1',
+    offer: BURNER_PROMOTION_ENABLED ? 'b2g1' : undefined,
     category: 'gilded',
     image: '/products/gilded.jpg',
     description:
@@ -110,7 +111,7 @@ export const products: Product[] = [
     name: 'Ruby Falls',
     ar: 'الشلال الياقوتي',
     price: 749,
-    offer: 'b2g1',
+    offer: BURNER_PROMOTION_ENABLED ? 'b2g1' : undefined,
     category: 'ruby',
     image: '/products/ruby.jpg',
     description:
@@ -132,7 +133,7 @@ export const products: Product[] = [
 ];
 export const money = (value: number, ar = false) =>
   new Intl.NumberFormat(ar ? 'ar-EG' : 'en-EG', { maximumFractionDigits: 0 }).format(value);
-// Cart quantity counts purchased offers. Order line quantity counts physical units.
+// Cart quantity counts individual items while promotions are disabled.
 export type CartItem = {
   id: string;
   quantity: number;
@@ -160,12 +161,15 @@ export const unitsPerPurchase = (product: Product) =>
 // Compare the compiled browser's terms exactly with the server's terms before checkout.
 // Serialized values keep this deterministic and browser-safe without hash collisions.
 export const catalogVersion = JSON.stringify({
-  version: 2,
+  version: 3,
   currency: 'EGP',
-  quantity: 'purchased-offers',
-  b2g1: 'two-paid-chosen-burners-plus-one-chosen-free-burner',
-  paidSelection: 'any-b2g1-product-at-its-individual-price',
-  freeSelection: 'any-b2g1-product',
+  quantity: BURNER_PROMOTION_ENABLED ? 'purchased-offers' : 'individual-items',
+  promotionEnabled: BURNER_PROMOTION_ENABLED,
+  b2g1: BURNER_PROMOTION_ENABLED ? 'two-paid-chosen-burners-plus-one-chosen-free-burner' : null,
+  paidSelection: BURNER_PROMOTION_ENABLED
+    ? 'any-b2g1-product-at-its-individual-price'
+    : 'product-at-individual-price',
+  freeSelection: BURNER_PROMOTION_ENABLED ? 'any-b2g1-product' : 'disabled',
   products: products
     .map((product) => ({
       id: product.id,
@@ -293,4 +297,42 @@ export function stockRequirements(lines: { id: string; name: string; quantity: n
     else required.set(line.id, { id: line.id, name: line.name, quantity: line.quantity });
   }
   return [...required.values()].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+}
+
+// Preserve paid selections from saved promotional bags, but never convert gifts to charges.
+export function restoreCart(stored: unknown): CartItem[] {
+  if (!Array.isArray(stored)) return [];
+  const restored = new Map<string, CartItem>();
+  const append = (item: CartItem) => {
+    const previous = restored.get(item.id);
+    restored.set(item.id, {
+      ...item,
+      quantity: Math.min(10, item.quantity + (previous?.quantity ?? 0)),
+    });
+  };
+  for (const item of stored) {
+    const product = products.find((p) => p.id === item?.id);
+    if (!product || !Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 10)
+      continue;
+    if (product.offer === 'b2g1') {
+      append({
+        id: product.id,
+        quantity: item.quantity,
+        secondProductId: products.some((p) => p.id === item.secondProductId && p.offer === 'b2g1')
+          ? item.secondProductId
+          : product.id,
+        freeProductId: products.some((p) => p.id === item.freeProductId && p.offer === 'b2g1')
+          ? item.freeProductId
+          : product.id,
+      });
+    } else {
+      append({ id: product.id, quantity: item.quantity });
+      const second = products.find(
+        (p) => p.id === item.secondProductId && p.category !== 'incense',
+      );
+      if (product.category !== 'incense' && second)
+        append({ id: second.id, quantity: item.quantity });
+    }
+  }
+  return [...restored.values()];
 }

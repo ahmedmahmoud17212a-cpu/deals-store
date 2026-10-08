@@ -4,7 +4,9 @@ A complete, mobile-friendly shopping web app for your backflow incense collectio
 
 Open the public app at **[Deals Egypt](https://shop.deals-egypt.workers.dev)**. Anyone can visit without a ChatGPT account or hosting login. The Cloudflare Worker serves the Netlify application and its PostgreSQL database. The owner approved real cash-on-delivery sales with EGP 65 delivery across Egypt, free delivery from EGP 1,500, and estimated delivery in 1–3 business days. See `VERIFICATION.md` for the latest deployment checks.
 
-The published store uses **Buy 2, Get 1 Free**, with the customer choosing both paid designs and a free design from the eight burners/sets. Prices per paid unit in EGP: Ember Flow **749**, Obsidian Cascade **649**, Mountain Mist **549**, Midnight Falls **699**, Golden Ritual Set **899**, Lotus Flow **849**, Gilded Falls **799**, Ruby Falls **749**. Each offer costs the sum of its two paid prices; the third burner is free. The Incense product contains **10 pieces per pack** and costs **EGP 199 per pack**, excluded from the burner offer. A burner bag quantity of 1 buys one offer and reserves three selected physical pieces; incense quantity 2 buys two packs (20 cones). Opening physical inventory is **7 per product**. Customer support is **ahmedmahmoud17212@gmail.com**. Product dimensions await the owner's measurements.
+Free-burner promotions are **disabled until the owner explicitly enables them**. All products are sold individually at their existing EGP prices: Ember Flow **749**, Obsidian Cascade **649**, Mountain Mist **549**, Midnight Falls **699**, Golden Ritual Set **899**, Lotus Flow **849**, Gilded Falls **799**, Ruby Falls **749**. Incense contains **10 pieces per pack** and costs **EGP 199 per pack**. A burner quantity of 1 buys one physical burner; an incense quantity of 2 buys two packs (20 cones). Opening physical inventory was **7 per product**; current stock reflects orders. Customer support is **ahmedmahmoud17212@gmail.com**. Product dimensions await the owner's measurements.
+
+`BURNER_PROMOTION_ENABLED` in `lib/catalog.ts` is `false`. It controls current catalog terms and promotional storefront content. Archived promotional order snapshots remain unchanged. Saved promotional bags retain their paid items, drop the free gift, and ask the customer to review quantities and totals. Server validation rejects promotional selections while disabled; old quote versions cannot create orders.
 
 ## Open in VS Code and run
 
@@ -30,7 +32,7 @@ For pnpm use `pnpm install` / `pnpm dev`. `pnpm-lock.yaml` pins the verified ver
 
 ## Customize
 
-- `lib/catalog.ts`: product names, descriptions, approved EGP prices, Buy 2 Get 1 Free offers, shipping fee, and free delivery threshold. All amounts and physical quantities are calculated again on the server.
+- `lib/catalog.ts`: product names, descriptions, approved EGP prices, disabled promotion setting, shipping fee, and free delivery threshold. All amounts and physical quantities are calculated again on the server.
 - `public/products/`: your original photos, unchanged.
 - `app/globals.css`: colors, responsive layout, typography, and animation. Fonts are served by Google Fonts with local system fallbacks.
 - `components/storefront.tsx`: home page and ritual guide.
