@@ -614,8 +614,14 @@ export function Storefront() {
     </>
   );
 }
-function ProductCard({ product: p, index }: { product: Product; index: number }) {
-  const variants = variantsFor(p);
+function ProductCard({ product: initial, index }: { product: Product; index: number }) {
+  const [selectedId, setSelectedId] = useState(initial.id);
+  const p = products.find((product) => product.id === selectedId) || initial;
+  const variants = variantsFor(initial);
+  const colourChoices = variants.filter(
+    (variant, index, all) =>
+      all.findIndex((item) => item.colour?.id === variant.colour?.id) === index,
+  );
   const price = Math.min(...variants.map((variant) => variant.price));
   const heights = [...new Set(variants.map((variant) => variant.heightCm))];
   const colourCount = new Set(variants.map((variant) => variant.colour?.id)).size;
@@ -682,7 +688,7 @@ function ProductCard({ product: p, index }: { product: Product; index: number })
                   : 'BACKFLOW ARTWORK'}
           </span>
           <button className="product-name" onClick={() => s.openProduct(p)}>
-            {s.ar ? p.ar : p.name}
+            {s.ar ? p.designAr || p.ar : p.designName || p.name}
           </button>
           {p.heightCm && (
             <span className="product-height">
@@ -695,6 +701,31 @@ function ProductCard({ product: p, index }: { product: Product; index: number })
                 ? `${money(colourCount, true)} ألوان${heights.length > 1 ? ` · ${money(heights.length, true)} أحجام` : ''}`
                 : `${colourCount} ${colourCount === 1 ? 'colour' : 'colours'}${heights.length > 1 ? ` · ${heights.length} sizes` : ''}`}
             </small>
+          )}
+          {p.colour && (
+            <div
+              className="card-colour-options"
+              role="group"
+              aria-label={s.ar ? `ألوان ${initial.ar}` : `${initial.name} colours`}
+            >
+              {colourChoices.map((variant) => (
+                <button
+                  key={variant.colour!.id}
+                  type="button"
+                  aria-label={
+                    s.ar
+                      ? `عرض ${initial.ar} باللون ${variant.colour!.ar}`
+                      : `Show ${initial.name} in ${variant.colour!.name}`
+                  }
+                  aria-pressed={variant.colour!.id === p.colour!.id}
+                  title={s.ar ? variant.colour!.ar : variant.colour!.name}
+                  onClick={() => setSelectedId(variant.id)}
+                >
+                  <span className="colour-dot" style={{ background: variant.colour!.hex }} />
+                </button>
+              ))}
+              <span className="card-selected-colour">{s.ar ? p.colour.ar : p.colour.name}</span>
+            </div>
           )}
           <p className="product-price">
             {variants.some((variant) => variant.price !== price) && (

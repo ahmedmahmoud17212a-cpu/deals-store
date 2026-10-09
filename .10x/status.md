@@ -1,6 +1,6 @@
 # Product photo coverage
 
-2026-10-09 · Discovery and design complete; implementation next.
+2026-10-09 · Implementation complete; verification in progress.
 
 The owner explicitly requested all 47 uploaded photos, every photographed shape and colour, and immediate matching photos when a customer chooses a colour. This is a correction to the existing, already approved catalogue.
 

@@ -17,6 +17,7 @@ import {
   Package,
   Search,
   ChevronRight,
+  ChevronLeft,
   Ruler,
 } from 'lucide-react';
 import {
@@ -565,7 +566,7 @@ function Dialog({
 function ProductDetail({ product: initial, close }: { product: Product; close: () => void }) {
   const s = useStore(),
     [selectedId, setSelectedId] = useState(initial.id),
-    [image, setImage] = useState(initial.image),
+    [photoIndex, setPhotoIndex] = useState(0),
     [freeProductId, setFreeProductId] = useState(
       s.cart.find((item) => item.id === initial.id)?.freeProductId || initial.id,
     ),
@@ -580,10 +581,14 @@ function ProductDetail({ product: initial, close }: { product: Product; close: (
     (height): height is number => height !== undefined,
   );
   const colourVariants = variants.filter((variant) => variant.heightCm === p.heightCm);
-  const photos = [p.image, ...(p.gallery || []), ...(p.alternate ? [p.alternate] : [])];
+  const photos = [
+    ...new Set([p.image, ...(p.gallery || []), ...(p.alternate ? [p.alternate] : [])]),
+  ];
+  const image = photos[photoIndex] || p.image;
+  const showPhoto = (index: number) => setPhotoIndex((index + photos.length) % photos.length);
   const chooseVariant = (variant: Product) => {
     setSelectedId(variant.id);
-    setImage(variant.image);
+    setPhotoIndex(0);
     setQ(1);
     setFreeProductId(variant.id);
     setSecondProductId(variant.id);
@@ -600,22 +605,56 @@ function ProductDetail({ product: initial, close }: { product: Product; close: (
         <X size={20} />
       </button>
       <div className="detail-image">
-        <img src={image} alt={s.ar ? p.ar : p.name} />
-        {photos.length > 1 && (
-          <div className="thumbnails">
-            {photos.map((img, index) => (
-              <button
-                key={img}
-                className={img === image ? 'selected' : ''}
-                onClick={() => setImage(img)}
-                aria-label={s.ar ? `عرض الصورة ${index + 1}` : `View product photo ${index + 1}`}
-                aria-pressed={img === image}
-              >
-                <img src={img} alt="" />
-              </button>
-            ))}
+        <div className="detail-photo-stage">
+          <img key={image} src={image} alt={s.ar ? p.ar : p.name} />
+        </div>
+        <div className="photo-gallery">
+          <div className="photo-gallery-heading">
+            <span aria-live="polite" aria-atomic="true">
+              {s.ar ? 'الصورة' : 'Photo'} {money(photoIndex + 1, s.ar)} /{' '}
+              {money(photos.length, s.ar)}
+              {p.colour && ` · ${s.ar ? p.colour.ar : p.colour.name}`}
+            </span>
+            {photos.length > 1 && (
+              <div className="photo-navigation">
+                <button
+                  type="button"
+                  onClick={() => showPhoto(photoIndex - 1)}
+                  aria-label={s.ar ? 'الصورة السابقة' : 'Previous photo'}
+                >
+                  <ChevronLeft size={17} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => showPhoto(photoIndex + 1)}
+                  aria-label={s.ar ? 'الصورة التالية' : 'Next photo'}
+                >
+                  <ChevronRight size={17} />
+                </button>
+              </div>
+            )}
           </div>
-        )}
+          {photos.length > 1 && (
+            <div
+              className="thumbnails"
+              key={p.id}
+              aria-label={s.ar ? 'صور القطعة' : 'Artwork photos'}
+            >
+              {photos.map((img, index) => (
+                <button
+                  key={img}
+                  type="button"
+                  className={index === photoIndex ? 'selected' : ''}
+                  onClick={() => showPhoto(index)}
+                  aria-label={s.ar ? `عرض الصورة ${index + 1}` : `View product photo ${index + 1}`}
+                  aria-pressed={index === photoIndex}
+                >
+                  <img src={img} alt="" loading="lazy" />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
       <div className="detail-copy">
         <span className="eyebrow">

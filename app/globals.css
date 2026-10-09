@@ -779,6 +779,34 @@ summary::-webkit-details-marker {
   font-size: 11px;
   margin-bottom: 3px;
 }
+.card-colour-options {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px;
+  margin-block: 6px;
+}
+.card-colour-options button {
+  width: 28px;
+  height: 28px;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+.card-colour-options button[aria-pressed='true'] {
+  border-color: var(--ink);
+}
+.card-colour-options .colour-dot {
+  width: 16px;
+  height: 16px;
+}
+.card-selected-colour {
+  font-size: 10px;
+  color: #64734e;
+  margin-inline-start: 5px;
+}
 .product-included {
   display: block;
   color: #64734e;
@@ -1708,24 +1736,53 @@ summary::-webkit-details-marker {
   position: sticky;
   top: 0;
   align-self: start;
-  min-height: 560px;
-  height: 560px;
+  min-width: 0;
+  background: #ece8de;
 }
-.detail-image > img {
+.detail-photo-stage {
+  height: 450px;
+}
+.detail-photo-stage > img {
   width: 100%;
   height: 100%;
-  position: absolute;
   object-fit: contain;
   border-radius: 5px 0 0 5px;
 }
+.photo-gallery {
+  padding: 14px 16px 16px;
+  background: #f6f3eb;
+}
+.photo-gallery-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 11px;
+  color: #59604b;
+  min-height: 32px;
+}
+.photo-navigation {
+  display: flex;
+  gap: 6px;
+  direction: ltr;
+}
+.photo-navigation button {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #d4d5c7;
+  border-radius: 50%;
+}
 .thumbnails {
-  position: absolute;
-  bottom: 15px;
-  left: 15px;
   display: flex;
   gap: 8px;
+  overflow-x: auto;
+  max-width: 100%;
+  padding-block: 8px 4px;
 }
 .thumbnails button {
+  flex: 0 0 46px;
   width: 46px;
   height: 61px;
   padding: 0;
@@ -3161,7 +3218,7 @@ html[dir='rtl'] .eyebrow {
     font-size: 7px;
   }
   .detail-image {
-    min-height: 560px;
+    min-height: 0;
   }
   .detail-buy {
     flex-wrap: wrap;
@@ -3690,12 +3747,14 @@ html[dir='rtl'] .eyebrow {
     grid-template-columns: 1fr;
   }
   .detail-image {
-    min-height: 350px;
-    height: 350px;
+    min-height: 0;
     position: relative;
     top: auto;
   }
-  .detail-image > img {
+  .detail-photo-stage {
+    height: 350px;
+  }
+  .detail-photo-stage > img {
     object-position: center 44%;
     border-radius: 4px 4px 0 0;
   }
@@ -3726,10 +3785,6 @@ html[dir='rtl'] .eyebrow {
     font-size: 11px;
     padding: 14px;
     min-width: 0;
-  }
-  .detail-image .thumbnails {
-    bottom: 14px;
-    left: 14px;
   }
   .checkout-page {
     padding-block: 26px 45px;

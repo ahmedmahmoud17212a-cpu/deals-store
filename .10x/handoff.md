@@ -1,6 +1,6 @@
 # Current handoff
 
-Feature: complete-product-photos. Implement the owner-authorized catalogue correction described in decisions/architect/complete-product-photos.md. Audit includes uploads 1–47, including the incense promotional photo. Pineapple 20 cm must retain its 28 cm reference-photo disclosure. Existing product assets stay available for saved orders.
+Feature: complete-product-photos. Implementation is complete; see decisions/sde/complete-product-photos.md. Verify uploads 1–47 are referenced, correctly grouped and byte-identical, including the incense promotional photo. Test collection and detail colour switching, photo navigation, and narrow layouts. Pineapple 20 cm retains its 28 cm disclosure; all 36 legacy assets remain available. No production orders should be created for verification.
 
 # History
 

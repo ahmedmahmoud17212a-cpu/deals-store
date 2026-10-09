@@ -1,3 +1,5 @@
+import { photosForFinish, photoFilename, productPhotoSets } from './product-photos';
+
 export type Colour = { id: string; name: string; ar: string; hex: string };
 export type Product = {
   id: string;
@@ -283,24 +285,27 @@ const definitions: DesignDefinition[] = [
 ];
 // Stable colour-and-size SKU IDs preserve reservations and cancellation of earlier orders.
 export const products: Product[] = definitions.flatMap((design) =>
-  design.variants.map((variant) => ({
-    id: variant.id,
-    designId: design.id,
-    designName: design.name,
-    designAr: design.ar,
-    name: `${design.name} · ${colours[variant.colour].name} · ${variant.height} cm`,
-    ar: `${design.ar} · ${colours[variant.colour].ar} · ${variant.height} سم`,
-    colour: colours[variant.colour],
-    heightCm: variant.height,
-    photoHeightCm: variant.photoHeight,
-    price: variant.price,
-    category: design.category,
-    image: `/products/${variant.image}`,
-    gallery: variant.gallery?.map((image) => `/products/${image}`),
-    tag: design.tag,
-    description: design.description,
-    arDescription: design.arDescription,
-  })),
+  design.variants.map((variant) => {
+    const photos = photosForFinish(design.id, variant.colour);
+    return {
+      id: variant.id,
+      designId: design.id,
+      designName: design.name,
+      designAr: design.ar,
+      name: `${design.name} · ${colours[variant.colour].name} · ${variant.height} cm`,
+      ar: `${design.ar} · ${colours[variant.colour].ar} · ${variant.height} سم`,
+      colour: colours[variant.colour],
+      heightCm: variant.height,
+      photoHeightCm: variant.photoHeight,
+      price: variant.price,
+      category: design.category,
+      image: `/products/${photos?.[0] || variant.image}`,
+      gallery: (photos ? photos.slice(1) : variant.gallery)?.map((image) => `/products/${image}`),
+      tag: design.tag,
+      description: design.description,
+      arDescription: design.arDescription,
+    };
+  }),
 );
 products.push({
   id: INCENSE_PACK_ID,
@@ -309,6 +314,9 @@ products.push({
   price: 120,
   category: 'incense',
   image: '/products/incense.png',
+  gallery: productPhotoSets.incense.map(
+    (number) => `/products/${photoFilename('incense', number)}`,
+  ),
   description:
     'Carefully made with attention to detail and precision, each Magic Incense backflow cone has a hollow core that guides the smoke down into your artwork. A resealable pack holds ten cones, ready for ten little moments of wonder. Every artwork includes one free pack; add extra packs for EGP 120 each.',
   arDescription:
