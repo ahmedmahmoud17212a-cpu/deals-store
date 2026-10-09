@@ -2,11 +2,13 @@
 
 ## Current update: Store Studio and cancellation emails
 
+Netlify deployment `6ac8e0dd565b820008af4f80`, built from runtime commit `9577b124fb2b82663be046d6307c5ebebf83bcc3`, is ready and was published at `2026-10-09T12:41:36.335Z`. The hosted Linux build succeeded. [Store Studio](https://shop.deals-egypt.workers.dev/studio) serves the updated interface and the cancellation email template is deployed.
+
 All **43 tests passed**, and TypeScript passed. The cancellation reason parser covers ten standard reasons and one custom option, including canonical preset messages, length limits and rejection before inventory mutations. New email coverage verifies saved colour/size names, included packs, the original order total and safe HTML escaping of item names. Existing transactional cancellation and mail-queue tests verify single restoration, stable reasons, exclusive delivery claims and private email headers.
 
 Browser checks in the isolated local demo verified order search, status filters, expandable saved details, mandatory reason selection, empty custom-message blocking, canonical message previews and trimmed custom reason persistence after cancellation. A separate colour/size stock edit from 25 to 2 updated the low-stock badge and dashboard, and was restored to 25. Blank stock inputs cannot be saved. Desktop and 390 px phone inventory layouts were inspected; phone document width stayed within its viewport. The production email template was rendered with fictional demo data and checked on desktop and phone, including the cancellation reason, original SKU details, free packs and COD amount due of zero.
 
-Read-only live checks confirmed that anonymous Studio access returns 401, the existing admin sign-in works, the store remains live and the cancellation-email sending account is configured. No real order was cancelled and no new production email was sent during this update. The new hosted build and final publication metadata are recorded after deployment below.
+Read-only live checks after publication confirmed that anonymous Studio access returns 401, the existing admin sign-in works, the store remains live and the cancellation-email sending account is configured. Updated Studio markup is served publicly; the 25 exact product prices, eight design cards, COD settings and all captured stock counts were preserved. No real order was cancelled and no new production email was sent during this update. New template rendering and delivery behavior were verified locally; prior production SMTP acceptance remains historical evidence.
 
 Screenshots: `../deals-studio-preview.png`, `../deals-studio-mobile-preview.png`, `../deals-cancellation-reason-preview.png`, `../deals-cancellation-email-preview.png`. Admin and email screenshots use fictional local demo details only.
 

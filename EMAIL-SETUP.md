@@ -2,7 +2,7 @@
 
 Real cancelled orders are queued in PostgreSQL in the same transaction that cancels the order and restores its physical stock. Demo orders never send email. An immediate send is attempted after commit; pending jobs retry every 15 minutes through the Netlify scheduled function.
 
-The confirmed sender is `ahmedmahmoud17212a@gmail.com`. Replies go to customer support, `ahmedmahmoud17212@gmail.com`. The message contains the order reference, cancellation status, and customer-facing reason selected in Studio. Cash-on-delivery messages explain that no online payment was collected.
+The confirmed sender is `ahmedmahmoud17212a@gmail.com`. Replies go to customer support, `ahmedmahmoud17212@gmail.com`. The branded message contains the order reference, cancellation status, customer-facing reason selected in Studio, saved colour/size item names, quantities and included free packs. It shows the original order total including delivery and a zero amount due. Cash-on-delivery messages explain that no online payment was collected. Plain-text and HTML versions share the same details; custom reasons and saved item names are safely escaped in HTML.
 
 ## Secure setup
 
@@ -23,7 +23,7 @@ SMTP_PASSWORD=<Gmail app password entered privately by owner>
 
 Redeploy after environment changes. Port 465 uses TLS immediately; port 587 requires STARTTLS. Certificate validation remains enabled. No public API sends arbitrary email.
 
-Studio asks for a reason before a new cancellation: customer request, stock unavailable, delivery unavailable, unconfirmed delivery details, or Other. Other requires a customer-facing message of 1–300 characters. Review the message before confirming. The saved reason is immutable once cancellation has occurred, and repeat cancellation requests neither restore stock twice nor queue a second email.
+Studio asks for a reason before a new cancellation: customer request, stock unavailable, delivery unavailable, unconfirmed delivery details, duplicate order, unreachable customer, incorrect address, failed quality check, damage before dispatch, dispatch delay, or Other. Other requires a customer-facing message of 1–300 characters. The confirm button stays disabled until a complete reason is selected. Review the recipient, message and COD payment notice before confirming. The saved reason is immutable once cancellation has occurred, and repeat cancellation requests neither restore stock twice nor queue a second email.
 
 Test one clearly labelled order using the owner's email address, cancel it in Studio, and verify the email. Studio reports pending, sending, accepted by the mail server, unconfigured, or failed states. Missing configuration keeps jobs pending without attempting SMTP.
 

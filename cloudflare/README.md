@@ -6,7 +6,7 @@ The owner's Cloudflare account subdomain was renamed to `deals-egypt`, and the W
 
 The Worker only proxies the fixed Netlify origin `https://deals-egypt-rituals.netlify.app` in `worker.mjs`. Netlify Free continues to run the application and PostgreSQL database. Its production settings use `APP_URL=https://shop.deals-egypt.workers.dev`, `STORE_MODE=live`, `DEALS_STORAGE=postgres`, and `ONLINE_PAYMENTS_ENABLED=false`.
 
-The colour and size catalogue is live. Netlify deployment `6ac8d858a2618e00078a9eda`, built from runtime commit `97e15ba27ab47184157a49debcd9859a85d5d334`, was published and ready at `2026-10-09T12:05:13.977Z`. Free-artwork promotions remain disabled; the automatic 10% discount on two or more artworks is active.
+The colour/size catalogue, improved Store Studio and branded cancellation emails are live. Netlify deployment `6ac8e0dd565b820008af4f80`, built from runtime commit `9577b124fb2b82663be046d6307c5ebebf83bcc3`, was published and ready at `2026-10-09T12:41:36.335Z`. Free-artwork promotions remain disabled; the automatic 10% discount on two or more artworks is active.
 
 The collection has **seven artwork designs and one incense card**, with **25 individual colour/size SKUs**. Customers choose a design, then its colour and height. Prices follow the size, identical across its colours, and use Baba’s exact quoted amounts. Mountain Mist remains the owner-approved EGP 270.
 

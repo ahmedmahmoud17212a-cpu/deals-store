@@ -6,7 +6,7 @@ The public store is **[Deals Egypt](https://shop.deals-egypt.workers.dev)**. Vis
 
 The Cloudflare account's `workers.dev` subdomain is now `deals-egypt`, and the Worker is named `shop`. Both names were changed through the owner's signed-in dashboard. The previous `deals-egypt.ahmedmahmoud17212a.workers.dev` address is no longer used. The Worker proxies the existing Netlify application at `https://deals-egypt-rituals.netlify.app`; see [cloudflare/README.md](cloudflare/README.md) for maintenance details.
 
-The colour and size catalogue is live. Netlify deployment `6ac8d858a2618e00078a9eda`, built from runtime commit `97e15ba27ab47184157a49debcd9859a85d5d334`, was published and ready at `2026-10-09T12:05:13.977Z`. Free-artwork promotions remain disabled; the automatic 10% discount on two or more artworks is active.
+The colour/size catalogue, improved Store Studio and branded cancellation emails are live. Netlify deployment `6ac8e0dd565b820008af4f80`, built from runtime commit `9577b124fb2b82663be046d6307c5ebebf83bcc3`, was published and ready at `2026-10-09T12:41:36.335Z`. Free-artwork promotions remain disabled; the automatic 10% discount on two or more artworks is active.
 
 Production remains `APP_URL=https://shop.deals-egypt.workers.dev`, `STORE_MODE=live`, `DEALS_STORAGE=postgres`, and `ONLINE_PAYMENTS_ENABLED=false`. Existing hosting, database, COD orders, cancellation reasons, and cancellation emails remain connected.
 
