@@ -1,6 +1,18 @@
 # Verification
 
-## Current source: free-burner promotions disabled
+## Previous release: heights, one included pack per burner and 10% savings
+
+On 9 October 2026 the owner confirmed five heights, Mountain Mist at EGP 270, extra 10-piece incense packs at EGP 120, exactly one free pack per burner, and 10% off when buying two or more burners. Free-burner offers remain disabled. Discounts exclude paid incense and delivery. The free-delivery threshold uses the products subtotal after discounts.
+
+All **38 tests passed** (23 commerce and 15 cancellation/email). TypeScript passed with no errors. Coverage includes same and mixed burner selections, single-burner exclusion, full-price extra packs, exact piastre totals, shared gift/paid-pack inventory, quote guards, private order views, and cancelling current and historical orders without duplicate restock or mail jobs. No database migration or stock reset was required.
+
+The controlled live order bought Ember Flow (EGP 749), Mountain Mist (EGP 270) and one extra pack (EGP 120). The server stored gross subtotal EGP 1,139, burner discount EGP 101.90, net subtotal EGP 1,037.10, delivery EGP 65 and total EGP 1,102.10. It reserved exactly two burners and three packs (two included, one paid), despite a tampered client total. Concurrent requests created one order and reserved once. A request that used all available pack stock for separate purchases while also requiring a gift was rejected with every reservation rolled back. Explicit free-burner selections, outdated quotes, online payments, foreign Origins and anonymous order access remained rejected.
+
+The labelled test order was cancelled immediately with a reason; captured pre-test burner and pack stock was restored exactly. Repeated cancellation kept the original reason and did not restock or send again. Gmail accepted the cancellation email. Do not dispatch the cancelled TEST order.
+
+Live browser checks showed all five heights, Mountain Mist at EGP 270 and incense at EGP 120. The detail view showed the 9 cm height and one free pack. Adding two different burners displayed two free packs and a 10% saving; adding a separate paid pack kept its full EGP 120 price and showed total EGP 1,102.10. English and Arabic views and mobile layout are verified below after final publication. Screenshots: `../deals-mini-height-preview.png`, `../deals-incense-discount-preview.png`.
+
+## Previous release: free-burner promotions disabled
 
 On 9 October 2026, the owner requested that free-burner promotions stay disabled. Current prices, delivery, COD, inventory, existing orders and cancellation emails are preserved. New purchases contain individual paid items only. Saved promotional bags retain paid selections and remove free gifts, with a review notice. Promotion selections are rejected by the server while disabled; quote versions prevent checkout using outdated terms.
 
@@ -53,4 +65,4 @@ These historical results apply to the previous release. The latest promotion and
 
 Real COD orders are reviewed in Studio and delivery is arranged manually. Carrier dispatch, SMS, and new-order emails are not connected. Cancellation mail uses the approved sender `ahmedmahmoud17212a@gmail.com`; reply-to customer support is `ahmedmahmoud17212@gmail.com`.
 
-Not verified: Paymob settlement or wallet callbacks with the owner's merchant account, million-user load, live final-stock purchase contention, backup restoration, Docker deployment, carrier dispatch, refunds, and email inbox placement. Product dimensions await the owner's measurements. See [DEPLOYMENT.md](DEPLOYMENT.md) for operating checks and [EMAIL-SETUP.md](EMAIL-SETUP.md) for mail maintenance.
+Not verified: Paymob settlement or wallet callbacks with the owner's merchant account, million-user load, live final-stock purchase contention, backup restoration, Docker deployment, carrier dispatch, refunds, and email inbox placement. See [DEPLOYMENT.md](DEPLOYMENT.md) for operating checks and [EMAIL-SETUP.md](EMAIL-SETUP.md) for mail maintenance.

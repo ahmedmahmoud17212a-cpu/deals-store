@@ -10,21 +10,24 @@ Free-burner offers are disabled in the current source with `BURNER_PROMOTION_ENA
 
 Production remains `APP_URL=https://shop.deals-egypt.workers.dev`, `STORE_MODE=live`, `DEALS_STORAGE=postgres`, and `ONLINE_PAYMENTS_ENABLED=false`. Existing hosting, database, COD orders, cancellation reasons, and cancellation emails remain connected.
 
-| Product             | Individual price |
-| ------------------- | ---------------: |
-| Ember Flow          |          EGP 749 |
-| Obsidian Cascade    |          EGP 649 |
-| Mountain Mist       |          EGP 549 |
-| Midnight Falls      |          EGP 699 |
-| Golden Ritual Set   |          EGP 899 |
-| Lotus Flow          |          EGP 849 |
-| Gilded Falls        |          EGP 799 |
-| Ruby Falls          |          EGP 749 |
-| Incense — 10 pieces | EGP 199 per pack |
+The collection has **seven artwork designs and one incense card**, with **25 individual colour/size SKUs**. Customers choose a design, then its colour and height. Prices follow the size, identical across its colours, and use Baba’s exact quoted amounts. Mountain Mist remains the owner-approved EGP 270.
 
-Each purchased burner reserves one physical unit. No free gift is added. Two Ember Flow burners cost EGP 1,498 before EGP 65 delivery, or EGP 1,563 total. Paid Ember Flow and Obsidian Cascade cost EGP 1,398 before delivery, or EGP 1,463 total, for two physical burners.
+| Design | Height | Price | Colours |
+| --- | --- | ---: | --- |
+| Ember Flow | 26 cm | EGP 680 | Ruby |
+| Cascade | 28 cm | EGP 750 | Black, gold, silver, ruby, turquoise |
+| Mountain Mist | 9 cm | EGP 270 | Black |
+| Midnight Falls | 23 cm / 18 cm | EGP 560 / 430 | Black and ruby at 23 cm; black at 18 cm |
+| Teardrop | 20 cm | EGP 530 | Gold, bronze, ruby, turquoise |
+| Pineapple | 28 cm / 20 cm | EGP 830 / 680 | Gold, black, silver in both sizes |
+| Falls | 27 cm / 17 cm | EGP 650 / 470 | Ruby, gold, turquoise at 27 cm; black at 17 cm |
+| Extra incense | 10 cones | EGP 120 | One pack |
 
-Delivery remains EGP 65 across Egypt, free from products subtotal EGP 1,500, estimated in 1–3 business days. Customer support is `ahmedmahmoud17212@gmail.com`. Opening stock was seven per product; existing orders and current inventory are not reset. Orders already placed under earlier promotions retain their saved lines, quantities and prices. Cancelling an archived promotional order restores its original physical quantities.
+Every artwork includes **one free 10-cone incense pack**. Buying **two or more paid artworks** automatically saves **10% on the artwork subtotal**; paid extra packs and delivery are not discounted. Included and separately purchased packs share the existing incense inventory. Delivery is EGP 65 across Egypt, free from the net products subtotal of EGP 1,500 after discounts, estimated in 1–3 business days.
+
+Migration `202610090004_colour_sizes.sql` adds **seven units for each of 16 new colour/size SKUs**, without resetting existing stock or altering saved orders. Pineapple 20 cm choices explicitly disclose that the reference photograph shows 28 cm. Selected colour, height, price, image and bilingual names are saved in new order lines. Previous orders retain their original snapshots.
+
+English and Arabic descriptions present backflow as sculpture, describe its tactile finish, and highlight carefully made hollow-core incense cones. “Available only in Egypt” describes the store’s availability. Free-artwork promotions remain disabled.
 
 TypeScript and regression verification are recorded in [VERIFICATION.md](VERIFICATION.md).
 

@@ -579,8 +579,8 @@ export function Checkout() {
                         <div className="discount-total">
                           <span>
                             {s.ar
-                              ? `خصم ${money(totals.discountPercent, true)}٪ على المباخر`
-                              : `${totals.discountPercent}% burner discount`}
+                              ? `خصم ${money(totals.discountPercent, true)}٪ على القطع الفنية`
+                              : `${totals.discountPercent}% artwork discount`}
                           </span>
                           <span>− EGP {money(totals.discount, s.ar)}</span>
                         </div>
@@ -758,7 +758,7 @@ export function OrderCard({ order }: { order: PublicOrder }) {
             <img src={l.image} alt={l.name} />
             <span className="order-line-description">
               <span>
-                {money(l.quantity, ar)} × {ar ? products.find((p) => p.id === l.id)?.ar : l.name}
+                {money(l.quantity, ar)} × {ar ? l.arName || l.name : l.name}
               </span>
               {l.offer === 'b2g1' && (
                 <small className="offer-line">
@@ -767,15 +767,15 @@ export function OrderCard({ order }: { order: PublicOrder }) {
                       ? 'المبخرة المجانية المختارة'
                       : 'Your chosen free burner'
                     : ar
-                      ? 'المباخر المدفوعة'
+                      ? 'القطع الفنية المدفوعة'
                       : 'Paid burners'}
                 </small>
               )}
               {l.gift === 'incense-pack' && (
                 <small className="offer-line">
                   {ar
-                    ? 'عبوة بخور هدية مع كل مبخرة · ١٠ قطع في العبوة'
-                    : 'Free pack with every burner · 10 cones per pack'}
+                    ? 'عبوة بخور هدية مع كل قطعة فنية · ١٠ قطع في العبوة'
+                    : 'Free pack with every artwork · 10 cones per pack'}
                 </small>
               )}
               {l.offer === 'bogo' && (
@@ -811,8 +811,8 @@ export function OrderCard({ order }: { order: PublicOrder }) {
         <div className="order-discount">
           <span>
             {ar
-              ? `خصم ${money(order.discountPercent ?? 10, true)}٪ على المباخر`
-              : `${order.discountPercent ?? 10}% burner discount`}
+              ? `خصم ${money(order.discountPercent ?? 10, true)}٪ على القطع الفنية`
+              : `${order.discountPercent ?? 10}% artwork discount`}
           </span>
           <strong>− EGP {money(order.discount, ar)}</strong>
         </div>

@@ -21,6 +21,9 @@ import {
 } from 'lucide-react';
 import {
   products,
+  designs,
+  designFor,
+  variantsFor,
   restoreCart,
   BURNER_PROMOTION_ENABLED,
   catalogVersion,
@@ -107,7 +110,14 @@ export function StoreProvider({
         );
       const saved = JSON.parse(localStorage.getItem('deals-saved') || '[]');
       if (Array.isArray(saved))
-        setFavorites(saved.filter((id) => products.some((p) => p.id === id)));
+        setFavorites([
+          ...new Set(
+            saved.flatMap((id) => {
+              const found = products.find((p) => p.id === id);
+              return found ? [designFor(found).id] : [];
+            }),
+          ),
+        ]);
       setAr(localStorage.getItem('deals-language') === 'ar');
     } catch {}
     setReady(true);
@@ -244,7 +254,7 @@ export function StoreProvider({
     toast(
       ar
         ? p.offer === 'b2g1'
-          ? 'تمت إضافة عرض المباخر الثلاث إلى الحقيبة'
+          ? 'تمت إضافة عرض القطع الفنية الثلاث إلى الحقيبة'
           : 'تمت الإضافة إلى الحقيبة'
         : `${p.name}${p.offer === 'b2g1' ? ' offer' : ''} added to your bag`,
     );
@@ -552,16 +562,32 @@ function Dialog({
     </dialog>
   );
 }
-function ProductDetail({ product: p, close }: { product: Product; close: () => void }) {
+function ProductDetail({ product: initial, close }: { product: Product; close: () => void }) {
   const s = useStore(),
-    [image, setImage] = useState(p.image),
+    [selectedId, setSelectedId] = useState(initial.id),
+    [image, setImage] = useState(initial.image),
     [freeProductId, setFreeProductId] = useState(
-      s.cart.find((item) => item.id === p.id)?.freeProductId || p.id,
+      s.cart.find((item) => item.id === initial.id)?.freeProductId || initial.id,
     ),
     [secondProductId, setSecondProductId] = useState(
-      s.cart.find((item) => item.id === p.id)?.secondProductId || p.id,
+      s.cart.find((item) => item.id === initial.id)?.secondProductId || initial.id,
     ),
     [q, setQ] = useState(1);
+  const p = products.find((product) => product.id === selectedId)!;
+  const design = designFor(p);
+  const variants = variantsFor(p);
+  const heights = [...new Set(variants.map((variant) => variant.heightCm))].filter(
+    (height): height is number => height !== undefined,
+  );
+  const colourVariants = variants.filter((variant) => variant.heightCm === p.heightCm);
+  const photos = [p.image, ...(p.gallery || []), ...(p.alternate ? [p.alternate] : [])];
+  const chooseVariant = (variant: Product) => {
+    setSelectedId(variant.id);
+    setImage(variant.image);
+    setQ(1);
+    setFreeProductId(variant.id);
+    setSecondProductId(variant.id);
+  };
   const freeProduct = products.find((product) => product.id === freeProductId)!;
   const secondProduct = products.find((product) => product.id === secondProductId)!;
   const existingQuantity = s.cart.find((item) => item.id === p.id)?.quantity || 0;
@@ -574,15 +600,16 @@ function ProductDetail({ product: p, close }: { product: Product; close: () => v
         <X size={20} />
       </button>
       <div className="detail-image">
-        <img src={image} alt={p.name} />
-        {p.alternate && (
+        <img src={image} alt={s.ar ? p.ar : p.name} />
+        {photos.length > 1 && (
           <div className="thumbnails">
-            {[p.image, p.alternate].map((img) => (
+            {photos.map((img, index) => (
               <button
                 key={img}
                 className={img === image ? 'selected' : ''}
                 onClick={() => setImage(img)}
-                aria-label="View product photo"
+                aria-label={s.ar ? `عرض الصورة ${index + 1}` : `View product photo ${index + 1}`}
+                aria-pressed={img === image}
               >
                 <img src={img} alt="" />
               </button>
@@ -594,7 +621,72 @@ function ProductDetail({ product: p, close }: { product: Product; close: () => v
         <span className="eyebrow">
           {s.ar ? 'أشياء للحظات الهادئة' : 'OBJECTS FOR A SLOWER MOMENT'}
         </span>
-        <h2>{s.ar ? p.ar : p.name}</h2>
+        <h2>{s.ar ? design.ar : design.name}</h2>
+        {p.colour && (
+          <p className="selected-variant">
+            {s.ar ? p.colour.ar : p.colour.name} · {money(p.heightCm!, s.ar)} {s.ar ? 'سم' : 'cm'}
+          </p>
+        )}
+        {p.photoHeightCm && p.photoHeightCm !== p.heightCm && (
+          <p className="photo-size-note">
+            {s.ar
+              ? `الصورة للحجم ${p.photoHeightCm} سم؛ اختيارك ${p.heightCm} سم.`
+              : `Photo shows ${p.photoHeightCm} cm; your selection is ${p.heightCm} cm.`}
+          </p>
+        )}
+        {heights.length > 1 && (
+          <fieldset className="variant-choice">
+            <legend>
+              {s.ar ? 'اختر الحجم · السعر حسب الارتفاع' : 'Choose size · priced by height'}
+            </legend>
+            <div className="size-options">
+              {heights.map((height) => {
+                const matching =
+                  variants.find(
+                    (variant) => variant.heightCm === height && variant.colour?.id === p.colour?.id,
+                  ) || variants.find((variant) => variant.heightCm === height)!;
+                return (
+                  <button
+                    key={height}
+                    type="button"
+                    className={height === p.heightCm ? 'selected' : ''}
+                    aria-pressed={height === p.heightCm}
+                    onClick={() => chooseVariant(matching)}
+                  >
+                    <strong>
+                      {money(height, s.ar)} {s.ar ? 'سم' : 'cm'}
+                    </strong>
+                    <span>EGP {money(matching.price, s.ar)}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </fieldset>
+        )}
+        {p.colour && (
+          <fieldset className="variant-choice">
+            <legend>{s.ar ? 'اختر اللون' : 'Choose colour'}</legend>
+            <div className="colour-options">
+              {colourVariants.map((variant) => (
+                <button
+                  key={variant.id}
+                  type="button"
+                  aria-pressed={variant.id === p.id}
+                  className={variant.id === p.id ? 'selected' : ''}
+                  onClick={() => chooseVariant(variant)}
+                >
+                  <span className="colour-dot" style={{ background: variant.colour!.hex }} />
+                  {s.ar ? variant.colour!.ar : variant.colour!.name}
+                  {s.catalogLoaded &&
+                    s.maxQuantity(variant.id) <=
+                      (s.cart.find((item) => item.id === variant.id)?.quantity || 0) && (
+                      <small>{s.ar ? 'غير متاح' : 'Sold out'}</small>
+                    )}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+        )}
         {p.offer === 'b2g1' && (
           <span className="paid-piece-label">
             {s.ar ? 'المبخرة المدفوعة الأولى' : 'First paid burner'}
@@ -646,25 +738,25 @@ function ProductDetail({ product: p, close }: { product: Product; close: () => v
                 ? 'مخاريط بخور انسيابي'
                 : 'Backflow incense cones'
               : s.ar
-                ? 'مبخرة بخور انسيابي'
-                : 'Backflow incense burner'}
+                ? 'قطعة فنية للبخور الانسيابي'
+                : 'Backflow work of art'}
           </span>
           <span>
             <Package size={17} />
             {p.category === 'incense'
               ? s.ar
-                ? '١٠ قطع في العبوة · المبخرة تباع منفصلة'
-                : '10 pieces per pack · burner sold separately'
+                ? '١٠ قطع في العبوة · القطعة الفنية تباع منفصلة'
+                : '10 pieces per pack · artwork sold separately'
               : s.ar
-                ? 'عبوة بخور هدية · ١٠ قطع مع كل مبخرة'
-                : 'Free incense pack · 10 pieces with every burner'}
+                ? 'عبوة بخور هدية · ١٠ قطع مع كل قطعة فنية'
+                : 'Free incense pack · 10 pieces with every artwork'}
           </span>
         </div>
         {includesIncensePack(p) && (
           <p className="pack-note">
             {s.ar
-              ? `خصم ${money(BURNER_DISCOUNT_PERCENT, true)}٪ على المباخر عند شراء مبخرتين أو أكثر. يُضاف تلقائيًا في الحقيبة.`
-              : `${BURNER_DISCOUNT_PERCENT}% off burners when you buy two or more. Applied automatically in your bag.`}
+              ? `خصم ${money(BURNER_DISCOUNT_PERCENT, true)}٪ على القطع الفنية عند شراء قطعتين أو أكثر. يُضاف تلقائيًا في الحقيبة.`
+              : `${BURNER_DISCOUNT_PERCENT}% off artworks when you buy two or more. Applied automatically in your bag.`}
           </p>
         )}
         {p.offer === 'b2g1' && (
@@ -736,7 +828,7 @@ function ProductDetail({ product: p, close }: { product: Product; close: () => v
             {available
               ? s.ar
                 ? p.offer
-                  ? 'أضف عرض المباخر الثلاث'
+                  ? 'أضف عرض القطع الفنية الثلاث'
                   : 'أضف للحقيبة'
                 : p.offer
                   ? 'Add offer to bag'
@@ -747,8 +839,8 @@ function ProductDetail({ product: p, close }: { product: Product; close: () => v
             <ShoppingBag size={18} />
           </button>
           <button
-            className={`icon-button favorite-detail ${s.favorites.includes(p.id) ? 'active' : ''}`}
-            onClick={() => s.toggleFavorite(p.id)}
+            className={`icon-button favorite-detail ${s.favorites.includes(design.id) ? 'active' : ''}`}
+            onClick={() => s.toggleFavorite(design.id)}
             aria-label="Save product"
           >
             <Heart size={21} />
@@ -798,7 +890,7 @@ function ProductDetail({ product: p, close }: { product: Product; close: () => v
           </summary>
           <p>
             {s.ar
-              ? 'ضع المبخرة على سطح مقاوم للحرارة وفي مكان جيد التهوية. استخدم مخاريط البخور الانسيابي ذات الفتحة السفلية. أبقها بعيدًا عن الأطفال والحيوانات ولا تتركها مشتعلة دون مراقبة.'
+              ? 'ضع القطعة على سطح مقاوم للحرارة وفي مكان جيد التهوية. استخدم مخاريط البخور الانسيابي ذات الفتحة السفلية. أبقها بعيدًا عن الأطفال والحيوانات ولا تتركها مشتعلة دون مراقبة.'
               : 'Place on a heat-resistant surface in a ventilated room. Use hollow-bottom backflow incense cones. Keep away from children and pets, and never leave burning incense unattended.'}
           </p>
         </details>
@@ -1163,8 +1255,8 @@ function Bag({ close }: { close: () => void }) {
                 <div className="discount-total">
                   <span>
                     {s.ar
-                      ? `خصم ${money(totals.discountPercent, true)}٪ على المباخر`
-                      : `${totals.discountPercent}% burner discount`}
+                      ? `خصم ${money(totals.discountPercent, true)}٪ على القطع الفنية`
+                      : `${totals.discountPercent}% artwork discount`}
                   </span>
                   <strong>− EGP {money(totals.discount, s.ar)}</strong>
                 </div>
@@ -1216,8 +1308,8 @@ export function IncludedIncense({ quantity }: { quantity: number }) {
         </strong>
         <p>
           {s.ar
-            ? `${money(quantity * 10, true)} قطعة · عبوة مع كل مبخرة`
-            : `${quantity * 10} cones · one pack with every burner`}
+            ? `${money(quantity * 10, true)} قطعة · عبوة مع كل قطعة فنية`
+            : `${quantity * 10} cones · one pack with every artwork`}
         </p>
       </div>
       <span>{s.ar ? 'مجانًا' : 'FREE'}</span>
@@ -1239,7 +1331,7 @@ function Saved({ close }: { close: () => void }) {
       </div>
       {s.favorites.length ? (
         <div className="saved-list">
-          {products
+          {designs
             .filter((p) => s.favorites.includes(p.id))
             .map((p) => (
               <div className="saved-item" key={p.id}>
@@ -1260,12 +1352,12 @@ function Saved({ close }: { close: () => void }) {
                   <OfferSummary product={p} />
                   <button
                     className="text-button"
-                    onClick={() => (p.offer ? s.openProduct(p) : s.add(p.id))}
+                    onClick={() => (p.category !== 'incense' ? s.openProduct(p) : s.add(p.id))}
                   >
-                    {p.offer
+                    {p.category !== 'incense'
                       ? s.ar
-                        ? 'اختر تصميمَي القطعتين الثانية والمجانية'
-                        : 'Choose your second and free designs'
+                        ? 'اختر اللون والحجم'
+                        : 'Choose colour & size'
                       : s.ar
                         ? 'أضف للحقيبة'
                         : 'Add to bag'}

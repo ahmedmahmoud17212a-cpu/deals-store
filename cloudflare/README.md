@@ -8,7 +8,24 @@ The Worker only proxies the fixed Netlify origin `https://deals-egypt-rituals.ne
 
 Free-burner promotions are disabled in the current source. Netlify deployment `6ac81385fe888b0008ad9162`, built from runtime commit `0457e93bbea6cf4df90b7da0f7089e76cbbc76fd`, was published and ready at `2026-10-08T22:05:33.539Z`. Previous deployment `6ac80fa208cadc000810b947` used Buy 2 Get 1 Free and is historical.
 
-Products are sold individually: Ember Flow EGP 749, Obsidian Cascade 649, Mountain Mist 549, Midnight Falls 699, Golden Ritual Set 899, Lotus Flow 849, Gilded Falls 799, Ruby Falls 749, and incense EGP 199 per 10-piece pack. Quantities reserve only purchased units. Delivery remains EGP 65 across Egypt, free from products subtotal EGP 1,500, estimated in 1–3 business days. Previous order snapshots and current physical stock are preserved.
+The collection has **seven artwork designs and one incense card**, with **25 individual colour/size SKUs**. Customers choose a design, then its colour and height. Prices follow the size, identical across its colours, and use Baba’s exact quoted amounts. Mountain Mist remains the owner-approved EGP 270.
+
+| Design | Height | Price | Colours |
+| --- | --- | ---: | --- |
+| Ember Flow | 26 cm | EGP 680 | Ruby |
+| Cascade | 28 cm | EGP 750 | Black, gold, silver, ruby, turquoise |
+| Mountain Mist | 9 cm | EGP 270 | Black |
+| Midnight Falls | 23 cm / 18 cm | EGP 560 / 430 | Black and ruby at 23 cm; black at 18 cm |
+| Teardrop | 20 cm | EGP 530 | Gold, bronze, ruby, turquoise |
+| Pineapple | 28 cm / 20 cm | EGP 830 / 680 | Gold, black, silver in both sizes |
+| Falls | 27 cm / 17 cm | EGP 650 / 470 | Ruby, gold, turquoise at 27 cm; black at 17 cm |
+| Extra incense | 10 cones | EGP 120 | One pack |
+
+Every artwork includes **one free 10-cone incense pack**. Buying **two or more paid artworks** automatically saves **10% on the artwork subtotal**; paid extra packs and delivery are not discounted. Included and separately purchased packs share the existing incense inventory. Delivery is EGP 65 across Egypt, free from the net products subtotal of EGP 1,500 after discounts, estimated in 1–3 business days.
+
+Migration `202610090004_colour_sizes.sql` adds **seven units for each of 16 new colour/size SKUs**, without resetting existing stock or altering saved orders. Pineapple 20 cm choices explicitly disclose that the reference photograph shows 28 cm. Selected colour, height, price, image and bilingual names are saved in new order lines. Previous orders retain their original snapshots.
+
+English and Arabic descriptions present backflow as sculpture, describe its tactile finish, and highlight carefully made hollow-core incense cones. “Available only in Egypt” describes the store’s availability. Free-artwork promotions remain disabled.
 
 Studio requires a cancellation reason, previews the message, and includes the stored reason in the customer's cancellation email and tracking. Mail uses the private approved sender credential and a durable PostgreSQL outbox. The owner reviews Studio and arranges delivery manually. See [../VERIFICATION.md](../VERIFICATION.md), [../DEPLOYMENT.md](../DEPLOYMENT.md), and [../EMAIL-SETUP.md](../EMAIL-SETUP.md).
 

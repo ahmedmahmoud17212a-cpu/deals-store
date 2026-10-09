@@ -16,6 +16,8 @@ import {
 } from 'lucide-react';
 import {
   products,
+  designs,
+  variantsFor,
   money,
   BURNER_PROMOTION_ENABLED,
   BURNER_DISCOUNT_PERCENT,
@@ -26,23 +28,42 @@ import { Footer, Header, useStore } from './store-provider';
 
 const filters = [
   { id: 'all', en: 'All pieces', ar: 'كل القطع' },
-  { id: 'obsidian', en: 'Obsidian', ar: 'أوبسيديان' },
-  { id: 'gilded', en: 'Gold accents', ar: 'لمسات ذهبية' },
+  { id: 'obsidian', en: 'Black', ar: 'أسود' },
+  { id: 'gilded', en: 'Metallic finishes', ar: 'لمسات معدنية' },
   { id: 'ruby', en: 'Ruby', ar: 'ياقوت' },
-  { id: 'sets', en: 'Ritual sets', ar: 'أطقم الطقوس' },
+  { id: 'sets', en: 'Gift ideas', ar: 'هدايا مميزة' },
   { id: 'incense', en: 'Incense', ar: 'بخور' },
 ];
 export function Storefront() {
   const s = useStore(),
     [category, setCategory] = useState('all'),
     [sort, setSort] = useState('featured');
-  const filtered = products
+  const filtered = designs
     .filter(
       (p) =>
-        (category === 'all' || p.category === category) &&
-        `${p.name} ${p.ar} ${p.description}`.toLowerCase().includes(s.query.toLowerCase()),
+        (category === 'all' ||
+          (category === 'incense'
+            ? p.category === 'incense'
+            : variantsFor(p).some((variant) =>
+                category === 'sets'
+                  ? ['pineapple', 'teardrop'].includes(variant.designId || '')
+                  : category === 'obsidian'
+                    ? variant.colour?.id === 'black'
+                    : category === 'gilded'
+                      ? ['gold', 'silver', 'bronze'].includes(variant.colour?.id || '')
+                      : variant.colour?.id === 'red',
+              ))) &&
+        `${p.name} ${p.ar} ${p.description} ${variantsFor(p)
+          .map((variant) => `${variant.name} ${variant.ar}`)
+          .join(' ')}`
+          .toLowerCase()
+          .includes(s.query.toLowerCase()),
     )
-    .sort((a, b) => (sort === 'low' ? a.price - b.price : sort === 'high' ? b.price - a.price : 0));
+    .sort((a, b) => {
+      const aPrice = Math.min(...variantsFor(a).map((variant) => variant.price));
+      const bPrice = Math.min(...variantsFor(b).map((variant) => variant.price));
+      return sort === 'low' ? aPrice - bPrice : sort === 'high' ? bPrice - aPrice : 0;
+    });
   return (
     <>
       <Header />
@@ -78,8 +99,8 @@ export function Storefront() {
               </h1>
               <p className="hero-description">
                 {s.ar
-                  ? 'مش مجرد مبخرة — قطعة فنية تضيف لمسة جمال لركنك المفضل. اكتشف مباخر الشلال بتصاميم وأحجام متنوعة، مع عبوة بخور هدية لكل مبخرة.'
-                  : 'More than a burner—a sculptural waterfall for your favorite corner. Discover distinctive designs and sizes, with a free incense pack for every burner.'}
+                  ? 'البخور الانسيابي كعمل فني. تفاصيل منحوتة وملمس ممتع ودخان ينساب كالشلال. متاحة في مصر فقط، مع بخور مصنوع بعناية هدية لكل قطعة.'
+                  : 'Backflow, as a work of art. Sculptural details, a beautifully tactile finish, and smoke that flows like a waterfall. Available only in Egypt, with carefully made incense included in every piece.'}
               </p>
               <div className="hero-cta">
                 <a href="#collection" className="button primary">
@@ -102,7 +123,7 @@ export function Storefront() {
                         ? 'اشترِ اثنتين واحصل على الثالثة مجانًا.'
                         : 'Buy 2, get 1 free.'
                       : s.ar
-                        ? 'اختر مبخرتين ووفر ١٠٪.'
+                        ? 'اختر قطعتين ووفر ١٠٪.'
                         : 'Choose two. Save 10%.'}
                   </strong>
                   <span>
@@ -111,8 +132,8 @@ export function Storefront() {
                         ? 'اختر التصاميم الثلاثة من جميع مباخرنا؛ ادفع سعر قطعتين فقط.'
                         : 'Choose all three designs from our burners; pay for two pieces.'
                       : s.ar
-                        ? 'خصم تلقائي على المباخر عند شراء اثنتين أو أكثر؛ مع عبوة بخور هدية لكل مبخرة.'
-                        : 'Automatic savings on two or more burners. A free incense pack with each.'}
+                        ? 'خصم تلقائي على القطع الفنية عند شراء اثنتين أو أكثر؛ مع عبوة بخور هدية لكل قطعة فنية.'
+                        : 'Automatic 10% savings on two or more artworks. One free incense pack with each.'}
                   </span>
                 </div>
               </div>
@@ -132,10 +153,10 @@ export function Storefront() {
               </div>
               <button
                 className="hero-small-photo"
-                onClick={() => s.openProduct(products[1])}
-                aria-label="Discover Obsidian Cascade"
+                onClick={() => s.openProduct(designs[1])}
+                aria-label="Discover Cascade"
               >
-                <img src="/products/obsidian.jpg" alt="Obsidian Cascade incense burner" />
+                <img src={designs[1].image} alt="Cascade backflow artwork" />
                 <span>
                   {s.ar ? 'أوبسيديان' : 'Obsidian'}
                   <ArrowUpRight size={19} />
@@ -146,7 +167,7 @@ export function Storefront() {
                 <span>{s.ar ? 'استرخِ قليلاً' : 'TAKE IT SLOW'}</span>
                 <i>make room for calm</i>
               </div>
-              <button className="hero-feature" onClick={() => s.openProduct(products[0])}>
+              <button className="hero-feature" onClick={() => s.openProduct(designs[0])}>
                 <div>
                   <span>
                     {BURNER_PROMOTION_ENABLED
@@ -158,7 +179,7 @@ export function Storefront() {
                         : 'THE SIGNATURE PIECE'}
                   </span>
                   <strong>
-                    {s.ar ? products[0].ar : products[0].name}{' '}
+                    {s.ar ? designs[0].ar : designs[0].name}{' '}
                     <small>
                       EGP {money(products[0].price, s.ar)} {s.ar ? '/ قطعة' : '/ piece'}
                       {BURNER_PROMOTION_ENABLED && (
@@ -211,7 +232,7 @@ export function Storefront() {
             <div>
               <Gift size={22} />
               <span>
-                {s.ar ? 'بخور هدية مع كل مبخرة' : 'A little gift with every burner'}
+                {s.ar ? 'بخور هدية مع كل قطعة فنية' : 'A little gift with every artwork'}
                 <small>
                   {s.ar ? 'عبوة بخور انسيابي · ١٠ قطع' : 'One backflow incense pack · 10 cones'}
                 </small>
@@ -226,6 +247,45 @@ export function Storefront() {
             </div>
           </div>
         </div>
+        <section
+          className="artwork-story container"
+          aria-label={s.ar ? 'فن الانسياب' : 'The art of backflow'}
+        >
+          <div>
+            <span className="eyebrow">{s.ar ? 'متاحة في مصر فقط' : 'AVAILABLE ONLY IN EGYPT'}</span>
+            <h2>
+              {s.ar ? (
+                <>
+                  فن يُرى. <em>وجمال يُلمس.</em>
+                </>
+              ) : (
+                <>
+                  Art to admire. <em>Details to feel.</em>
+                </>
+              )}
+            </h2>
+            <p>
+              {s.ar
+                ? 'منحنيات منحوتة ولمسات لامعة وتفاصيل بارزة تمنح كل قطعة حضورًا مميزًا. استمتع بملمسها وهي باردة، ثم شاهدها تتحول مع الدخان إلى شلال متحرك. اختر اللون الذي تحبه والحجم الذي يناسب ركنك.'
+                : 'Sculpted curves, lustrous finishes and raised details give every piece a distinctive presence. Enjoy its tactile surface while cool, then watch backflow smoke turn the sculpture into a moving waterfall. Choose the colour you love and the size your space calls for.'}
+            </p>
+          </div>
+          <div className="incense-story">
+            <img
+              src="/products/incense.png"
+              alt="Magic Incense pack with ten backflow cones"
+              loading="lazy"
+            />
+            <div>
+              <h3>{s.ar ? 'عناية في كل مخروط.' : 'Care in every cone.'}</h3>
+              <p>
+                {s.ar
+                  ? 'بخور مصنوع بعناية ودقة، بقلب مجوف يوجه الدخان إلى الأسفل. مع كل قطعة عبوة من عشرة مخاريط هدية؛ لأن جمال الطقس يبدأ من أصغر تفاصيله.'
+                  : 'Carefully made with precision, each hollow-core cone guides the smoke down through your artwork. Ten cones come free with every piece, because a beautiful ritual begins with the smallest details.'}
+              </p>
+            </div>
+          </div>
+        </section>
         {BURNER_PROMOTION_ENABLED && (
           <section
             className="offer-banner container"
@@ -276,8 +336,8 @@ export function Storefront() {
             </div>
             <p>
               {s.ar
-                ? 'قطع منحوتة. تفاصيل مدروسة. لمسة مميزة لزواياك المفضلة.'
-                : 'Sculptural forms. Thoughtful details. Something a little special for your everyday.'}
+                ? 'اختر التصميم ثم اللون والحجم. السعر حسب الحجم؛ ومع كل قطعة عشرة مخاريط بخور انسيابي مصنوعة بعناية.'
+                : 'Choose a sculpture, then its colour and size. Prices follow the size; every artwork includes ten carefully made backflow cones.'}
             </p>
           </div>
           <div className="collection-controls">
@@ -289,7 +349,7 @@ export function Storefront() {
                   onClick={() => setCategory(f.id)}
                 >
                   {s.ar ? f.ar : f.en}
-                  {f.id === 'all' && <span>{products.length.toString().padStart(2, '0')}</span>}
+                  {f.id === 'all' && <span>{designs.length.toString().padStart(2, '0')}</span>}
                 </button>
               ))}
             </div>
@@ -360,7 +420,7 @@ export function Storefront() {
             <div className="ritual-image">
               <img
                 src="/products/midnight.jpg"
-                alt="Smoke cascading through the Midnight Falls burner"
+                alt="Smoke cascading through the Midnight Falls artwork"
                 loading="lazy"
               />
               <span className="ritual-image-caption">THE ART OF DOING A LITTLE LESS.</span>
@@ -417,7 +477,7 @@ export function Storefront() {
                     en: 'Take a little time',
                     ar: 'خذ لحظتك',
                     text: 'Stay nearby, breathe easy, and enjoy the flow.',
-                    arText: 'ابقَ بجوار المبخرة واستمتع بانسياب الدخان.',
+                    arText: 'ابقَ بجوار القطعة واستمتع بانسياب الدخان.',
                   },
                 ].map((step) => (
                   <div key={step.n}>
@@ -461,24 +521,24 @@ export function Storefront() {
           <div className="faq-list">
             {[
               {
-                en: 'What makes these burners different?',
-                ar: 'ما الذي يميز هذه المباخر؟',
-                text: 'Backflow incense cones have a small hole underneath. Their smoke flows down through the burner, creating the waterfall effect shown in the photographs.',
+                en: 'What makes backflow art special?',
+                ar: 'ما الذي يميز فن البخور الانسيابي؟',
+                text: 'Each piece is a sculpture you can enjoy with or without incense. Its smooth finish and raised details feel beautiful to the touch. A carefully made hollow-bottom backflow cone sends smoke down through the sculpted channels, bringing the artwork to life.',
                 arText:
-                  'مخاريط البخور الانسيابي بها فتحة صغيرة أسفلها. يتدفق الدخان عبر المبخرة ليصنع تأثير الشلال الظاهر في الصور.',
+                  'كل قطعة منحوتة جميلة مع البخور أو بدونه. ملمس ناعم وتفاصيل بارزة ممتعة للمس. مخروط البخور الانسيابي المصنوع بعناية يوجه الدخان عبر القنوات المنحوتة ليمنح القطعة حركة ساحرة.',
               },
               {
                 en: 'Are incense cones included?',
                 ar: 'هل تشمل مخاريط البخور؟',
-                text: `Yes. Every burner, including the Golden Ritual Set and Mountain Mist, comes with one free pack of 10 backflow incense cones. Two burners include two packs. Extra packs are sold separately for EGP ${money(products.find((p) => p.id === 'incense-10')!.price)} each. Included and extra packs are shown separately in your order.`,
-                arText: `نعم. مع كل مبخرة، بما فيها طقم الطقوس الذهبي وضباب الجبل، عبوة هدية تحتوي على ١٠ مخاريط بخور انسيابي. عند شراء مبخرتين تحصل على عبوتين. العبوات الإضافية تباع منفصلة بسعر ${money(products.find((p) => p.id === 'incense-10')!.price, true)} ج.م للعبوة. تظهر العبوات الهدية والإضافية بشكل منفصل في طلبك.`,
+                text: `Yes. Every artwork, in every colour and size, comes with one free pack of 10 backflow incense cones. Two artworks include two packs. Extra packs are sold separately for EGP ${money(products.find((p) => p.id === 'incense-10')!.price)} each. Included and extra packs are shown separately in your order.`,
+                arText: `نعم. مع كل قطعة فنية، بكل ألوانها وأحجامها، عبوة هدية تحتوي على ١٠ مخاريط بخور انسيابي. عند شراء قطعتين تحصل على عبوتين. العبوات الإضافية تباع منفصلة بسعر ${money(products.find((p) => p.id === 'incense-10')!.price, true)} ج.م للعبوة. تظهر العبوات الهدية والإضافية بشكل منفصل في طلبك.`,
               },
               {
                 en: 'How do I get 10% off?',
                 ar: 'كيف أحصل على خصم ١٠٪؟',
-                text: `Buy two or more burners, in the same or different designs, and ${BURNER_DISCOUNT_PERCENT}% comes off the burner subtotal automatically. Extra incense packs and delivery are not discounted. Your bag and checkout show the saving. This is a price discount, not a free-burner offer.`,
+                text: `Buy two or more artworks, in the same or different designs, and ${BURNER_DISCOUNT_PERCENT}% comes off the artwork subtotal automatically. Extra incense packs and delivery are not discounted. Your bag and checkout show the saving. The selected colour and size are listed clearly in your order.`,
                 arText:
-                  'اشترِ مبخرتين أو أكثر، من نفس التصميم أو تصاميم مختلفة، لتحصل تلقائيًا على خصم ١٠٪ على مجموع أسعار المباخر. العبوات الإضافية والشحن لا يشملها الخصم. يظهر المبلغ الذي وفرته في الحقيبة وعند إتمام الطلب. هذا خصم على السعر وليس عرض مبخرة مجانية.',
+                  'اشترِ قطعتين أو أكثر، من نفس التصميم أو تصاميم مختلفة، لتحصل تلقائيًا على خصم ١٠٪ على مجموع أسعار القطع الفنية. العبوات الإضافية والشحن لا يشملها الخصم. يظهر المبلغ الذي وفرته في الحقيبة وعند إتمام الطلب.',
               },
               ...(BURNER_PROMOTION_ENABLED
                 ? [
@@ -507,9 +567,9 @@ export function Storefront() {
               {
                 en: 'How do I care for my piece?',
                 ar: 'كيف أعتني بقطعتى؟',
-                text: 'Let the burner cool completely before cleaning. Wipe away residue gently with a soft cloth. Keep it on a stable, heat-resistant surface, away from children and pets. Never leave burning incense unattended.',
+                text: 'Let the artwork cool completely before cleaning. Wipe away residue gently with a soft cloth. Keep it on a stable, heat-resistant surface, away from children and pets. Never leave burning incense unattended.',
                 arText:
-                  'اترك المبخرة تبرد تمامًا قبل التنظيف. امسح البقايا برفق بقطعة قماش ناعمة. ضعها على سطح ثابت مقاوم للحرارة بعيدًا عن الأطفال والحيوانات. لا تترك البخور مشتعلاً دون مراقبة.',
+                  'اترك القطعة تبرد تمامًا قبل التنظيف. امسح البقايا برفق بقطعة قماش ناعمة. ضعها على سطح ثابت مقاوم للحرارة بعيدًا عن الأطفال والحيوانات. لا تترك البخور مشتعلاً دون مراقبة.',
               },
             ].map((f) => (
               <details key={f.en}>
@@ -555,6 +615,10 @@ export function Storefront() {
   );
 }
 function ProductCard({ product: p, index }: { product: Product; index: number }) {
+  const variants = variantsFor(p);
+  const price = Math.min(...variants.map((variant) => variant.price));
+  const heights = [...new Set(variants.map((variant) => variant.heightCm))];
+  const colourCount = new Set(variants.map((variant) => variant.colour?.id)).size;
   const s = useStore(),
     saved = s.favorites.includes(p.id),
     available = p.offer
@@ -565,7 +629,11 @@ function ProductCard({ product: p, index }: { product: Product; index: number })
               (free) => free.offer === 'b2g1' && s.maxQuantity(p.id, free.id, second.id) > 0,
             ),
         )
-      : s.maxQuantity(p.id) > 0;
+      : variants.some(
+          (variant) =>
+            s.maxQuantity(variant.id) >
+            (s.cart.find((item) => item.id === variant.id)?.quantity || 0),
+        );
   return (
     <article className="product-card">
       <div className="product-photo">
@@ -611,18 +679,28 @@ function ProductCard({ product: p, index }: { product: Product; index: number })
                 ? 'RITUAL SET'
                 : p.category === 'incense'
                   ? 'INCENSE · 10 PIECES'
-                  : 'BACKFLOW INCENSE'}
+                  : 'BACKFLOW ARTWORK'}
           </span>
           <button className="product-name" onClick={() => s.openProduct(p)}>
             {s.ar ? p.ar : p.name}
           </button>
           {p.heightCm && (
             <span className="product-height">
-              {s.ar ? `الارتفاع ${money(p.heightCm, true)} سم` : `${p.heightCm} cm tall`}
+              {heights.map((height) => money(height!, s.ar)).join(' / ')} {s.ar ? 'سم' : 'cm'}
             </span>
           )}
+          {p.colour && (
+            <small className="product-colours">
+              {s.ar
+                ? `${money(colourCount, true)} ألوان${heights.length > 1 ? ` · ${money(heights.length, true)} أحجام` : ''}`
+                : `${colourCount} ${colourCount === 1 ? 'colour' : 'colours'}${heights.length > 1 ? ` · ${heights.length} sizes` : ''}`}
+            </small>
+          )}
           <p className="product-price">
-            <span>EGP</span> {money(p.price, s.ar)}
+            {variants.some((variant) => variant.price !== price) && (
+              <small>{s.ar ? 'من ' : 'From '}</small>
+            )}
+            <span>EGP</span> {money(price, s.ar)}
             <small>
               {p.offer
                 ? s.ar
@@ -658,10 +736,12 @@ function ProductCard({ product: p, index }: { product: Product; index: number })
                 : `Choose second paid and free burners with ${p.name}`
               : s.ar
                 ? `أضف ${p.ar} للحقيبة`
-                : `Add ${p.name} to bag`
+                : p.category === 'incense'
+                  ? `Add ${p.name} to bag`
+                  : `Choose colour and size for ${p.name}`
           }
           disabled={!available}
-          onClick={() => (p.offer ? s.openProduct(p) : s.add(p.id))}
+          onClick={() => (p.category !== 'incense' ? s.openProduct(p) : s.add(p.id))}
         >
           {available ? <Plus size={21} /> : <span>×</span>}
         </button>

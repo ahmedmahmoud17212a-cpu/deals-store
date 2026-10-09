@@ -224,8 +224,8 @@ test('cancelling a discounted burner order restores included and separately paid
     'mountain-mist': 1,
   });
   assert.deepEqual(saved.lines, snapshot.lines);
-  assert.equal(saved.discount, 101.9);
-  assert.equal(saved.total, 1102.1);
+  assert.equal(saved.discount, 95);
+  assert.equal(saved.total, 1040);
   await changeStatusInTransaction(tx, saved.id, 'cancelled', { code: 'item_unavailable' });
   assert.deepEqual(Object.fromEntries(restored), {
     'ember-flow': 1,

@@ -32,8 +32,8 @@ export function Policies() {
           <h2>{ar ? 'البخور الهدية والخصم' : 'Included incense & savings'}</h2>
           <p>
             {ar
-              ? 'مع كل مبخرة عبوة بخور هدية تحتوي على ١٠ قطع. العبوات الإضافية تباع منفصلة بسعر ١٢٠ ج.م للعبوة. عند شراء مبخرتين أو أكثر، يضاف تلقائيًا خصم ١٠٪ على مجموع أسعار المباخر فقط؛ العبوات الإضافية والشحن لا يشملها الخصم. الهدية والعبوات الإضافية والخصم تظهر في حقيبتك وطلبك.'
-              : 'Every burner comes with one free 10-piece incense pack. Extra packs are sold separately for EGP 120 each. Buying two or more burners automatically takes 10% off the burner subtotal only; extra packs and delivery are not discounted. Included packs, extra purchases and savings are shown in your bag and order.'}
+              ? 'مع كل قطعة فنية عبوة بخور هدية تحتوي على ١٠ قطع. العبوات الإضافية تباع منفصلة بسعر ١٢٠ ج.م للعبوة. عند شراء قطعتين فنيتين أو أكثر، يضاف تلقائيًا خصم ١٠٪ على مجموع أسعار القطع الفنية فقط؛ العبوات الإضافية والشحن لا يشملها الخصم. الهدية والعبوات الإضافية والخصم تظهر في حقيبتك وطلبك.'
+              : 'Every artwork comes with one free 10-piece incense pack. Extra packs are sold separately for EGP 120 each. Buying two or more artworks automatically takes 10% off the artwork subtotal only; extra packs and delivery are not discounted. Included packs, extra purchases and savings are shown in your bag and order.'}
           </p>
           <h2>{ar ? 'الدفع' : 'Payments'}</h2>
           <p>
@@ -54,8 +54,8 @@ export function Policies() {
           <h2>{ar ? 'العناية والاستخدام' : 'Care & use'}</h2>
           <p>
             {ar
-              ? 'استخدم مخاريط بخور انسيابي ذات فتحة في الأسفل للحصول على تأثير الشلال. ضع المبخرة على سطح ثابت مقاوم للحرارة في مكان جيد التهوية. أبقها بعيدًا عن المواد القابلة للاشتعال والأطفال والحيوانات الأليفة. لا تترك البخور مشتعلاً دون مراقبة، واترك المبخرة تبرد تمامًا قبل لمسها أو تنظيفها.'
-              : 'Use hollow-bottom backflow incense cones for the waterfall effect. Place the burner on a stable, heat-resistant surface in a ventilated area. Keep away from flammable items, children, and pets. Never leave burning incense unattended. Allow it to cool completely before handling or cleaning.'}
+              ? 'استخدم مخاريط بخور انسيابي ذات فتحة في الأسفل للحصول على تأثير الشلال. ضع القطعة على سطح ثابت مقاوم للحرارة في مكان جيد التهوية. أبقها بعيدًا عن المواد القابلة للاشتعال والأطفال والحيوانات الأليفة. لا تترك البخور مشتعلاً دون مراقبة، واترك القطعة تبرد تمامًا قبل لمسها أو تنظيفها.'
+              : 'Use hollow-bottom backflow incense cones for the waterfall effect. Place the artwork on a stable, heat-resistant surface in a ventilated area. Keep away from flammable items, children, and pets. Never leave burning incense unattended. Allow it to cool completely before handling or cleaning.'}
           </p>
           <h2>{ar ? 'معلوماتك' : 'Your information'}</h2>
           <p>
