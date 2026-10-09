@@ -1615,9 +1615,11 @@ summary::-webkit-details-marker {
   border-radius: 6px;
   font-size: 11px;
 }
-.bag-summary > div:first-child {
+.bag-summary > div:not(.bag-payment) {
   display: flex;
   justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 8px;
   font-size: 14px;
 }
 .bag-summary > p {

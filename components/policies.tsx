@@ -26,8 +26,14 @@ export function Policies() {
           <h2>{ar ? 'التوصيل' : 'Delivery'}</h2>
           <p>
             {ar
-              ? `نوصل إلى جميع أنحاء مصر مقابل ${money(SHIPPING, true)} ج.م. الشحن مجاني للطلبات التي يبلغ مجموع منتجاتها ${money(FREE_SHIPPING, true)} ج.م أو أكثر. التوصيل المتوقع خلال ١–٣ أيام عمل.`
-              : `We deliver across Egypt for EGP ${money(SHIPPING)}. Delivery is free for orders with a product subtotal of EGP ${money(FREE_SHIPPING)} or more. Estimated delivery time is 1–3 business days.`}
+              ? `نوصل إلى جميع أنحاء مصر مقابل ${money(SHIPPING, true)} ج.م. الشحن مجاني عندما يبلغ مجموع المنتجات بعد الخصم ${money(FREE_SHIPPING, true)} ج.م أو أكثر. التوصيل المتوقع خلال ١–٣ أيام عمل.`
+              : `We deliver across Egypt for EGP ${money(SHIPPING)}. Delivery is free when the product subtotal after discounts is EGP ${money(FREE_SHIPPING)} or more. Estimated delivery time is 1–3 business days.`}
+          </p>
+          <h2>{ar ? 'البخور الهدية والخصم' : 'Included incense & savings'}</h2>
+          <p>
+            {ar
+              ? 'مع كل مبخرة عبوة بخور هدية تحتوي على ١٠ قطع. العبوات الإضافية تباع منفصلة بسعر ١٢٠ ج.م للعبوة. عند شراء مبخرتين أو أكثر، يضاف تلقائيًا خصم ١٠٪ على مجموع أسعار المباخر فقط؛ العبوات الإضافية والشحن لا يشملها الخصم. الهدية والعبوات الإضافية والخصم تظهر في حقيبتك وطلبك.'
+              : 'Every burner comes with one free 10-piece incense pack. Extra packs are sold separately for EGP 120 each. Buying two or more burners automatically takes 10% off the burner subtotal only; extra packs and delivery are not discounted. Included packs, extra purchases and savings are shown in your bag and order.'}
           </p>
           <h2>{ar ? 'الدفع' : 'Payments'}</h2>
           <p>

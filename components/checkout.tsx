@@ -196,8 +196,8 @@ export function Checkout() {
                     <Truck size={20} />
                     <p>
                       {s.ar
-                        ? 'التوصيل إلى جميع أنحاء مصر مقابل ٦٥ ج.م، خلال ١–٣ أيام عمل تقديريًا. شحن مجاني للطلبات من ١٬٥٠٠ ج.م.'
-                        : 'Delivery across Egypt is EGP 65, estimated in 1–3 business days. Free delivery on orders from EGP 1,500.'}
+                        ? 'التوصيل إلى جميع أنحاء مصر مقابل ٦٥ ج.م، خلال ١–٣ أيام عمل تقديريًا. شحن مجاني من مجموع منتجات ١٬٥٠٠ ج.م بعد الخصم.'
+                        : 'Delivery across Egypt is EGP 65, estimated in 1–3 business days. Free delivery from a products subtotal of EGP 1,500 after discounts.'}
                     </p>
                   </div>
                   {catalogNotice ? (

@@ -396,7 +396,9 @@ export function Header() {
       <div className="announcement">
         <span>{s.ar ? 'طقوس صغيرة. لحظات جميلة.' : 'Little rituals. Lovely moments.'}</span>
         <span>
-          {s.ar ? 'شحن مجاني للطلبات من ١٬٥٠٠ ج.م' : 'Free delivery on orders from EGP 1,500'}{' '}
+          {s.ar
+            ? 'شحن مجاني من ١٬٥٠٠ ج.م بعد الخصم'
+            : 'Free delivery from EGP 1,500 after discounts'}{' '}
           <ArrowUpRight size={13} />
         </span>
       </div>
@@ -786,8 +788,8 @@ function ProductDetail({ product: p, close }: { product: Product; close: () => v
         <p className="detail-delivery">
           <Truck size={17} />
           {s.ar
-            ? 'مصر · ٦٥ ج.م · التوصيل المتوقع خلال ١–٣ أيام عمل؛ مجانًا من ١٬٥٠٠ ج.م'
-            : 'Egypt · EGP 65 · estimated 1–3 business days; free from EGP 1,500'}
+            ? 'مصر · ٦٥ ج.م · التوصيل المتوقع خلال ١–٣ أيام عمل؛ مجانًا من ١٬٥٠٠ ج.م بعد الخصم'
+            : 'Egypt · EGP 65 · estimated 1–3 business days; free from EGP 1,500 after discounts'}
         </p>
         <details className="detail-accordion">
           <summary>
