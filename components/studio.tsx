@@ -108,7 +108,7 @@ export function Studio() {
         <h1>{authorized ? 'Your store, at a glance.' : 'A space for your store.'}</h1>
         <p className="studio-intro">
           {authorized
-            ? `${demo ? 'Demo mode · ' : ''}Your most recent 100 orders. Inventory counts physical burners or incense packs. Products are sold individually; free-burner promotions are disabled.`
+            ? `${demo ? 'Demo mode · ' : ''}Your most recent 100 orders. Every burner includes one 10-piece incense pack; two or more burners receive 10% off. Pack stock is shared between included gifts and separate purchases. Free-burner offers are disabled.`
             : 'Sign in to manage orders and inventory. Configure your private admin credentials in .env.local.'}
         </p>
         {authorized && !emailConfigured && (
@@ -221,6 +221,11 @@ export function Studio() {
                         {o.lines.map((l, index) => (
                           <p key={`${l.id}-${index}`}>
                             {l.quantity} × {l.name}
+                            {l.gift === 'incense-pack' && (
+                              <small className="offer-line">
+                                Free included pack · 10 cones per pack
+                              </small>
+                            )}
                             {l.offer === 'b2g1' && (
                               <small className="offer-line">
                                 {l.free
@@ -248,6 +253,11 @@ export function Studio() {
                       </div>
                       <div>
                         <strong>EGP {money(o.total)}</strong>
+                        {!!o.discount && (
+                          <p>
+                            Burner discount ({o.discountPercent ?? 10}%): − EGP {money(o.discount)}
+                          </p>
+                        )}
                         <p>{o.payment === 'cod' ? 'Cash on delivery' : o.payment}</p>
                         <p>{o.paymentStatus.replaceAll('_', ' ')}</p>
                         {o.status === 'cancelled' && o.cancellationReason && (

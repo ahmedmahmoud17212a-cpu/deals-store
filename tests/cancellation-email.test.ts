@@ -188,6 +188,54 @@ test('older cancelled orders stay readable and retry without assigning a new rea
   assert.doesNotMatch(message.text as string, /Cancellation reason:/);
 });
 
+test('cancelling a discounted burner order restores included and separately paid packs exactly once', async () => {
+  let saved: Order = {
+    ...structuredClone(order),
+    ...calculate([
+      { id: 'ember-flow', quantity: 1 },
+      { id: 'mountain-mist', quantity: 1 },
+      { id: 'incense-10', quantity: 1 },
+    ]),
+    status: 'confirmed',
+  };
+  const snapshot = structuredClone(saved);
+  const restored = new Map<string, number>();
+  let outboxJobs = 0;
+  const tx = Object.assign(
+    (strings: TemplateStringsArray, ...values: unknown[]) => {
+      const query = strings.join('?');
+      if (query.startsWith('SELECT payload'))
+        return Promise.resolve([{ payload: structuredClone(saved) }]);
+      if (query.startsWith('UPDATE inventory'))
+        restored.set(
+          values[1] as string,
+          (restored.get(values[1] as string) || 0) + (values[0] as number),
+        );
+      if (query.startsWith('UPDATE orders')) saved = values[1] as Order;
+      if (query.startsWith('INSERT INTO cancellation_email_jobs')) outboxJobs++;
+      return Promise.resolve([]);
+    },
+    { json: (value: unknown) => structuredClone(value) },
+  ) as unknown as postgres.TransactionSql;
+  await changeStatusInTransaction(tx, saved.id, 'cancelled', { code: 'customer_requested' });
+  assert.deepEqual(Object.fromEntries(restored), {
+    'ember-flow': 1,
+    'incense-10': 3,
+    'mountain-mist': 1,
+  });
+  assert.deepEqual(saved.lines, snapshot.lines);
+  assert.equal(saved.discount, 101.9);
+  assert.equal(saved.total, 1102.1);
+  await changeStatusInTransaction(tx, saved.id, 'cancelled', { code: 'item_unavailable' });
+  assert.deepEqual(Object.fromEntries(restored), {
+    'ember-flow': 1,
+    'incense-10': 3,
+    'mountain-mist': 1,
+  });
+  assert.equal(outboxJobs, 1);
+  assert.equal(saved.cancellationReason!.code, 'customer_requested');
+});
+
 test('emails use stored canonical reasons and escape custom reasons without affecting headers', () => {
   const canonical = cancellationMessage(
     { ...order, cancellationReason: parseCancellationReason({ code: 'item_unavailable' }) },

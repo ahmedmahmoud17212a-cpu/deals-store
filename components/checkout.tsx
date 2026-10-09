@@ -22,6 +22,7 @@ import {
   Header,
   Quantity,
   IncenseAddon,
+  IncludedIncense,
   OfferSummary,
   FreeBurnerChoice,
   SecondBurnerChoice,
@@ -40,6 +41,9 @@ export type PublicOrder = Pick<
   | 'total'
   | 'subtotal'
   | 'shipping'
+  | 'itemsSubtotal'
+  | 'discount'
+  | 'discountPercent'
   | 'lines'
   | 'demo'
   | 'cancellationReason'
@@ -559,8 +563,29 @@ export function Checkout() {
                       </div>
                     );
                   })}
+                  <IncludedIncense
+                    quantity={
+                      totals.lines.find((line) => line.gift === 'incense-pack')?.quantity || 0
+                    }
+                  />
                   <IncenseAddon />
                   <div className="totals">
+                    {totals.discount > 0 && (
+                      <>
+                        <div>
+                          <span>{s.ar ? 'المنتجات قبل الخصم' : 'Items before discount'}</span>
+                          <span>EGP {money(totals.itemsSubtotal, s.ar)}</span>
+                        </div>
+                        <div className="discount-total">
+                          <span>
+                            {s.ar
+                              ? `خصم ${money(totals.discountPercent, true)}٪ على المباخر`
+                              : `${totals.discountPercent}% burner discount`}
+                          </span>
+                          <span>− EGP {money(totals.discount, s.ar)}</span>
+                        </div>
+                      </>
+                    )}
                     <div>
                       <span>{s.ar ? 'المجموع الفرعي' : 'Subtotal'}</span>
                       <span>EGP {money(totals.subtotal, s.ar)}</span>
@@ -746,6 +771,13 @@ export function OrderCard({ order }: { order: PublicOrder }) {
                       : 'Paid burners'}
                 </small>
               )}
+              {l.gift === 'incense-pack' && (
+                <small className="offer-line">
+                  {ar
+                    ? 'عبوة بخور هدية مع كل مبخرة · ١٠ قطع في العبوة'
+                    : 'Free pack with every burner · 10 cones per pack'}
+                </small>
+              )}
               {l.offer === 'bogo' && (
                 <small className="offer-line">
                   {l.free
@@ -775,6 +807,16 @@ export function OrderCard({ order }: { order: PublicOrder }) {
           </div>
         ))}
       </div>
+      {!!order.discount && (
+        <div className="order-discount">
+          <span>
+            {ar
+              ? `خصم ${money(order.discountPercent ?? 10, true)}٪ على المباخر`
+              : `${order.discountPercent ?? 10}% burner discount`}
+          </span>
+          <strong>− EGP {money(order.discount, ar)}</strong>
+        </div>
+      )}
       <div className="order-card-total">
         <span>
           {order.payment === 'cod'

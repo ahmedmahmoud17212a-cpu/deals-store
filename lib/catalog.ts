@@ -3,6 +3,7 @@ export type Product = {
   name: string;
   ar: string;
   price: number;
+  heightCm?: number;
   // Keep the previous offer marker readable in stored order payloads.
   offer?: 'bogo' | 'b2g1';
   category: 'obsidian' | 'gilded' | 'ruby' | 'sets' | 'incense';
@@ -14,16 +15,22 @@ export type Product = {
 };
 // Owner prices: previous individual burner/set prices less EGP 300,
 // each for one purchased piece. Burner promotions remain disabled until the owner enables them;
-// incense is EGP 199 per 10-piece pack.
+// Mountain Mist is EGP 270. Every burner includes one 10-piece incense pack;
+// extra packs are EGP 120. Two or more paid burners receive 10% off burner prices only.
 // Owner-approved delivery: EGP 65 across Egypt, estimated 1–3 business days;
 // free delivery from an EGP 1,500 subtotal.
 export const BURNER_PROMOTION_ENABLED = false;
+export const BURNER_DISCOUNT_PERCENT = 10;
+export const BURNER_DISCOUNT_MINIMUM = 2;
+export const INCENSE_PACK_ID = 'incense-10';
+export const includesIncensePack = (product: Product) => product.category !== 'incense';
 export const products: Product[] = [
   {
     id: 'ember-flow',
     name: 'Ember Flow',
     ar: 'انسياب الجمر',
     price: 749,
+    heightCm: 26,
     offer: BURNER_PROMOTION_ENABLED ? 'b2g1' : undefined,
     category: 'ruby',
     image: '/products/ember.jpg',
@@ -37,6 +44,7 @@ export const products: Product[] = [
     name: 'Obsidian Cascade',
     ar: 'شلال الأوبسيديان',
     price: 649,
+    heightCm: 28,
     offer: BURNER_PROMOTION_ENABLED ? 'b2g1' : undefined,
     category: 'obsidian',
     image: '/products/obsidian.jpg',
@@ -49,7 +57,8 @@ export const products: Product[] = [
     id: 'mountain-mist',
     name: 'Mountain Mist',
     ar: 'ضباب الجبل',
-    price: 549,
+    price: 270,
+    heightCm: 9,
     offer: BURNER_PROMOTION_ENABLED ? 'b2g1' : undefined,
     category: 'obsidian',
     image: '/products/mountain.jpg',
@@ -62,6 +71,7 @@ export const products: Product[] = [
     name: 'Midnight Falls',
     ar: 'شلال منتصف الليل',
     price: 699,
+    heightCm: 18,
     offer: BURNER_PROMOTION_ENABLED ? 'b2g1' : undefined,
     category: 'obsidian',
     image: '/products/midnight.jpg',
@@ -111,6 +121,7 @@ export const products: Product[] = [
     name: 'Ruby Falls',
     ar: 'الشلال الياقوتي',
     price: 749,
+    heightCm: 27,
     offer: BURNER_PROMOTION_ENABLED ? 'b2g1' : undefined,
     category: 'ruby',
     image: '/products/ruby.jpg',
@@ -122,17 +133,17 @@ export const products: Product[] = [
     id: 'incense-10',
     name: 'Incense — 10 pieces',
     ar: 'بخور — ١٠ قطع',
-    price: 199,
+    price: 120,
     category: 'incense',
     image: '/products/incense.png',
     description:
-      'Keep your ritual flowing. A resealable Magic Incense pack with 10 backflow incense cones to pair with your favorite burner. EGP 199 per pack; burner sold separately.',
+      'Keep your ritual flowing. A resealable Magic Incense pack with 10 backflow incense cones. Every burner includes one free pack; buy extra packs separately for EGP 120 each.',
     arDescription:
-      'استمر في طقوسك الهادئة. عبوة ماجيك إنسنس قابلة للإغلاق تحتوي على ١٠ مخاريط بخور انسيابي لمبخرتك المفضلة. ١٩٩ ج.م للعبوة؛ المبخرة تباع منفصلة.',
+      'عبوة ماجيك إنسنس قابلة للإغلاق تحتوي على ١٠ مخاريط بخور انسيابي. مع كل مبخرة عبوة هدية؛ ويمكنك شراء عبوات إضافية منفصلة بسعر ١٢٠ ج.م للعبوة.',
   },
 ];
 export const money = (value: number, ar = false) =>
-  new Intl.NumberFormat(ar ? 'ar-EG' : 'en-EG', { maximumFractionDigits: 0 }).format(value);
+  new Intl.NumberFormat(ar ? 'ar-EG' : 'en-EG', { maximumFractionDigits: 2 }).format(value);
 // Cart quantity counts individual items while promotions are disabled.
 export type CartItem = {
   id: string;
@@ -151,6 +162,7 @@ export type OrderLine = {
   secondProductId?: string;
   freeProductId?: string;
   free: boolean;
+  gift?: 'incense-pack';
   offerFor?: string;
   lineTotal: number;
 };
@@ -161,7 +173,7 @@ export const unitsPerPurchase = (product: Product) =>
 // Compare the compiled browser's terms exactly with the server's terms before checkout.
 // Serialized values keep this deterministic and browser-safe without hash collisions.
 export const catalogVersion = JSON.stringify({
-  version: 3,
+  version: 4,
   currency: 'EGP',
   quantity: BURNER_PROMOTION_ENABLED ? 'purchased-offers' : 'individual-items',
   promotionEnabled: BURNER_PROMOTION_ENABLED,
@@ -170,6 +182,8 @@ export const catalogVersion = JSON.stringify({
     ? 'any-b2g1-product-at-its-individual-price'
     : 'product-at-individual-price',
   freeSelection: BURNER_PROMOTION_ENABLED ? 'any-b2g1-product' : 'disabled',
+  includedIncense: { id: INCENSE_PACK_ID, packsPerBurner: 1, piecesPerPack: 10 },
+  burnerDiscount: { minimumPaidBurners: BURNER_DISCOUNT_MINIMUM, percent: BURNER_DISCOUNT_PERCENT },
   products: products
     .map((product) => ({
       id: product.id,
@@ -178,7 +192,7 @@ export const catalogVersion = JSON.stringify({
       unitsPerPurchase: unitsPerPurchase(product),
     }))
     .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)),
-  shipping: { fee: SHIPPING, freeAtSubtotal: FREE_SHIPPING },
+  shipping: { fee: SHIPPING, freeAtSubtotal: FREE_SHIPPING, afterDiscount: true },
 });
 export function maxCartQuantity(
   product: Product,
@@ -285,9 +299,70 @@ export function calculate(items: CartItem[]) {
       },
     ];
   });
-  const subtotal = lines.reduce((s, l) => s + l.lineTotal, 0);
+  const burnerLines = lines.filter((line) =>
+    includesIncensePack(products.find((p) => p.id === line.id)!),
+  );
+  const paidBurnerCount = burnerLines.reduce((sum, line) => sum + line.chargedQuantity, 0);
+  const includedPacks = burnerLines.reduce((sum, line) => sum + line.quantity, 0);
+  const itemsSubtotalCents = lines.reduce((sum, line) => sum + Math.round(line.lineTotal * 100), 0);
+  const burnerSubtotalCents = burnerLines.reduce(
+    (sum, line) => sum + Math.round(line.lineTotal * 100),
+    0,
+  );
+  const discountPercent = paidBurnerCount >= BURNER_DISCOUNT_MINIMUM ? BURNER_DISCOUNT_PERCENT : 0;
+  const discountCents = Math.round((burnerSubtotalCents * discountPercent) / 100);
+  if (includedPacks > 0) {
+    const incense = products.find((product) => product.id === INCENSE_PACK_ID)!;
+    lines.push({
+      id: incense.id,
+      name: incense.name,
+      image: incense.image,
+      price: 0,
+      quantity: includedPacks,
+      chargedQuantity: 0,
+      free: true,
+      gift: 'incense-pack',
+      lineTotal: 0,
+    });
+  }
+  const itemsSubtotal = itemsSubtotalCents / 100;
+  const discount = discountCents / 100;
+  const subtotal = (itemsSubtotalCents - discountCents) / 100;
   const shipping = subtotal >= FREE_SHIPPING ? 0 : SHIPPING;
-  return { lines, subtotal, shipping, total: subtotal + shipping };
+  return {
+    lines,
+    itemsSubtotal,
+    discount,
+    discountPercent,
+    subtotal,
+    shipping,
+    total: (itemsSubtotalCents - discountCents + shipping * 100) / 100,
+  };
+}
+
+// Every included pack and separately purchased pack shares the same physical inventory.
+export function availableCartQuantity(item: CartItem, stock: Record<string, number>) {
+  let required: ReturnType<typeof stockRequirements>;
+  try {
+    required = stockRequirements(calculate([{ ...item, quantity: 1 }]).lines);
+  } catch {
+    return 0;
+  }
+  return Math.min(
+    10,
+    ...required.map(({ id, quantity }) => {
+      const available = stock[id];
+      return Number.isFinite(available) && available >= 0 ? Math.floor(available / quantity) : 0;
+    }),
+  );
+}
+
+export function remainingCartStock(items: CartItem[], stock: Record<string, number>) {
+  const remaining = { ...stock };
+  if (items.length)
+    for (const line of stockRequirements(calculate(items).lines))
+      remaining[line.id] = (remaining[line.id] || 0) - line.quantity;
+  return remaining;
 }
 export function stockRequirements(lines: { id: string; name: string; quantity: number }[]) {
   const required = new Map<string, { id: string; name: string; quantity: number }>();

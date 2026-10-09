@@ -6,10 +6,12 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import {
   BURNER_PROMOTION_ENABLED,
+  availableCartQuantity,
+  remainingCartStock,
+  money,
   restoreCart,
   catalogVersion,
   calculate,
-  maxCartQuantity,
   products,
   stockRequirements,
   unitsPerPurchase,
@@ -18,28 +20,34 @@ import { checkoutSchema } from '../lib/validation';
 import { callbackSignature, verifyCallback, egyptPhone, paymentReady } from '../lib/paymob';
 import { checkTransition, publicOrder, type Order } from '../lib/store';
 
-test('individual prices and shipping remain authoritative with promotions disabled', () => {
+test('burner savings use exact amounts and delivery is based on the discounted subtotal', () => {
   assert.equal(BURNER_PROMOTION_ENABLED, false);
   const single = calculate([{ id: 'ember-flow', quantity: 1 }]);
   assert.equal(single.subtotal, 749);
   assert.equal(single.shipping, 65);
   assert.equal(single.total, 814);
   const two = calculate([{ id: 'ember-flow', quantity: 2 }]);
-  assert.equal(two.subtotal, 1498);
-  assert.equal(two.total, 1563);
+  assert.equal(two.itemsSubtotal, 1498);
+  assert.equal(two.discount, 149.8);
+  assert.equal(two.subtotal, 1348.2);
+  assert.equal(two.total, 1413.2);
   const three = calculate([{ id: 'ember-flow', quantity: 3 }]);
-  assert.equal(three.subtotal, 2247);
+  assert.equal(three.subtotal, 2022.3);
   assert.equal(three.shipping, 0);
   const sevenPacks = calculate([{ id: 'incense-10', quantity: 7 }]);
-  assert.equal(sevenPacks.total, 1458);
-  assert.equal(calculate([{ id: 'incense-10', quantity: 8 }]).shipping, 0);
+  assert.equal(sevenPacks.total, 905);
+  assert.equal(calculate([{ id: 'incense-10', quantity: 10 }]).shipping, 65);
+  const threshold = calculate([{ id: 'lotus-flow', quantity: 2 }]);
+  assert.equal(threshold.subtotal, 1528.2);
+  assert.equal(threshold.shipping, 0);
+  assert.equal(money(two.total), '1,413.2');
 });
 
 test('all burners keep the approved price and reserve only the purchased quantity', () => {
   const ownerPrices: Record<string, number> = {
     'ember-flow': 749,
     'obsidian-cascade': 649,
-    'mountain-mist': 549,
+    'mountain-mist': 270,
     'midnight-falls': 699,
     'golden-ritual-set': 899,
     'lotus-flow': 849,
@@ -52,27 +60,96 @@ test('all burners keep the approved price and reserve only the purchased quantit
     assert.equal(unitsPerPurchase(product), 1);
     for (const quantity of [1, 2, 3]) {
       const priced = calculate([{ id: product.id, quantity }]);
-      assert.equal(priced.lines.length, 1);
+      assert.equal(priced.lines.length, 2);
       assert.equal(priced.lines[0].quantity, quantity);
       assert.equal(priced.lines[0].chargedQuantity, quantity);
       assert.equal(priced.lines[0].free, false);
-      assert.equal(priced.subtotal, product.price * quantity);
-      assert.deepEqual(stockRequirements(priced.lines), [
-        { id: product.id, name: product.name, quantity },
-      ]);
+      assert.equal(priced.itemsSubtotal, product.price * quantity);
+      assert.equal(priced.discount, quantity >= 2 ? (product.price * quantity) / 10 : 0);
+      assert.deepEqual(
+        stockRequirements(priced.lines),
+        [
+          { id: product.id, name: product.name, quantity },
+          { id: 'incense-10', name: 'Incense — 10 pieces', quantity },
+        ].sort((a, b) => a.id.localeCompare(b.id)),
+      );
+      assert.deepEqual(priced.lines[1], {
+        id: 'incense-10',
+        name: 'Incense — 10 pieces',
+        image: '/products/incense.png',
+        price: 0,
+        quantity,
+        chargedQuantity: 0,
+        free: true,
+        gift: 'incense-pack',
+        lineTotal: 0,
+      });
     }
   }
 });
 
-test('individual burner stock permits the last available piece', () => {
-  const burner = products[0];
-  assert.equal(maxCartQuantity(burner, 7), 7);
-  assert.equal(maxCartQuantity(burner, 1), 1);
-  assert.equal(maxCartQuantity(burner, 0), 0);
-  assert.equal(maxCartQuantity(burner, -1), 0);
-  assert.equal(maxCartQuantity(burner, Number.NaN), 0);
-  assert.equal(maxCartQuantity(burner, Number.POSITIVE_INFINITY), 0);
-  assert.equal(maxCartQuantity(burner, 40), 10);
+test('burner availability requires the physical burner and its included pack', () => {
+  const item = { id: 'ember-flow', quantity: 1 };
+  const stock = { 'ember-flow': 7, 'incense-10': 3 };
+  assert.equal(availableCartQuantity(item, stock), 3);
+  assert.equal(availableCartQuantity(item, { ...stock, 'ember-flow': 1 }), 1);
+  assert.equal(availableCartQuantity(item, { ...stock, 'incense-10': 0 }), 0);
+  assert.equal(availableCartQuantity(item, { 'ember-flow': 7 }), 0);
+  for (const count of [-1, Number.NaN, Number.POSITIVE_INFINITY])
+    assert.equal(availableCartQuantity(item, { ...stock, 'incense-10': count }), 0);
+  assert.equal(availableCartQuantity(item, { 'ember-flow': 40, 'incense-10': 40 }), 10);
+  assert.equal(availableCartQuantity({ ...item, freeProductId: 'ruby-falls' }, stock), 0);
+});
+
+test('mixed bags share incense inventory across all burner gifts and paid extra packs', () => {
+  const stock = { 'ember-flow': 7, 'mountain-mist': 7, 'incense-10': 6 };
+  const remaining = remainingCartStock(
+    [
+      { id: 'ember-flow', quantity: 2 },
+      { id: 'incense-10', quantity: 3 },
+    ],
+    stock,
+  );
+  assert.deepEqual(remaining, { 'ember-flow': 5, 'mountain-mist': 7, 'incense-10': 1 });
+  assert.deepEqual(stock, { 'ember-flow': 7, 'mountain-mist': 7, 'incense-10': 6 });
+  assert.equal(availableCartQuantity({ id: 'mountain-mist', quantity: 1 }, remaining), 1);
+  assert.equal(availableCartQuantity({ id: 'incense-10', quantity: 1 }, remaining), 1);
+});
+
+test('two mini burners receive 10% off and two packs, while separate incense stays full price', () => {
+  const mini = calculate([{ id: 'mountain-mist', quantity: 2 }]);
+  assert.equal(mini.itemsSubtotal, 540);
+  assert.equal(mini.discount, 54);
+  assert.equal(mini.total, 551);
+  assert.equal(mini.lines.find((line) => line.gift === 'incense-pack')!.quantity, 2);
+  const mixed = calculate([
+    { id: 'ember-flow', quantity: 1 },
+    { id: 'mountain-mist', quantity: 1 },
+    { id: 'incense-10', quantity: 1 },
+  ]);
+  assert.equal(mixed.itemsSubtotal, 1139);
+  assert.equal(mixed.discount, 101.9);
+  assert.equal(mixed.discountPercent, 10);
+  assert.equal(mixed.subtotal, 1037.1);
+  assert.equal(mixed.total, 1102.1);
+  assert.equal(mixed.lines.find((line) => line.id === 'incense-10' && !line.free)!.lineTotal, 120);
+  assert.equal(
+    stockRequirements(mixed.lines).find((line) => line.id === 'incense-10')!.quantity,
+    3,
+  );
+});
+
+test('catalog contains only the five owner-confirmed heights', () => {
+  assert.deepEqual(
+    Object.fromEntries(products.filter((p) => p.heightCm).map((p) => [p.id, p.heightCm])),
+    {
+      'ember-flow': 26,
+      'obsidian-cascade': 28,
+      'mountain-mist': 9,
+      'midnight-falls': 18,
+      'ruby-falls': 27,
+    },
+  );
 });
 
 test('disabled free and second-paid selectors cannot create promotional order lines', () => {
@@ -95,9 +172,9 @@ test('saved promotional bags retain both paid selections and remove free gifts',
     { id: 'obsidian-cascade', quantity: 1 },
   ]);
   const priced = calculate(migrated);
-  assert.equal(priced.total, 1463);
+  assert.equal(priced.total, 1323.2);
   assert.equal(
-    priced.lines.some((line) => line.free),
+    priced.lines.some((line) => line.free && line.gift !== 'incense-pack'),
     false,
   );
   assert.equal(
@@ -138,12 +215,19 @@ test('a burner and two incense packs remain separate purchased units', () => {
     { id: 'ember-flow', quantity: 1 },
     { id: 'incense-10', quantity: 2 },
   ]);
-  assert.equal(result.subtotal, 1147);
-  assert.equal(result.total, 1212);
-  assert.equal(result.lines.length, 2);
+  assert.equal(result.subtotal, 989);
+  assert.equal(result.total, 1054);
+  assert.equal(result.discount, 0);
+  assert.equal(result.lines.length, 3);
   assert.equal(result.lines[0].quantity, 1);
   assert.equal(result.lines[1].quantity, 2);
-  assert.equal(result.lines[1].lineTotal, 398);
+  assert.equal(result.lines[1].lineTotal, 240);
+  assert.equal(result.lines[2].quantity, 1);
+  assert.equal(result.lines[2].gift, 'incense-pack');
+  assert.equal(
+    stockRequirements(result.lines).find((line) => line.id === 'incense-10')!.quantity,
+    3,
+  );
 });
 
 test('client supplied offer and price fields cannot re-enable free burners', () => {
@@ -161,7 +245,7 @@ test('client supplied offer and price fields cannot re-enable free burners', () 
   ];
   const priced = calculate(tamperedItems);
   assert.equal(priced.total, 814);
-  assert.equal(priced.lines.length, 1);
+  assert.equal(priced.lines.length, 2);
   assert.equal(priced.lines[0].price, 749);
   assert.equal(priced.lines[0].quantity, 1);
   assert.equal(priced.lines[0].chargedQuantity, 1);
@@ -234,11 +318,17 @@ test('compiled quote version disables the promotion and preserves individual pri
   assert.equal(terms.currency, 'EGP');
   assert.equal(terms.quantity, 'individual-items');
   assert.equal(terms.promotionEnabled, false);
-  assert.equal(terms.version, 3);
+  assert.equal(terms.version, 4);
   assert.equal(terms.b2g1, null);
   assert.equal(terms.paidSelection, 'product-at-individual-price');
   assert.equal(terms.freeSelection, 'disabled');
-  assert.deepEqual(terms.shipping, { fee: 65, freeAtSubtotal: 1500 });
+  assert.deepEqual(terms.shipping, { fee: 65, freeAtSubtotal: 1500, afterDiscount: true });
+  assert.deepEqual(terms.includedIncense, {
+    id: 'incense-10',
+    packsPerBurner: 1,
+    piecesPerPack: 10,
+  });
+  assert.deepEqual(terms.burnerDiscount, { minimumPaidBurners: 2, percent: 10 });
   assert.deepEqual(
     terms.products,
     [...products]
@@ -345,7 +435,7 @@ test('checkout rejects missing or stale quotes without creating orders and accep
   assert.equal(result.current.body.order.total, 814);
   assert.equal(result.current.body.order.subtotal, 749);
   assert.equal(result.current.body.order.shipping, 65);
-  assert.equal(result.current.body.order.lines.length, 1);
+  assert.equal(result.current.body.order.lines.length, 2);
   assert.equal(result.current.body.order.lines[0].quantity, 1);
   assert.equal(result.current.body.order.lines[0].price, 749);
   assert.equal(result.current.body.order.lines[0].free, false);
@@ -356,19 +446,19 @@ test('checkout rejects missing or stale quotes without creating orders and accep
 });
 test('incense quantities are 10-piece packs at the owner-set price', () => {
   const incense = products.find((p) => p.id === 'incense-10')!;
-  assert.equal(incense.price, 199);
+  assert.equal(incense.price, 120);
   assert.match(incense.name, /10 pieces/);
   const twoPacks = calculate([{ id: incense.id, quantity: 2 }]);
-  assert.equal(twoPacks.subtotal, 398);
-  assert.equal(twoPacks.total, 463);
+  assert.equal(twoPacks.subtotal, 240);
+  assert.equal(twoPacks.total, 305);
   assert.equal(twoPacks.lines[0].quantity, 2);
   assert.equal(twoPacks.lines[0].chargedQuantity, 2);
-  assert.equal(twoPacks.lines[0].lineTotal, 398);
+  assert.equal(twoPacks.lines[0].lineTotal, 240);
   assert.equal(twoPacks.lines[0].offer, undefined);
 });
 test('checkout accepts the full collection including the new incense pack', () => {
   const items = products.map((p) => ({ id: p.id, quantity: 1 }));
-  assert.equal(calculate(items).lines.length, 9);
+  assert.equal(calculate(items).lines.length, 10);
   assert.equal(checkoutSchema.safeParse({ ...valid, items }).success, true);
 });
 test('checkout rejects archived promotional selectors even for valid burner designs', () => {

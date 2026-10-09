@@ -35,10 +35,11 @@ const body = {
 };
 const first = await request('/api/orders', 'POST', body);
 assert.equal(first.status, 201, JSON.stringify(first.data));
-assert.equal(first.data.order.total, 1563);
+assert.equal(first.data.order.total, 1413.2);
+assert.equal(first.data.order.discount, 149.8);
 assert.equal(
   first.data.order.lines.reduce((sum, line) => sum + line.quantity, 0),
-  2,
+  4,
 );
 assert.equal(
   first.data.order.lines

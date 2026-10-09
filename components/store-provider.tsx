@@ -17,6 +17,7 @@ import {
   Package,
   Search,
   ChevronRight,
+  Ruler,
 } from 'lucide-react';
 import {
   products,
@@ -26,7 +27,11 @@ import {
   calculate,
   money,
   FREE_SHIPPING,
-  maxCartQuantity,
+  availableCartQuantity,
+  remainingCartStock,
+  includesIncensePack,
+  BURNER_DISCOUNT_PERCENT,
+  stockRequirements,
   unitsPerPurchase,
   type Product,
   type CartItem,
@@ -157,28 +162,11 @@ export function StoreProvider({
     if (!catalogLoaded || demo) return;
     const remaining = { ...stock };
     const availableCart = cart.flatMap((item) => {
-      const p = products.find((p) => p.id === item.id)!;
-      const freeProduct =
-        p.offer === 'b2g1'
-          ? products.find((p) => p.id === (item.freeProductId || item.id))
-          : undefined;
-      const secondProduct =
-        p.offer === 'b2g1'
-          ? products.find((p) => p.id === (item.secondProductId || item.id))
-          : undefined;
-      const limit = maxCartQuantity(
-        p,
-        remaining[item.id] || 0,
-        freeProduct,
-        remaining[freeProduct?.id || item.id] || 0,
-        secondProduct,
-        remaining[secondProduct?.id || item.id] || 0,
-      );
+      const limit = availableCartQuantity(item, remaining);
       if (limit < 1) return [];
       const quantity = Math.min(item.quantity, limit);
-      remaining[item.id] -= quantity;
-      if (secondProduct) remaining[secondProduct.id] -= quantity;
-      if (freeProduct) remaining[freeProduct.id] -= quantity;
+      for (const line of stockRequirements(calculate([{ ...item, quantity }]).lines))
+        remaining[line.id] -= line.quantity;
       return [{ ...item, quantity }];
     });
     if (
@@ -204,24 +192,19 @@ export function StoreProvider({
         : undefined;
     if (p.offer === 'b2g1' && (!freeProduct || !secondProduct)) return 0;
     if (demo) return 10;
-    const remaining = { ...stock };
-    for (const item of cart) {
-      if (item.id === id) continue;
-      remaining[item.id] = (remaining[item.id] || 0) - item.quantity;
-      if (products.find((p) => p.id === item.id)?.offer === 'b2g1') {
-        const secondId = item.secondProductId || item.id;
-        remaining[secondId] = (remaining[secondId] || 0) - item.quantity;
-        const freeId = item.freeProductId || item.id;
-        remaining[freeId] = (remaining[freeId] || 0) - item.quantity;
-      }
-    }
-    return maxCartQuantity(
-      p,
-      remaining[id] || 0,
-      freeProduct,
-      remaining[freeProduct?.id || id] || 0,
-      secondProduct,
-      remaining[secondProduct?.id || id] || 0,
+    const remaining = remainingCartStock(
+      cart.filter((item) => item.id !== id),
+      stock,
+    );
+    return availableCartQuantity(
+      {
+        id,
+        quantity: 1,
+        ...(p.offer === 'b2g1'
+          ? { freeProductId: freeProduct!.id, secondProductId: secondProduct!.id }
+          : {}),
+      },
+      remaining,
     );
   };
   const add = (id: string, q = 1, freeProductId?: string, secondProductId?: string) => {
@@ -648,6 +631,12 @@ function ProductDetail({ product: p, close }: { product: Product; close: () => v
         )}
         <p>{s.ar ? p.arDescription : p.description}</p>
         <div className="detail-meta">
+          {p.heightCm && (
+            <span>
+              <Ruler size={17} />
+              {s.ar ? `الارتفاع: ${money(p.heightCm, true)} سم` : `Height: ${p.heightCm} cm`}
+            </span>
+          )}
           <span>
             <Flame size={17} />
             {p.category === 'incense'
@@ -664,15 +653,18 @@ function ProductDetail({ product: p, close }: { product: Product; close: () => v
               ? s.ar
                 ? '١٠ قطع في العبوة · المبخرة تباع منفصلة'
                 : '10 pieces per pack · burner sold separately'
-              : p.category === 'sets'
-                ? s.ar
-                  ? 'مخاريط البخور ضمن الطقم'
-                  : 'Includes backflow incense cones'
-                : s.ar
-                  ? 'مخاريط البخور تباع منفصلة'
-                  : 'Backflow cones sold separately'}
+              : s.ar
+                ? 'عبوة بخور هدية · ١٠ قطع مع كل مبخرة'
+                : 'Free incense pack · 10 pieces with every burner'}
           </span>
         </div>
+        {includesIncensePack(p) && (
+          <p className="pack-note">
+            {s.ar
+              ? `خصم ${money(BURNER_DISCOUNT_PERCENT, true)}٪ على المباخر عند شراء مبخرتين أو أكثر. يُضاف تلقائيًا في الحقيبة.`
+              : `${BURNER_DISCOUNT_PERCENT}% off burners when you buy two or more. Applied automatically in your bag.`}
+          </p>
+        )}
         {p.offer === 'b2g1' && (
           <>
             <SecondBurnerChoice
@@ -999,7 +991,7 @@ export function IncenseAddon() {
   if (
     !s.cart.some((i) => products.find((p) => p.id === i.id)?.category !== 'incense') ||
     s.cart.some((i) => i.id === incense.id) ||
-    (!s.demo && !(s.stock[incense.id] > 0))
+    (!s.demo && s.maxQuantity(incense.id) < 1)
   )
     return null;
   return (
@@ -1013,7 +1005,7 @@ export function IncenseAddon() {
         <img src={incense.image} alt="Magic Incense pack, 10 pieces" />
       </button>
       <div>
-        <span className="eyebrow">{s.ar ? 'أكمل طقسك' : 'COMPLETE YOUR RITUAL'}</span>
+        <span className="eyebrow">{s.ar ? 'عبوة إضافية' : 'AN EXTRA PACK'}</span>
         <h3>{s.ar ? 'بخور · ١٠ قطع' : 'Incense · 10 pieces'}</h3>
         <p>
           EGP {money(incense.price, s.ar)} <span>{s.ar ? '/ عبوة' : '/ pack'}</span>
@@ -1155,8 +1147,27 @@ function Bag({ close }: { close: () => void }) {
               );
             })}
           </div>
+          <IncludedIncense
+            quantity={totals.lines.find((line) => line.gift === 'incense-pack')?.quantity || 0}
+          />
           <IncenseAddon />
           <div className="bag-summary">
+            {totals.discount > 0 && (
+              <>
+                <div>
+                  <span>{s.ar ? 'المنتجات قبل الخصم' : 'Items before discount'}</span>
+                  <strong>EGP {money(totals.itemsSubtotal, s.ar)}</strong>
+                </div>
+                <div className="discount-total">
+                  <span>
+                    {s.ar
+                      ? `خصم ${money(totals.discountPercent, true)}٪ على المباخر`
+                      : `${totals.discountPercent}% burner discount`}
+                  </span>
+                  <strong>− EGP {money(totals.discount, s.ar)}</strong>
+                </div>
+              </>
+            )}
             <div>
               <span>{s.ar ? 'المجموع الفرعي' : 'Subtotal'}</span>
               <strong>EGP {money(totals.subtotal, s.ar)}</strong>
@@ -1186,6 +1197,29 @@ function Bag({ close }: { close: () => void }) {
         />
       )}
     </>
+  );
+}
+export function IncludedIncense({ quantity }: { quantity: number }) {
+  const s = useStore();
+  if (!quantity) return null;
+  const incense = products.find((p) => p.id === 'incense-10')!;
+  return (
+    <div className="included-incense">
+      <img src={incense.image} alt={s.ar ? 'عبوة البخور الهدية' : 'Included incense pack'} />
+      <div>
+        <strong>
+          {s.ar
+            ? `${money(quantity, true)} عبوة بخور هدية`
+            : `${quantity} free incense ${quantity === 1 ? 'pack' : 'packs'}`}
+        </strong>
+        <p>
+          {s.ar
+            ? `${money(quantity * 10, true)} قطعة · عبوة مع كل مبخرة`
+            : `${quantity * 10} cones · one pack with every burner`}
+        </p>
+      </div>
+      <span>{s.ar ? 'مجانًا' : 'FREE'}</span>
+    </div>
   );
 }
 function Saved({ close }: { close: () => void }) {

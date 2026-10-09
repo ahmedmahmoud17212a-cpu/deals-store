@@ -17,7 +17,14 @@ export type OrderStatus =
   | 'cancelled'
   | 'expired'
   | 'requires_review';
-export type Order = ReturnType<typeof calculate> & {
+export type Order = Omit<
+  ReturnType<typeof calculate>,
+  'itemsSubtotal' | 'discount' | 'discountPercent'
+> & {
+  // Older order snapshots predate the discount and keep their original totals.
+  itemsSubtotal?: number;
+  discount?: number;
+  discountPercent?: number;
   id: string;
   reference: string;
   owner: string;
@@ -163,6 +170,9 @@ export function publicOrder(order: Order) {
     paymentStatus: order.paymentStatus,
     total: order.total,
     subtotal: order.subtotal,
+    itemsSubtotal: order.itemsSubtotal,
+    discount: order.discount,
+    discountPercent: order.discountPercent,
     shipping: order.shipping,
     lines: order.lines,
     demo: order.demo,

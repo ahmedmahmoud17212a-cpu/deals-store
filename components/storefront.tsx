@@ -14,7 +14,14 @@ import {
   X,
   Sparkles,
 } from 'lucide-react';
-import { products, money, BURNER_PROMOTION_ENABLED, type Product } from '@/lib/catalog';
+import {
+  products,
+  money,
+  BURNER_PROMOTION_ENABLED,
+  BURNER_DISCOUNT_PERCENT,
+  includesIncensePack,
+  type Product,
+} from '@/lib/catalog';
 import { Footer, Header, useStore } from './store-provider';
 
 const filters = [
@@ -71,8 +78,8 @@ export function Storefront() {
               </h1>
               <p className="hero-description">
                 {s.ar
-                  ? 'حوّل لحظة عادية إلى لحظتك الخاصة. اكتشف مباخر بخور منحوتة تجعل منزلك ملاذك الهادئ.'
-                  : 'Turn an ordinary moment into your own little escape. Discover sculptural incense waterfalls that bring a sense of calm to your space.'}
+                  ? 'مش مجرد مبخرة — قطعة فنية تضيف لمسة جمال لركنك المفضل. اكتشف مباخر الشلال بتصاميم وأحجام متنوعة، مع عبوة بخور هدية لكل مبخرة.'
+                  : 'More than a burner—a sculptural waterfall for your favorite corner. Discover distinctive designs and sizes, with a free incense pack for every burner.'}
               </p>
               <div className="hero-cta">
                 <a href="#collection" className="button primary">
@@ -95,8 +102,8 @@ export function Storefront() {
                         ? 'اشترِ اثنتين واحصل على الثالثة مجانًا.'
                         : 'Buy 2, get 1 free.'
                       : s.ar
-                        ? 'اختر ما يشبهك.'
-                        : 'Find your kind of calm.'}
+                        ? 'اختر مبخرتين ووفر ١٠٪.'
+                        : 'Choose two. Save 10%.'}
                   </strong>
                   <span>
                     {BURNER_PROMOTION_ENABLED
@@ -104,8 +111,8 @@ export function Storefront() {
                         ? 'اختر التصاميم الثلاثة من جميع مباخرنا؛ ادفع سعر قطعتين فقط.'
                         : 'Choose all three designs from our burners; pay for two pieces.'
                       : s.ar
-                        ? 'قطع مميزة، يمكنك اختيار كل قطعة على حدة.'
-                        : 'Thoughtful pieces, each yours to choose.'}
+                        ? 'خصم تلقائي على المباخر عند شراء اثنتين أو أكثر؛ مع عبوة بخور هدية لكل مبخرة.'
+                        : 'Automatic savings on two or more burners. A free incense pack with each.'}
                   </span>
                 </div>
               </div>
@@ -204,9 +211,9 @@ export function Storefront() {
             <div>
               <Gift size={22} />
               <span>
-                {s.ar ? 'هدية فيها معنى' : 'A gift with a little meaning'}
+                {s.ar ? 'بخور هدية مع كل مبخرة' : 'A little gift with every burner'}
                 <small>
-                  {s.ar ? 'أضف رسالة شخصية عند الطلب' : 'Add a personal note at checkout'}
+                  {s.ar ? 'عبوة بخور انسيابي · ١٠ قطع' : 'One backflow incense pack · 10 cones'}
                 </small>
               </span>
             </div>
@@ -463,8 +470,15 @@ export function Storefront() {
               {
                 en: 'Are incense cones included?',
                 ar: 'هل تشمل مخاريط البخور؟',
-                text: `The Golden Ritual Set includes incense cones. Other burners are sold separately from cones. Our Incense pack contains 10 backflow cones for EGP ${money(products.find((p) => p.id === 'incense-10')!.price)}.`,
-                arText: `طقم الطقوس الذهبي يشمل مخاريط بخور. المباخر الأخرى تباع منفصلة عن البخور. عبوة البخور تحتوي على ١٠ مخاريط انسيابية بسعر ${money(products.find((p) => p.id === 'incense-10')!.price, true)} ج.م.`,
+                text: `Yes. Every burner, including the Golden Ritual Set and Mountain Mist, comes with one free pack of 10 backflow incense cones. Two burners include two packs. Extra packs are sold separately for EGP ${money(products.find((p) => p.id === 'incense-10')!.price)} each. Included and extra packs are shown separately in your order.`,
+                arText: `نعم. مع كل مبخرة، بما فيها طقم الطقوس الذهبي وضباب الجبل، عبوة هدية تحتوي على ١٠ مخاريط بخور انسيابي. عند شراء مبخرتين تحصل على عبوتين. العبوات الإضافية تباع منفصلة بسعر ${money(products.find((p) => p.id === 'incense-10')!.price, true)} ج.م للعبوة. تظهر العبوات الهدية والإضافية بشكل منفصل في طلبك.`,
+              },
+              {
+                en: 'How do I get 10% off?',
+                ar: 'كيف أحصل على خصم ١٠٪؟',
+                text: `Buy two or more burners, in the same or different designs, and ${BURNER_DISCOUNT_PERCENT}% comes off the burner subtotal automatically. Extra incense packs and delivery are not discounted. Your bag and checkout show the saving. This is a price discount, not a free-burner offer.`,
+                arText:
+                  'اشترِ مبخرتين أو أكثر، من نفس التصميم أو تصاميم مختلفة، لتحصل تلقائيًا على خصم ١٠٪ على مجموع أسعار المباخر. العبوات الإضافية والشحن لا يشملها الخصم. يظهر المبلغ الذي وفرته في الحقيبة وعند إتمام الطلب. هذا خصم على السعر وليس عرض مبخرة مجانية.',
               },
               ...(BURNER_PROMOTION_ENABLED
                 ? [
@@ -479,9 +493,9 @@ export function Storefront() {
               {
                 en: 'Where do you deliver, and how long does it take?',
                 ar: 'أين توصلون الطلبات وكم يستغرق التوصيل؟',
-                text: 'We deliver across Egypt for EGP 65, with delivery estimated in 1–3 business days. Delivery is free on orders with a subtotal of EGP 1,500 or more.',
+                text: 'We deliver across Egypt for EGP 65, with delivery estimated in 1–3 business days. Delivery is free when the products subtotal after discounts is EGP 1,500 or more.',
                 arText:
-                  'نوصل إلى جميع أنحاء مصر مقابل ٦٥ ج.م، ويستغرق التوصيل ١–٣ أيام عمل تقديريًا. الشحن مجاني للطلبات التي يبلغ مجموع منتجاتها ١٬٥٠٠ ج.م أو أكثر.',
+                  'نوصل إلى جميع أنحاء مصر مقابل ٦٥ ج.م، ويستغرق التوصيل ١–٣ أيام عمل تقديريًا. الشحن مجاني عندما يبلغ مجموع المنتجات بعد الخصم ١٬٥٠٠ ج.م أو أكثر.',
               },
               {
                 en: 'How can I pay?',
@@ -602,6 +616,11 @@ function ProductCard({ product: p, index }: { product: Product; index: number })
           <button className="product-name" onClick={() => s.openProduct(p)}>
             {s.ar ? p.ar : p.name}
           </button>
+          {p.heightCm && (
+            <span className="product-height">
+              {s.ar ? `الارتفاع ${money(p.heightCm, true)} سم` : `${p.heightCm} cm tall`}
+            </span>
+          )}
           <p className="product-price">
             <span>EGP</span> {money(p.price, s.ar)}
             <small>
@@ -618,6 +637,11 @@ function ProductCard({ product: p, index }: { product: Product; index: number })
                     : '/ piece'}
             </small>
           </p>
+          {includesIncensePack(p) && (
+            <small className="product-included">
+              {s.ar ? 'عبوة بخور هدية · ١٠ قطع' : 'Free incense pack · 10 cones'}
+            </small>
+          )}
           {p.offer && (
             <small className="product-offer-copy">
               {s.ar ? 'قطعتان من هذا التصميم + واحدة مجانًا: ' : '2 of this design + 1 free: '}
