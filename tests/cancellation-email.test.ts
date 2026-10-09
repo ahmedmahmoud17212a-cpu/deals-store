@@ -290,6 +290,31 @@ test('cancellation email has one checkout recipient, confirmed sender and escape
   ])
     assert.equal(JSON.stringify(message).includes(privateValue), false);
 });
+test('email details use the saved colour, size, free packs and original total with escaped item names', () => {
+  const saved: Order = {
+    ...structuredClone(order),
+    ...calculate([
+      { id: 'pineapple-black-28', quantity: 1 },
+      { id: 'pineapple-silver-20', quantity: 1 },
+      { id: 'incense-10', quantity: 1 },
+    ]),
+  };
+  const message = cancellationMessage(saved, messageId);
+  assert.match(message.text as string, /Pineapple.*Black.*28 cm/);
+  assert.match(message.text as string, /Pineapple.*Silver.*20 cm/);
+  assert.match(message.text as string, /2 ×.*included free/);
+  assert.match(message.text as string, /Original order total \(including delivery\): EGP 1,544/);
+  assert.match(message.text as string, /Amount due: EGP 0/);
+  saved.lines[0].name = '<img src=x onerror="malicious()"> & archived name';
+  const escaped = cancellationMessage(saved, messageId);
+  assert.match(
+    escaped.html as string,
+    /&lt;img src=x onerror=&quot;malicious\(\)&quot;&gt; &amp; archived name/,
+  );
+  assert.doesNotMatch(escaped.html as string, /<img/);
+  assert.match(escaped.text as string, /archived name/);
+});
+
 test('SMTP opt-in requires live mode, the confirmed account, and a supported TLS port', () => {
   assert.equal(cancellationEmailConfigured(configured), true);
   assert.equal(cancellationEmailConfigured({ ...configured, SMTP_PORT: '587' }), true);

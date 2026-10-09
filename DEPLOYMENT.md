@@ -6,22 +6,22 @@ The public store is **[Deals Egypt](https://shop.deals-egypt.workers.dev)**. Vis
 
 The Cloudflare account's `workers.dev` subdomain is now `deals-egypt`, and the Worker is named `shop`. Both names were changed through the owner's signed-in dashboard. The previous `deals-egypt.ahmedmahmoud17212a.workers.dev` address is no longer used. The Worker proxies the existing Netlify application at `https://deals-egypt-rituals.netlify.app`; see [cloudflare/README.md](cloudflare/README.md) for maintenance details.
 
-Free-burner offers are disabled in the current source with `BURNER_PROMOTION_ENABLED=false`. Netlify deployment `6ac81385fe888b0008ad9162`, built from runtime commit `0457e93bbea6cf4df90b7da0f7089e76cbbc76fd`, was published and ready at `2026-10-08T22:05:33.539Z`. The prior deployment `6ac80fa208cadc000810b947` used Buy 2 Get 1 Free and is historical.
+The colour and size catalogue is live. Netlify deployment `6ac8d858a2618e00078a9eda`, built from runtime commit `97e15ba27ab47184157a49debcd9859a85d5d334`, was published and ready at `2026-10-09T12:05:13.977Z`. Free-artwork promotions remain disabled; the automatic 10% discount on two or more artworks is active.
 
 Production remains `APP_URL=https://shop.deals-egypt.workers.dev`, `STORE_MODE=live`, `DEALS_STORAGE=postgres`, and `ONLINE_PAYMENTS_ENABLED=false`. Existing hosting, database, COD orders, cancellation reasons, and cancellation emails remain connected.
 
 The collection has **seven artwork designs and one incense card**, with **25 individual colour/size SKUs**. Customers choose a design, then its colour and height. Prices follow the size, identical across its colours, and use Baba’s exact quoted amounts. Mountain Mist remains the owner-approved EGP 270.
 
-| Design | Height | Price | Colours |
-| --- | --- | ---: | --- |
-| Ember Flow | 26 cm | EGP 680 | Ruby |
-| Cascade | 28 cm | EGP 750 | Black, gold, silver, ruby, turquoise |
-| Mountain Mist | 9 cm | EGP 270 | Black |
-| Midnight Falls | 23 cm / 18 cm | EGP 560 / 430 | Black and ruby at 23 cm; black at 18 cm |
-| Teardrop | 20 cm | EGP 530 | Gold, bronze, ruby, turquoise |
-| Pineapple | 28 cm / 20 cm | EGP 830 / 680 | Gold, black, silver in both sizes |
-| Falls | 27 cm / 17 cm | EGP 650 / 470 | Ruby, gold, turquoise at 27 cm; black at 17 cm |
-| Extra incense | 10 cones | EGP 120 | One pack |
+| Design         | Height        |         Price | Colours                                        |
+| -------------- | ------------- | ------------: | ---------------------------------------------- |
+| Ember Flow     | 26 cm         |       EGP 680 | Ruby                                           |
+| Cascade        | 28 cm         |       EGP 750 | Black, gold, silver, ruby, turquoise           |
+| Mountain Mist  | 9 cm          |       EGP 270 | Black                                          |
+| Midnight Falls | 23 cm / 18 cm | EGP 560 / 430 | Black and ruby at 23 cm; black at 18 cm        |
+| Teardrop       | 20 cm         |       EGP 530 | Gold, bronze, ruby, turquoise                  |
+| Pineapple      | 28 cm / 20 cm | EGP 830 / 680 | Gold, black, silver in both sizes              |
+| Falls          | 27 cm / 17 cm | EGP 650 / 470 | Ruby, gold, turquoise at 27 cm; black at 17 cm |
+| Extra incense  | 10 cones      |       EGP 120 | One pack                                       |
 
 Every artwork includes **one free 10-cone incense pack**. Buying **two or more paid artworks** automatically saves **10% on the artwork subtotal**; paid extra packs and delivery are not discounted. Included and separately purchased packs share the existing incense inventory. Delivery is EGP 65 across Egypt, free from the net products subtotal of EGP 1,500 after discounts, estimated in 1–3 business days.
 

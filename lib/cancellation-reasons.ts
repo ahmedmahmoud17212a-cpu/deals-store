@@ -19,7 +19,39 @@ export const cancellationReasons = [
     label: 'Delivery details could not be confirmed',
     message: 'We could not confirm the delivery details for your order.',
   },
-  { code: 'other', label: 'Other reason', message: '' },
+  {
+    code: 'duplicate_order',
+    label: 'Duplicate order',
+    message:
+      'This order was cancelled because it duplicates another order. Your other order has not been changed.',
+  },
+  {
+    code: 'unable_to_contact',
+    label: 'Unable to reach the customer',
+    message: 'We were unable to reach you to confirm delivery of your order.',
+  },
+  {
+    code: 'incorrect_address',
+    label: 'Incomplete or incorrect address',
+    message:
+      'The delivery address could not be verified. Please contact us with updated delivery details.',
+  },
+  {
+    code: 'quality_check_failed',
+    label: 'Artwork did not pass quality checks',
+    message: 'The selected artwork did not meet our quality checks before dispatch.',
+  },
+  {
+    code: 'damaged_before_dispatch',
+    label: 'Item damaged before dispatch',
+    message: 'An item in your order was damaged before dispatch, so we could not send it to you.',
+  },
+  {
+    code: 'dispatch_delay',
+    label: 'Unable to dispatch within the agreed timeframe',
+    message: 'We were unable to dispatch your order within the agreed timeframe.',
+  },
+  { code: 'other', label: 'Other · write a reason for the customer', message: '' },
 ] as const;
 
 export type CancellationReasonCode = (typeof cancellationReasons)[number]['code'];

@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto';
 import type postgres from 'postgres';
 import { z } from 'zod';
 import type { Order } from './store';
+import { CANCELLATION_EMAIL_SUBJECT, cancellationPaymentMessage } from './cancellation-content';
 
 export const CANCELLATION_FROM = 'ahmedmahmoud17212a@gmail.com';
 export const CANCELLATION_SUPPORT = 'ahmedmahmoud17212@gmail.com';
@@ -116,20 +117,28 @@ export function cancellationMessage(order: Order, messageId: string): SendMailOp
   if (!needsCancellationEmail(order) || !emailAddress.safeParse(order.customer.email).success)
     throw new Error('Invalid cancellation email.');
   if (messageId !== cancellationMessageId(order.id)) throw new Error('Invalid message ID.');
-  const paymentMessage =
-    order.payment === 'cod'
-      ? 'This was a cash-on-delivery order. No online payment was collected, and no payment is due for this cancelled order.'
-      : 'No payment is due for this cancelled order. Contact support if you have a payment question.';
+  const paymentMessage = cancellationPaymentMessage(order.payment);
   const reasonMessage = order.cancellationReason?.message;
+  const formatAmount = (value: number) =>
+    new Intl.NumberFormat('en-EG', { maximumFractionDigits: 2 }).format(value);
+  const itemsText = order.lines
+    .map((line) => `${line.quantity} × ${line.name}${line.free ? ' (included free)' : ''}`)
+    .join('\n');
+  const itemsHtml = order.lines
+    .map(
+      (line) =>
+        `<tr><td style="padding:10px 0;border-bottom:1px solid #e8eade;font-size:14px">${line.quantity} × ${escapeHtml(line.name)}${line.free ? '<br><span style="font-size:12px;color:#69795a">Included free</span>' : ''}</td></tr>`,
+    )
+    .join('');
   return {
     from: { name: 'Deals Egypt', address: CANCELLATION_FROM },
     replyTo: { name: 'Deals support', address: CANCELLATION_SUPPORT },
     to: { address: order.customer.email },
     envelope: { from: CANCELLATION_FROM, to: [order.customer.email] },
-    subject: 'Your Deals order has been cancelled',
+    subject: CANCELLATION_EMAIL_SUBJECT,
     messageId,
-    text: `Hi ${order.customer.name},\n\nYour Deals order ${order.reference} has been cancelled.${reasonMessage ? `\n\nCancellation reason: ${reasonMessage}` : ''}\n\n${paymentMessage}\n\nFor help, reply to this email or contact ${CANCELLATION_SUPPORT}.\n\nDeals Egypt`,
-    html: `<div style="font-family:Arial,sans-serif;line-height:1.6;color:#252c27"><h1 style="font-size:24px">Your order has been cancelled</h1><p>Hi ${escapeHtml(order.customer.name)},</p><p>Your Deals order <strong>${escapeHtml(order.reference)}</strong> has been cancelled.</p>${reasonMessage ? `<p style="white-space:pre-line"><strong>Cancellation reason:</strong> ${escapeHtml(reasonMessage)}</p>` : ''}<p>${paymentMessage}</p><p>For help, reply to this email or contact <a href="mailto:${CANCELLATION_SUPPORT}">${CANCELLATION_SUPPORT}</a>.</p><p>Deals Egypt</p></div>`,
+    text: `Hi ${order.customer.name},\n\nYour Deals order ${order.reference} has been cancelled.${reasonMessage ? `\n\nCancellation reason: ${reasonMessage}` : ''}\n\n${paymentMessage}\n\nCancelled order details:\n${itemsText}\nOriginal order total (including delivery): EGP ${formatAmount(order.total)}\nAmount due: EGP 0\n\nFor help, reply to this email or contact ${CANCELLATION_SUPPORT}.\n\nDeals Egypt`,
+    html: `<!doctype html><html lang="en"><body style="margin:0;padding:24px 12px;background:#f3f4eb;color:#263326;font-family:Arial,sans-serif;line-height:1.6"><table role="presentation" style="width:100%;max-width:600px;margin:0 auto;border-collapse:collapse"><tr><td style="padding:12px 24px 24px;font-size:34px;font-weight:bold;letter-spacing:-2px">deals<span style="color:#d8bf54">.</span><br><span style="font-size:10px;font-weight:normal;letter-spacing:2px;color:#718166">DEALS EGYPT</span></td></tr><tr><td style="padding:28px 24px;background:#ffffff;border:1px solid #e0e4d5;border-radius:12px"><p style="margin:0 0 16px;font-size:10px;letter-spacing:2px;color:#718166">AN UPDATE ON YOUR ORDER</p><h1 style="margin:0 0 20px;font-size:26px;line-height:1.3">Your order has been cancelled</h1><p>Hi ${escapeHtml(order.customer.name)},</p><p>Your Deals order <strong>${escapeHtml(order.reference)}</strong> has been cancelled.</p>${reasonMessage ? `<div style="margin:24px 0;padding:18px;background:#f3f4eb;border-left:3px solid #82956c"><strong style="font-size:12px;color:#61764e">CANCELLATION REASON</strong><p style="margin:8px 0 0;white-space:pre-line;overflow-wrap:anywhere">${escapeHtml(reasonMessage)}</p></div>` : ''}<p>${paymentMessage}</p><h2 style="margin:28px 0 8px;font-size:14px">Cancelled order details</h2><table role="presentation" style="width:100%;border-collapse:collapse">${itemsHtml}</table><p style="margin:18px 0 4px;font-size:13px;color:#718166">Original order total (including delivery): EGP ${formatAmount(order.total)}</p><p style="margin:0;font-size:18px;font-weight:bold">Amount due: EGP 0</p><p style="margin-top:28px">For help, reply to this email or contact <a href="mailto:${CANCELLATION_SUPPORT}" style="color:#526d41;overflow-wrap:anywhere">${CANCELLATION_SUPPORT}</a>.</p><p style="margin-bottom:0">Deals Egypt</p></td></tr><tr><td style="padding:20px 24px;font-size:11px;color:#718166">Sculptural backflow art. Available only in Egypt.</td></tr></table></body></html>`,
     disableFileAccess: true,
     disableUrlAccess: true,
   };

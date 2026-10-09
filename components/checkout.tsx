@@ -723,6 +723,13 @@ export function OrderCard({ order }: { order: PublicOrder }) {
           item_unavailable: 'منتج أو أكثر من طلبك غير متاح.',
           delivery_unavailable: 'التوصيل غير متاح للعنوان المحدد.',
           delivery_details_unconfirmed: 'تعذّر تأكيد بيانات التوصيل الخاصة بطلبك.',
+          duplicate_order: 'تم إلغاء هذا الطلب لأنه مكرر. لم يتم تغيير طلبك الآخر.',
+          unable_to_contact: 'تعذّر التواصل معك لتأكيد توصيل طلبك.',
+          incorrect_address:
+            'تعذّر التحقق من عنوان التوصيل. يرجى التواصل معنا لتحديث بيانات العنوان.',
+          quality_check_failed: 'لم تجتز القطعة المختارة فحص الجودة قبل الشحن.',
+          damaged_before_dispatch: 'تعرّض أحد منتجات طلبك للتلف قبل الشحن، لذلك تعذّر إرساله إليك.',
+          dispatch_delay: 'تعذّر إرسال طلبك خلال المدة المتفق عليها.',
           other: order.cancellationReason.message,
         }[order.cancellationReason.code]
       : order.cancellationReason?.message;

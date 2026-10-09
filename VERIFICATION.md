@@ -1,5 +1,27 @@
 # Verification
 
+## Current update: Store Studio and cancellation emails
+
+All **43 tests passed**, and TypeScript passed. The cancellation reason parser covers ten standard reasons and one custom option, including canonical preset messages, length limits and rejection before inventory mutations. New email coverage verifies saved colour/size names, included packs, the original order total and safe HTML escaping of item names. Existing transactional cancellation and mail-queue tests verify single restoration, stable reasons, exclusive delivery claims and private email headers.
+
+Browser checks in the isolated local demo verified order search, status filters, expandable saved details, mandatory reason selection, empty custom-message blocking, canonical message previews and trimmed custom reason persistence after cancellation. A separate colour/size stock edit from 25 to 2 updated the low-stock badge and dashboard, and was restored to 25. Blank stock inputs cannot be saved. Desktop and 390 px phone inventory layouts were inspected; phone document width stayed within its viewport. The production email template was rendered with fictional demo data and checked on desktop and phone, including the cancellation reason, original SKU details, free packs and COD amount due of zero.
+
+Read-only live checks confirmed that anonymous Studio access returns 401, the existing admin sign-in works, the store remains live and the cancellation-email sending account is configured. No real order was cancelled and no new production email was sent during this update. The new hosted build and final publication metadata are recorded after deployment below.
+
+Screenshots: `../deals-studio-preview.png`, `../deals-studio-mobile-preview.png`, `../deals-cancellation-reason-preview.png`, `../deals-cancellation-email-preview.png`. Admin and email screenshots use fictional local demo details only.
+
+## Previous release: artwork colours, sizes and exact quoted prices
+
+Netlify deployment `6ac8d858a2618e00078a9eda`, built from runtime commit `97e15ba27ab47184157a49debcd9859a85d5d334`, is ready and was published at `2026-10-09T12:05:13.977Z`. [Deals Egypt](https://shop.deals-egypt.workers.dev) has seven artwork design cards and one incense card, covering 25 colour/size SKUs. Baba’s exact quoted size prices are used, with the owner-confirmed Mountain Mist exception at EGP 270. English and Arabic copy describes backflow art, tactile finishes, carefully made incense, and availability only in Egypt.
+
+All **42 tests passed**, and TypeScript passed. Four variant tests verify design grouping, valid small-size colours, separate SKU selections, combined discounts, colour/size stock isolation and authoritative server metadata. Existing commerce and cancellation tests cover shared gift and paid-pack inventory, piastre rounding, quote guards, historical snapshots and single cancellation restock/mail behavior.
+
+A local demo API checkout selected Pineapple black 28 cm at EGP 830, Pineapple silver 20 cm at EGP 680 and one paid incense pack at EGP 120. Despite tampered client price, height and colour, the server saved the exact SKU specifications, gross subtotal EGP 1,630, artwork discount EGP 151, net subtotal EGP 1,479, delivery EGP 65 and total EGP 1,544. Two incense packs were included free. Concurrent requests created a single demo order; stored bilingual lines matched the returned snapshot. Missing quotes and anonymous order access were rejected.
+
+Read-only production checks confirmed 25 priced SKUs, eight grouped cards and migration `202610090004_colour_sizes.sql`: all 16 new SKUs started with seven pieces, while all nine previous SKU stock counts matched the captured pre-release inventory. The existing incense pack stock was preserved and remains shared by gifts and paid extras. No existing stock or historical order was reset.
+
+Automatic approval review rejected creation/cancellation of a production test order because it would mutate live inventory and order history without exact test authorization in the visible transcript. No production order was created for this release. Checkout API verification used the isolated local demo store; production verification used browsing and read-only catalogue checks. Existing production cancellation/mail evidence below remains historical.
+
 ## Previous release: heights, one included pack per burner and 10% savings
 
 On 9 October 2026 the owner confirmed five heights, Mountain Mist at EGP 270, extra 10-piece incense packs at EGP 120, exactly one free pack per burner, and 10% off when buying two or more burners. Free-burner offers remain disabled. Discounts exclude paid incense and delivery. The free-delivery threshold uses the products subtotal after discounts.

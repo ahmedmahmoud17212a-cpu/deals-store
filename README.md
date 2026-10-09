@@ -6,22 +6,26 @@ Open the public app at **[Deals Egypt](https://shop.deals-egypt.workers.dev)**. 
 
 The collection has **seven artwork designs and one incense card**, with **25 individual colour/size SKUs**. Customers choose a design, then its colour and height. Prices follow the size, identical across its colours, and use Baba’s exact quoted amounts. Mountain Mist remains the owner-approved EGP 270.
 
-| Design | Height | Price | Colours |
-| --- | --- | ---: | --- |
-| Ember Flow | 26 cm | EGP 680 | Ruby |
-| Cascade | 28 cm | EGP 750 | Black, gold, silver, ruby, turquoise |
-| Mountain Mist | 9 cm | EGP 270 | Black |
-| Midnight Falls | 23 cm / 18 cm | EGP 560 / 430 | Black and ruby at 23 cm; black at 18 cm |
-| Teardrop | 20 cm | EGP 530 | Gold, bronze, ruby, turquoise |
-| Pineapple | 28 cm / 20 cm | EGP 830 / 680 | Gold, black, silver in both sizes |
-| Falls | 27 cm / 17 cm | EGP 650 / 470 | Ruby, gold, turquoise at 27 cm; black at 17 cm |
-| Extra incense | 10 cones | EGP 120 | One pack |
+| Design         | Height        |         Price | Colours                                        |
+| -------------- | ------------- | ------------: | ---------------------------------------------- |
+| Ember Flow     | 26 cm         |       EGP 680 | Ruby                                           |
+| Cascade        | 28 cm         |       EGP 750 | Black, gold, silver, ruby, turquoise           |
+| Mountain Mist  | 9 cm          |       EGP 270 | Black                                          |
+| Midnight Falls | 23 cm / 18 cm | EGP 560 / 430 | Black and ruby at 23 cm; black at 18 cm        |
+| Teardrop       | 20 cm         |       EGP 530 | Gold, bronze, ruby, turquoise                  |
+| Pineapple      | 28 cm / 20 cm | EGP 830 / 680 | Gold, black, silver in both sizes              |
+| Falls          | 27 cm / 17 cm | EGP 650 / 470 | Ruby, gold, turquoise at 27 cm; black at 17 cm |
+| Extra incense  | 10 cones      |       EGP 120 | One pack                                       |
 
 Every artwork includes **one free 10-cone incense pack**. Buying **two or more paid artworks** automatically saves **10% on the artwork subtotal**; paid extra packs and delivery are not discounted. Included and separately purchased packs share the existing incense inventory. Delivery is EGP 65 across Egypt, free from the net products subtotal of EGP 1,500 after discounts, estimated in 1–3 business days.
 
 Migration `202610090004_colour_sizes.sql` adds **seven units for each of 16 new colour/size SKUs**, without resetting existing stock or altering saved orders. Pineapple 20 cm choices explicitly disclose that the reference photograph shows 28 cm. Selected colour, height, price, image and bilingual names are saved in new order lines. Previous orders retain their original snapshots.
 
 English and Arabic descriptions present backflow as sculpture, describe its tactile finish, and highlight carefully made hollow-core incense cones. “Available only in Egypt” describes the store’s availability. Free-artwork promotions remain disabled.
+
+Store Studio shows confirmed/processing orders, shipped orders, delivered order value and low-stock choices. Search orders by reference, customer details or selected artwork; filter by status and sort by date or value. Expanded orders show saved product photos, colours, heights, gifts, discount and delivery totals. Inventory is grouped by design, with separate colour/size quantities, exact prices and availability filters. Incense gift packs and paid extra packs share stock; a low-pack alert explains the effect on artwork availability. Dashboard counts cover the latest 100 orders and delivered order value is not a collected-revenue report.
+
+Cancellation requires one of ten standard reasons or a custom customer-facing message of 1–300 characters. Standard options include customer request, stock availability, delivery/address problems, duplicate order, unreachable customer, quality checks, damage and dispatch delays. The admin previews the recipient, order reference, chosen reason and cash-on-delivery payment notice before confirming. The reason is saved once, shown in customer order tracking in English or Arabic, and included in a branded cancellation email with the original colour/size items, free packs, original order total and zero amount due. Existing stock restoration, durable email queue, retry behavior and notification status remain in place. SMTP acceptance does not guarantee inbox placement; demo orders do not send customer email.
 
 `BURNER_PROMOTION_ENABLED` in `lib/catalog.ts` is `false`. It controls current catalog terms and promotional storefront content. Archived promotional order snapshots remain unchanged. Saved promotional bags retain their paid items, drop the free gift, and ask the customer to review quantities and totals. Server validation rejects promotional selections while disabled; old quote versions cannot create orders.
 
