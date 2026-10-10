@@ -1,4 +1,10 @@
-# Cloudflare hosting migration — 2026-10-10
+# Current release — 2026-10-10
+
+Worker version 0fc51150-9c63-4695-96f0-482923eab8b9 is live at https://shop.deals-egypt.workers.dev/ and /studio. Add item now opens and focuses its editor immediately above the collection. The catalogue list returns when the editor closes. New-item persistence and initial stock passed local API integration tests; no fake production item was saved.
+
+Cancellation emails now use Deals.Customer.Support@gmail.com, with a privately encrypted app password. A labelled owner test was sent through the deployed Worker and confirmed in the owner's Gmail INBOX at 2026-10-10T20:29:17Z before enabling customer sending. Studio reports emailConfigured=true. Existing stock remains zero until the owner enters actual quantities. All 71 tests, TypeScript and the full production build passed. See EMAIL-SETUP.md and VERIFICATION.md.
+
+# Hosting migration record (superseded email status)
 
 The owner authorized Cloudflare publication, a free Neon account, a fresh database and leaving old Netlify orders/stock history behind. Netlify was paused for exhausted usage; its PostgreSQL endpoint was disabled. Old data was not exported or deleted. No paid upgrade was enabled.
 
@@ -14,7 +20,7 @@ Rollback uses Cloudflare deployment history and preserves database/secrets. Hist
 
 ## Current deployment commands
 
-Use Node 22+ and the checked-in pnpm lockfile. Run pnpm install --frozen-lockfile, pnpm typecheck, pnpm test, pnpm build:vinext, then pnpm deploy:vinext. Output is dist/server/wrangler.json and dist/client. Configure DATABASE_URL, ADMIN_PASSWORD and SESSION_SECRET as private Worker secrets; never commit them. The owner used private deployment settings, not credentials in source.
+Use Node 22+ and the checked-in pnpm lockfile. Run pnpm install --frozen-lockfile, pnpm typecheck, pnpm test, pnpm build:vinext, then pnpm deploy:vinext. Output is dist/server/wrangler.json and dist/client. Root wrangler.jsonc is the source configuration; deploy the generated dist/server/wrangler.json, which resolves the virtual Worker entry and points to bundled modules. A direct Wrangler deployment can use pnpm exec wrangler deploy --config dist/server/wrangler.json after the build. Do not deploy root wrangler.jsonc directly. Configure DATABASE_URL, ADMIN_PASSWORD, SESSION_SECRET, SMTP_USER and SMTP_PASSWORD as private Worker secrets; never commit them. The owner used private deployment settings, not credentials in source.
 
 To initialize a new empty database, set DATABASE_URL privately and run pnpm db:setup. It applies database/schema.sql and inserts zero stock without resetting existing records. Do not run historical opening-stock migrations on a fresh database.
 

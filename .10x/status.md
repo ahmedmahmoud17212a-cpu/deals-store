@@ -1,3 +1,13 @@
+# Current release — 2026-10-10
+
+Add item visibility fixed and published. The editor opens/focuses immediately; Close editor restores the list and Edit name & price retains saved fields. New-design persistence with a selected photo and initial stock passed isolated local integration. No fake production item was saved.
+
+Scoped email security review found no blocking defect; private fixed-owner test protections passed. See decisions/security/branded-email-activation.md and reviews/2026-10-10-security-review.md.
+
+Deals Customer Support Gmail is connected with an encrypted app password created by the owner after enabling 2-Step Verification. Actual Worker test sent/HTTP 200 and owner INBOX arrival verified at 2026-10-10T20:29:17Z. Cancellation sending enabled afterwards; Studio reports configured. Worker version 0fc51150-9c63-4695-96f0-482923eab8b9. All 71 tests, TypeScript and production build passed. Fresh stock remains zero until the owner supplies actual quantities. See the sde/devops/qa branded-email-activation and catalogue-editor-visibility feature files and reviews/2026-10-10-qa-report.md.
+
+# Historical status (superseded)
+
 # Branded email activation — 2026-10-10
 
 Production SMTP_USER now uses Deals.Customer.Support@gmail.com as requested. Existing cancellation messages and 21 email tests are ready. Google confirms 2-Step Verification is off, so app passwords are unavailable. Activation awaits the owner's phone verification/app-password creation and private Cloudflare secret entry. Sending remains disabled; no customer mail has been sent. See decisions/devops/branded-email-activation.md.

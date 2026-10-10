@@ -1,4 +1,12 @@
-# Cloudflare hosting migration — 2026-10-10
+# Add item and Deals email release — 2026-10-10
+
+Add item now immediately opens and focuses the catalogue editor. Closing restores the item list; existing name/price and colour tools retain their saved fields. New designs can be saved with matching photos and initial stock through the existing validated catalogue API.
+
+Automatic cancellation emails are enabled from Deals.Customer.Support@gmail.com. A clearly labelled test sent through the actual Cloudflare Worker arrived in the owner's inbox before enablement. No customer order was created or cancelled. The encrypted app password is absent from source and ZIP. New-order, dispatch and support-reply emails remain unimplemented.
+
+All 71 tests, TypeScript and the full production build passed. Worker version 0fc51150-9c63-4695-96f0-482923eab8b9 is live. See VERIFICATION.md and EMAIL-SETUP.md. Actual inventory must still be entered in Studio before sales.
+
+# Hosting migration record (superseded email status)
 
 The owner authorized Cloudflare publication, a free Neon account, a fresh database and leaving old Netlify orders/stock history behind. Netlify was paused for exhausted usage; its PostgreSQL endpoint was disabled. Old data was not exported or deleted. No paid upgrade was enabled.
 

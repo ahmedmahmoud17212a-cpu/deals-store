@@ -1,6 +1,10 @@
 # Current handoff
 
-Branded email sender prepared. See decisions/devops/branded-email-activation.md and EMAIL-SETUP.md. Owner must complete Google 2-Step Verification/app-password creation for Deals.Customer.Support@gmail.com and privately set SMTP_PASSWORD. Keep CANCEL_EMAIL_ENABLED=false until a controlled live Worker delivery test succeeds. Do not use the normal Google account password for SMTP or save it in source/deployment.
+Add item fixed and published; Deals Gmail cancellation automation enabled after actual Worker delivery and owner inbox verification. Worker version 0fc51150-9c63-4695-96f0-482923eab8b9. All 71 tests, TypeScript and production build passed. See decisions/devops/branded-email-activation.md, decisions/sde/catalogue-editor-visibility.md, EMAIL-SETUP.md and reviews/2026-10-10-qa-report.md.
+
+Actual stock still needs owner entry. Do not save fake items or create customer orders for verification. Future changes must build from root wrangler.jsonc and deploy generated dist/server/wrangler.json. Keep SMTP_PASSWORD encrypted and normal Google passwords out of SMTP/source. If email delivery fails, disable customer sending while retaining pending outbox records. New-order, dispatch and support-reply emails remain future work.
+
+Scoped security review passed with no blocking defect; preserve fixed-owner content/recipient and existing admin, Origin and quota checks. See decisions/security/branded-email-activation.md and reviews/2026-10-10-security-review.md. Do not expand the test into an arbitrary-recipient mail relay.
 
 # Handoff history
 

@@ -15,7 +15,7 @@
     "DEALS_STORAGE": "postgres",
     "DEALS_RUNTIME": "cloudflare",
     "ONLINE_PAYMENTS_ENABLED": "false",
-    "CANCEL_EMAIL_ENABLED": "false",
+    "CANCEL_EMAIL_ENABLED": "true",
     "SUPPORT_AI_ENABLED": "false"
   },
   "triggers": { "crons": ["*/15 * * * *"] },
