@@ -1,5 +1,11 @@
 # Current handoff
 
+Branded email sender prepared. See decisions/devops/branded-email-activation.md and EMAIL-SETUP.md. Owner must complete Google 2-Step Verification/app-password creation for Deals.Customer.Support@gmail.com and privately set SMTP_PASSWORD. Keep CANCEL_EMAIL_ENABLED=false until a controlled live Worker delivery test succeeds. Do not use the normal Google account password for SMTP or save it in source/deployment.
+
+# Handoff history
+
+# Previous current handoff
+
 Hosting migration published and verified. See decisions/devops/hosting-migration.md, DEPLOYMENT.md and EMAIL-SETUP.md. Owner must enter actual stock and an app password for automatic cancellation mail. Do not reconnect the paused Netlify backend. No customer test orders/messages were created.
 
 # Handoff history

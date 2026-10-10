@@ -1,10 +1,14 @@
 # Current sending setup — 2026-10-10
 
-Automatic cancellation emails are disabled on Cloudflare because the old Netlify secret is masked. Contact/Reply-To is Deals.Customer.Support@gmail.com. The new support Gmail account has not been authenticated as a sending account. Normal Gmail passwords are never saved or used for SMTP.
+The owner selected Deals.Customer.Support@gmail.com for automated messages on 2026-10-10. The production Worker SMTP_USER secret now uses that account, and message From/Reply-To already support it. Automatic cancellation emails remain disabled until a real Gmail app password is supplied and live delivery is verified. Normal Gmail account passwords are never saved in source/deployment or used for SMTP.
+
+Google sign-in succeeded for the support account. Its security page shows 2-Step Verification is off, and App passwords displays that the setting is unavailable. The owner must enable 2-Step Verification and create the app password themselves. They can complete both steps on their phone while signed into the support account. Private entry belongs in Cloudflare Worker `shop` settings as the secret `SMTP_PASSWORD`, not in chat, source, or screenshots.
 
 The owner must create a Gmail app password themselves at https://myaccount.google.com/apppasswords and enter it privately as the Worker secret SMTP_PASSWORD. SMTP_USER must be the approved account that created the password: ahmedmahmoud17212a@gmail.com or Deals.Customer.Support@gmail.com. Google requires 2-Step Verification: https://support.google.com/accounts/answer/185833?hl=en.
 
 After valid credentials are configured, set CANCEL_EMAIL_ENABLED=true in root wrangler.jsonc, rebuild and publish. SMTP_HOST is smtp.gmail.com; use port 465 with immediate TLS or 587 with mandatory STARTTLS. Certificate validation remains enabled. The Worker cron retries up to three due jobs every 15 minutes. Studio shows unconfigured/pending/sending/accepted/failed status. SMTP acceptance does not guarantee inbox placement. No customer verification email was sent during this migration.
+
+The existing email suite passed 21 tests during sender preparation. These tests use fake transports and do not prove real Worker/Gmail delivery. Before enabling customer sending, verify one clearly labelled message to the owner through the deployed Worker's real SMTP transport. Existing automation covers cancellations; new-order, dispatch and support-reply email notifications are not implemented.
 
 # Historical release record (superseded)
 

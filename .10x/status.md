@@ -1,3 +1,7 @@
+# Branded email activation — 2026-10-10
+
+Production SMTP_USER now uses Deals.Customer.Support@gmail.com as requested. Existing cancellation messages and 21 email tests are ready. Google confirms 2-Step Verification is off, so app passwords are unavailable. Activation awaits the owner's phone verification/app-password creation and private Cloudflare secret entry. Sending remains disabled; no customer mail has been sent. See decisions/devops/branded-email-activation.md.
+
 # Cloudflare hosting migration — 2026-10-10
 
 The owner authorized Cloudflare publication, a free Neon account, a fresh database and leaving old Netlify orders/stock history behind. Netlify was paused for exhausted usage; its PostgreSQL endpoint was disabled. Old data was not exported or deleted. No paid upgrade was enabled.
