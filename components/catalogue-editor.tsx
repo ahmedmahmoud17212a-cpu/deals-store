@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Brand } from './store-provider';
 import { money, type Product } from '@/lib/catalog';
@@ -21,6 +21,7 @@ const blank = (): Product => ({
   arDescription: '',
 });
 export function CatalogueEditor() {
+  const editorRef = useRef<HTMLElement>(null);
   const [catalogue, setCatalogue] = useState<Catalogue>({ entries: [], revision: '', photos: [] }),
     [draft, setDraft] = useState<Product | null>(null),
     [query, setQuery] = useState(''),
@@ -53,6 +54,12 @@ export function CatalogueEditor() {
   useEffect(() => {
     void load();
   }, []);
+  useEffect(() => {
+    const editor = editorRef.current;
+    if (!editor) return;
+    editor.scrollIntoView({ block: 'start', behavior: 'instant' });
+    editor.focus({ preventScroll: true });
+  }, [draft?.id]);
   function start(product?: Product, colour = false) {
     const next = product ? structuredClone(product) : blank();
     if (colour) {
@@ -188,67 +195,74 @@ export function CatalogueEditor() {
             <button className="button secondary" onClick={() => void load()}>
               Refresh
             </button>
-            <button className="button" onClick={() => start()}>
+            <button type="button" className="button" disabled={busy} onClick={() => start()}>
               + Add item
             </button>
           </div>
-          <div className="catalogue-list">
-            {visible.map((p) => (
-              <article className="catalogue-row" key={p.id}>
-                <img src={p.image} alt={p.name} loading="lazy" />
-                <div>
-                  <h3>{p.name}</h3>
-                  <p>
-                    {p.colour?.name}
-                    {p.heightCm ? ' · ' + p.heightCm + ' cm' : ''} · EGP {money(p.price)}
-                  </p>
-                  {p.archived && <span className="ticket-status">Removed from sale</span>}
-                </div>
-                <div className="catalogue-row-actions">
-                  <button disabled={busy} className="button secondary" onClick={() => start(p)}>
-                    Edit name & price
-                  </button>
-                  {p.category !== 'incense' && !p.archived && (
-                    <button
-                      disabled={busy}
-                      className="button secondary"
-                      onClick={() => start(p, true)}
-                    >
-                      + Add colour
+          {!draft && (
+            <div className="catalogue-list">
+              {visible.map((p) => (
+                <article className="catalogue-row" key={p.id}>
+                  <img src={p.image} alt={p.name} loading="lazy" />
+                  <div>
+                    <h3>{p.name}</h3>
+                    <p>
+                      {p.colour?.name}
+                      {p.heightCm ? ' · ' + p.heightCm + ' cm' : ''} · EGP {money(p.price)}
+                    </p>
+                    {p.archived && <span className="ticket-status">Removed from sale</span>}
+                  </div>
+                  <div className="catalogue-row-actions">
+                    <button disabled={busy} className="button secondary" onClick={() => start(p)}>
+                      Edit name & price
                     </button>
-                  )}
-                  {p.archived ? (
-                    <button
-                      disabled={busy}
-                      className="button secondary"
-                      onClick={() => void save(p, 'restore')}
-                    >
-                      Restore item
-                    </button>
-                  ) : (
-                    p.id !== 'incense-10' && (
+                    {p.category !== 'incense' && !p.archived && (
                       <button
                         disabled={busy}
                         className="button secondary"
-                        onClick={() => {
-                          if (
-                            window.confirm(
-                              `Remove ${p.name} from sale? Past orders will keep this item.`,
-                            )
-                          )
-                            void save(p, 'archive');
-                        }}
+                        onClick={() => start(p, true)}
                       >
-                        Remove item
+                        + Add colour
                       </button>
-                    )
-                  )}
-                </div>
-              </article>
-            ))}
-          </div>
+                    )}
+                    {p.archived ? (
+                      <button
+                        disabled={busy}
+                        className="button secondary"
+                        onClick={() => void save(p, 'restore')}
+                      >
+                        Restore item
+                      </button>
+                    ) : (
+                      p.id !== 'incense-10' && (
+                        <button
+                          disabled={busy}
+                          className="button secondary"
+                          onClick={() => {
+                            if (
+                              window.confirm(
+                                `Remove ${p.name} from sale? Past orders will keep this item.`,
+                              )
+                            )
+                              void save(p, 'archive');
+                          }}
+                        >
+                          Remove item
+                        </button>
+                      )
+                    )}
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
           {draft && (
-            <section className="catalogue-edit" aria-label={isNew ? 'Add item' : 'Edit item'}>
+            <section
+              ref={editorRef}
+              tabIndex={-1}
+              className="catalogue-edit"
+              aria-label={isNew ? 'Add item' : 'Edit item'}
+            >
               <div className="service-heading">
                 <h2>{isNew ? 'Add to your collection' : 'Edit item'}</h2>
                 <button className="button secondary" onClick={() => setDraft(null)} disabled={busy}>

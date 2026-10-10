@@ -36,15 +36,17 @@ export type EmailTransport = {
 };
 export type EmailTransportFactory = (options: SMTPTransportOptions) => EmailTransport;
 
-export function cancellationEmailConfigured(env: EmailEnvironment = process.env) {
+function smtpConfigured(env: EmailEnvironment) {
   return (
     env.STORE_MODE === 'live' &&
-    env.CANCEL_EMAIL_ENABLED === 'true' &&
     !!approvedSender(env.SMTP_USER) &&
     !!env.SMTP_PASSWORD?.trim() &&
     (env.SMTP_HOST || 'smtp.gmail.com') === 'smtp.gmail.com' &&
     ['465', '587'].includes(env.SMTP_PORT || '465')
   );
+}
+export function cancellationEmailConfigured(env: EmailEnvironment = process.env) {
+  return env.CANCEL_EMAIL_ENABLED === 'true' && smtpConfigured(env);
 }
 export function smtpOptions(env: EmailEnvironment = process.env): SMTPTransportOptions {
   const sender = approvedSender(env.SMTP_USER);
@@ -156,18 +158,15 @@ export function cancellationMessage(
     disableUrlAccess: true,
   };
 }
-export async function deliverCancellationEmail(
-  order: Order,
-  messageId: string,
-  factory: EmailTransportFactory = createEmailTransport,
-  env: EmailEnvironment = process.env,
-): Promise<'not_required' | 'not_configured' | 'sent' | 'failed'> {
-  if (!needsCancellationEmail(order)) return 'not_required';
-  if (!cancellationEmailConfigured(env)) return 'not_configured';
+async function deliverMessage(
+  message: SendMailOptions,
+  recipient: string,
+  factory: EmailTransportFactory,
+  env: EmailEnvironment,
+): Promise<'sent' | 'failed'> {
   let transport: EmailTransport | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    const message = cancellationMessage(order, messageId, env.SMTP_USER);
     transport = factory(smtpOptions(env));
     const result = await Promise.race([
       transport.sendMail(message),
@@ -179,7 +178,7 @@ export async function deliverCancellationEmail(
       }),
     ]);
     return result.accepted?.length === 1 &&
-      result.accepted[0].toLowerCase() === order.customer.email.toLowerCase() &&
+      result.accepted[0].toLowerCase() === recipient.toLowerCase() &&
       !result.rejected?.length
       ? 'sent'
       : 'failed';
@@ -190,6 +189,50 @@ export async function deliverCancellationEmail(
     if (timer) clearTimeout(timer);
     transport?.close();
   }
+}
+export async function deliverCancellationEmail(
+  order: Order,
+  messageId: string,
+  factory: EmailTransportFactory = createEmailTransport,
+  env: EmailEnvironment = process.env,
+): Promise<'not_required' | 'not_configured' | 'sent' | 'failed'> {
+  if (!needsCancellationEmail(order)) return 'not_required';
+  if (!cancellationEmailConfigured(env)) return 'not_configured';
+  try {
+    return await deliverMessage(
+      cancellationMessage(order, messageId, env.SMTP_USER),
+      order.customer.email,
+      factory,
+      env,
+    );
+  } catch {
+    return 'failed';
+  }
+}
+export const EMAIL_TEST_RECIPIENT = 'ahmedmahmoud17212a@gmail.com';
+export async function sendOwnerEmailTest(
+  factory: EmailTransportFactory = createEmailTransport,
+  env: EmailEnvironment = process.env,
+): Promise<'not_configured' | 'sent' | 'failed'> {
+  // Owner-only verification is allowed before customer sending is enabled.
+  if (!smtpConfigured(env)) return 'not_configured';
+  const from = approvedSender(env.SMTP_USER)!;
+  return deliverMessage(
+    {
+      from: { name: 'Deals Egypt', address: from },
+      replyTo: { name: 'Deals support', address: CANCELLATION_SUPPORT },
+      to: { address: EMAIL_TEST_RECIPIENT },
+      envelope: { from, to: [EMAIL_TEST_RECIPIENT] },
+      subject: '[TEST] Deals Egypt email connection',
+      messageId: '<deals-email-test-' + randomUUID() + '@gmail.com>',
+      text: 'Hi Ahmed,\n\nThis is a test from the Deals Egypt website to verify its email connection. No customer order has been created or cancelled.\n\nShop: https://shop.deals-egypt.workers.dev/\nAdmin panel: https://shop.deals-egypt.workers.dev/studio\n\nDeals Egypt',
+      disableFileAccess: true,
+      disableUrlAccess: true,
+    },
+    EMAIL_TEST_RECIPIENT,
+    factory,
+    env,
+  );
 }
 export async function enqueueCancellationEmail(tx: postgres.TransactionSql, order: Order) {
   if (!needsCancellationEmail(order)) return;
