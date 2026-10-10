@@ -1,4 +1,14 @@
-# Cloudflare hosting migration — 2026-10-10
+# Add item and Deals email verification — 2026-10-10
+
+All 71 tests passed, TypeScript passed, and the full Vite/Vinext production build passed. New tests exercise new-design persistence with a selected photo and initial stock, and the authenticated owner-only SMTP test route's Origin, rate limit, fixed recipient and lack of order/inventory mutations.
+
+Production Worker version 0fc51150-9c63-4695-96f0-482923eab8b9 is published. A real Worker SMTP test returned sent/HTTP 200; Gmail search confirmed the message from Deals Customer Support to the owner in INBOX at 2026-10-10T20:29:17Z. Only then was cancellation sending enabled. Private Studio reports emailConfigured=true. This does not exercise an actual customer cancellation or scheduled retry in production.
+
+Live browser reproduction found Add item opened its form below all 32 catalogue rows without moving the viewport. After the fix, Add item immediately displays and focuses its form; closing restores the 32 rows, and Edit name & price still loads the saved item fields. Proof: ../deals-add-item-fixed.png. No production catalogue, stock, order or support data was changed for browser verification.
+
+Read-only live verification passed public catalogue (32 entries, live mode), secure admin login, Studio/catalogue/support APIs and shop, Studio, catalogue, support, tracking and policy pages. Inventory remains 32 zero-stock rows. Source ZIP excludes credentials and private owner files. Online payment, AI support, large-scale capacity, backup restoration and future message inbox placement are outside this verification.
+
+# Hosting migration record (superseded email status)
 
 The owner authorized Cloudflare publication, a free Neon account, a fresh database and leaving old Netlify orders/stock history behind. Netlify was paused for exhausted usage; its PostgreSQL endpoint was disabled. Old data was not exported or deleted. No paid upgrade was enabled.
 

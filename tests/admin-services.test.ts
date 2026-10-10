@@ -102,6 +102,36 @@ function runLocal(context: { after(fn: () => void): void }, scenario: string) {
   assert.equal(output.trim(), 'PASS');
 }
 
+test('Studio email tests require admin ownership and same origin, and never mutate orders or stock', (context) =>
+  runLocal(
+    context,
+    String.raw`
+  const before=await local(d=>structuredClone({orders:d.orders,inventory:d.inventory}));
+  assert.equal((await call('studio','PATCH',{action:'email-test'})).status,401);
+  assert.equal((await call('studio','PATCH',{action:'email-test'},'a',true,'https://untrusted.invalid')).status,400);
+  const checked=await call('studio','PATCH',{action:'email-test',to:'attacker@example.com'},'a',true);
+  assert.equal(checked.status,409);
+  assert.deepEqual(checked.body,{ok:false,emailTest:'not_configured'});
+  assert.equal((await call('studio','PATCH',{action:'email-test'},'a',true)).status,400);
+  const after=await local(d=>structuredClone({orders:d.orders,inventory:d.inventory}));
+  assert.deepEqual(after,before);
+`,
+  ));
+
+test('Studio can save a complete new design with selected photos and its own initial stock', (context) =>
+  runLocal(
+    context,
+    String.raw`
+  const loaded=await call('studio/catalogue','GET',undefined,'a',true);
+  const product={...products.find(p=>p.id==='ember-flow'),id:'artwork-test-new',designId:'design-test-new',designName:'New Burner',designAr:'مبخرة جديدة',name:'New Burner · Black · 21 cm',ar:'مبخرة جديدة · أسود · 21 سم',price:650,heightCm:21,colour:{id:'black',name:'Black',ar:'أسود',hex:'#252525'},gallery:[]};
+  const saved=await call('studio/catalogue','POST',{product,action:'save',revision:loaded.body.revision,initialStock:4},'a',true);
+  assert.equal(saved.status,200);assert.equal(saved.body.entries.length,loaded.body.entries.length+1);
+  const catalog=await call('catalog');
+  assert.equal(catalog.body.stock[product.id],4);
+  assert.equal(catalog.body.products.find(p=>p.id===product.id).designName,'New Burner');
+`,
+  ));
+
 test('admin catalogue authorizes edits, rejects stale changes and preserves historical orders', (context) =>
   runLocal(
     context,
