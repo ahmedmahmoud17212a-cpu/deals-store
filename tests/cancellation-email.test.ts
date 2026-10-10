@@ -339,6 +339,54 @@ test('SMTP opt-in requires live mode, the confirmed account, and a supported TLS
   assert.equal(startTls.secure, false);
   assert.equal(startTls.requireTLS, true);
 });
+test('both approved sending accounts authenticate and send with their configured address', async () => {
+  for (const sender of [CANCELLATION_FROM, 'ahmedmahmoud17212a@gmail.com']) {
+    const env = { ...configured, SMTP_USER: `  ${sender.toUpperCase()}  ` };
+    assert.equal(cancellationEmailConfigured(env), true);
+    let delivered = false;
+    const factory: EmailTransportFactory = (options) => {
+      assert.equal(options.auth?.user, sender);
+      return {
+        async sendMail(message) {
+          delivered = true;
+          assert.deepEqual(message.from, { name: 'Deals Egypt', address: sender });
+          assert.deepEqual(message.envelope, { from: sender, to: [order.customer.email] });
+          assert.deepEqual(message.replyTo, {
+            name: 'Deals support',
+            address: CANCELLATION_SUPPORT,
+          });
+          return { accepted: [order.customer.email], rejected: [] };
+        },
+        close() {},
+      };
+    };
+    assert.equal(await deliverCancellationEmail(order, messageId, factory, env), 'sent');
+    assert.equal(delivered, true);
+  }
+});
+test('unapproved sender addresses cannot authenticate or create a delivery transport', async () => {
+  let calls = 0;
+  const factory: EmailTransportFactory = () => {
+    calls++;
+    throw new Error('Must not connect.');
+  };
+  for (const sender of [
+    'different@example.com',
+    `${CANCELLATION_FROM}, attacker@example.com`,
+    `${CANCELLATION_FROM}\r\nBcc: attacker@example.com`,
+    '',
+  ]) {
+    const env = { ...configured, SMTP_USER: sender };
+    assert.equal(cancellationEmailConfigured(env), false);
+    assert.throws(() => smtpOptions(env), /Invalid cancellation email sender/);
+    assert.throws(
+      () => cancellationMessage(order, messageId, sender),
+      /Invalid cancellation email sender/,
+    );
+    assert.equal(await deliverCancellationEmail(order, messageId, factory, env), 'not_configured');
+  }
+  assert.equal(calls, 0);
+});
 test('demo orders and unconfigured SMTP never create a transport or claim outbox jobs', async () => {
   let calls = 0;
   const forbiddenFactory: EmailTransportFactory = () => {

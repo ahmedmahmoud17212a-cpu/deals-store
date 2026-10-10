@@ -1,5 +1,20 @@
 export const cancellationReasons = [
   {
+    code: 'changed_mind',
+    label: 'Customer changed their mind',
+    message: 'Your order was cancelled because you changed your mind.',
+  },
+  {
+    code: 'ordered_by_mistake',
+    label: 'Order placed by mistake',
+    message: 'Your order was cancelled because it was placed by mistake.',
+  },
+  {
+    code: 'delivery_timing',
+    label: 'Delivery timing does not suit the customer',
+    message: 'Your order was cancelled because the delivery timing does not suit you.',
+  },
+  {
     code: 'customer_requested',
     label: 'Customer requested cancellation',
     message: 'Your order was cancelled at your request.',
@@ -54,6 +69,20 @@ export const cancellationReasons = [
   { code: 'other', label: 'Other · write a reason for the customer', message: '' },
 ] as const;
 
+export const customerCancellationReasons = [
+  { code: 'changed_mind', label: 'I changed my mind', ar: 'غيرت رأيي' },
+  { code: 'ordered_by_mistake', label: 'I placed this order by mistake', ar: 'طلبت بالخطأ' },
+  {
+    code: 'delivery_timing',
+    label: 'The delivery timing does not suit me',
+    ar: 'موعد التوصيل غير مناسب لي',
+  },
+  { code: 'duplicate_order', label: 'I placed a duplicate order', ar: 'قدمت نفس الطلب مرتين' },
+  { code: 'other', label: 'Other reason', ar: 'سبب آخر' },
+] as const;
+
+export type CustomerCancellationReasonCode = (typeof customerCancellationReasons)[number]['code'];
+
 export type CancellationReasonCode = (typeof cancellationReasons)[number]['code'];
 export type CancellationReason = { code: CancellationReasonCode; message: string };
 
@@ -68,4 +97,13 @@ export function parseCancellationReason(value: unknown): CancellationReason {
   if (!message || message.length > 300)
     throw new Error('Enter a customer-facing cancellation reason from 1 to 300 characters.');
   return { code: reason.code, message };
+}
+
+export function parseCustomerCancellationReason(value: unknown): CancellationReason {
+  if (!value || typeof value !== 'object' || Array.isArray(value))
+    throw new Error('Choose a cancellation reason before cancelling this order.');
+  const input = value as { code?: unknown; message?: unknown };
+  if (!customerCancellationReasons.some((option) => option.code === input.code))
+    throw new Error('Choose a valid customer cancellation reason.');
+  return parseCancellationReason(input);
 }

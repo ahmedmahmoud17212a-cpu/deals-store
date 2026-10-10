@@ -2,11 +2,25 @@ import postgres from 'postgres';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import { calculate, products, stockRequirements } from './catalog';
+import { calculate, products, stockRequirements, catalogVersionFor, type Product } from './catalog';
+import {
+  activeCatalog,
+  catalogInTransaction,
+  getCatalog,
+  CatalogChanged,
+  type SupportTicket,
+} from './admin-data';
 import type { CheckoutInput } from './validation';
 import { databaseUrl, usesLocalDemo } from './connection';
+import { scopedDatabase } from './database-scope';
 import { enqueueCancellationEmail, processCancellationEmails } from './cancellation-email';
 import { parseCancellationReason, type CancellationReason } from './cancellation-reasons';
+import {
+  assertCustomerAccess,
+  assertCustomerCancellable,
+  canCustomerCancel,
+  type CustomerAccess,
+} from './customer-cancellation';
 
 export type OrderStatus =
   | 'confirmed'
@@ -45,22 +59,30 @@ let connection: ReturnType<typeof postgres> | undefined;
 export function database() {
   const url = databaseUrl();
   if (!url) throw new Error('The shop is not ready to accept live orders. Please try again later.');
-  connection ??= postgres(url, {
-    max: 5,
+  const create = () => postgres(url, {
+    max: process.env.DEALS_RUNTIME === 'cloudflare' ? 2 : 5,
     ssl: process.env.DATABASE_SSL === 'false' ? false : 'require',
     idle_timeout: 20,
     connect_timeout: 10,
   });
-  return connection;
+  const scoped = scopedDatabase(create);
+  if (scoped) return scoped;
+  if (process.env.DEALS_RUNTIME === 'cloudflare') throw new Error('Missing database request context.');
+  return (connection ??= create());
 }
 export const digest = (s: string) => createHash('sha256').update(s).digest('hex');
-type DemoData = { orders: Order[]; inventory: Record<string, number> };
+export type DemoData = {
+  orders: Order[];
+  inventory: Record<string, number>;
+  catalog?: Product[];
+  supportRequests?: SupportTicket[];
+};
 const dataPath = path.join(
   process.env.DEALS_DEMO_DIR || path.join(process.cwd(), 'data'),
   'demo-orders.json',
 );
 let queue: Promise<unknown> = Promise.resolve();
-async function local<T>(fn: (data: DemoData) => T | Promise<T>, persist = true): Promise<T> {
+export async function local<T>(fn: (data: DemoData) => T | Promise<T>, persist = true): Promise<T> {
   const task = queue.then(async () => {
     let data: DemoData;
     try {
@@ -87,32 +109,36 @@ export async function catalogStock() {
   const rows = await database()<{ id: string; stock: number }[]>`SELECT id,stock FROM inventory`;
   return Object.fromEntries(rows.map((r) => [r.id, r.stock]));
 }
-export async function createOrder(input: CheckoutInput, owner: string) {
-  const totals = calculate(input.items);
-  const requiredStock = stockRequirements(totals.lines);
-  const token = randomBytes(18).toString('hex');
-  const order: Order = {
-    ...totals,
-    id: randomUUID(),
-    reference:
-      'DLS-' +
-      new Date().toISOString().slice(0, 10).replaceAll('-', '') +
-      '-' +
-      randomBytes(4).toString('hex').toUpperCase(),
-    owner,
-    key: input.idempotencyKey,
-    tokenHash: digest(token),
-    createdAt: new Date().toISOString(),
-    customer: input.customer,
-    payment: input.payment,
-    status: input.payment === 'cod' ? 'confirmed' : 'awaiting_payment',
-    paymentStatus: input.payment === 'cod' ? 'due_on_delivery' : 'unpaid',
-    demo: isDemo(),
+export async function createOrder(input: CheckoutInput, owner: string, quoteVersion?: string) {
+  const makeOrder = (list: Product[]) => {
+    if (quoteVersion && quoteVersion !== catalogVersionFor(list)) throw new CatalogChanged();
+    const totals = calculate(input.items, list);
+    const token = randomBytes(18).toString('hex');
+    const order: Order = {
+      ...totals,
+      id: randomUUID(),
+      reference:
+        'DLS-' +
+        new Date().toISOString().slice(0, 10).replaceAll('-', '') +
+        '-' +
+        randomBytes(4).toString('hex').toUpperCase(),
+      owner,
+      key: input.idempotencyKey,
+      tokenHash: digest(token),
+      createdAt: new Date().toISOString(),
+      customer: input.customer,
+      payment: input.payment,
+      status: input.payment === 'cod' ? 'confirmed' : 'awaiting_payment',
+      paymentStatus: input.payment === 'cod' ? 'due_on_delivery' : 'unpaid',
+      demo: isDemo(),
+    };
+    return { order, token };
   };
   if (usesLocalDemo())
     return local((data) => {
       const existing = data.orders.find((o) => o.owner === owner && o.key === input.idempotencyKey);
       if (existing) return { order: existing, fresh: false };
+      const { order, token } = makeOrder(activeCatalog(data.catalog || products));
       data.orders.push(order);
       return { order, fresh: true, token };
     });
@@ -122,6 +148,8 @@ export async function createOrder(input: CheckoutInput, owner: string) {
       { payload: Order }[]
     >`SELECT payload FROM orders WHERE owner=${owner} AND idempotency_key=${input.idempotencyKey}`;
     if (existing[0]) return { order: existing[0].payload, fresh: false };
+    const { order, token } = makeOrder(activeCatalog((await catalogInTransaction(tx)).entries));
+    const requiredStock = stockRequirements(order.lines);
     for (const line of order.demo ? [] : requiredStock) {
       const updated =
         await tx`UPDATE inventory SET stock=stock-${line.quantity} WHERE id=${line.id} AND stock>=${line.quantity} RETURNING id`;
@@ -176,6 +204,7 @@ export function publicOrder(order: Order) {
     shipping: order.shipping,
     lines: order.lines,
     demo: order.demo,
+    customerCanCancel: canCustomerCancel(order),
     cancellationReason: order.cancellationReason
       ? { code: order.cancellationReason.code, message: order.cancellationReason.message }
       : undefined,
@@ -224,6 +253,7 @@ export async function changeStatusInTransaction(
   id: string,
   status: OrderStatus,
   cancellationReason?: unknown,
+  customerAccess?: CustomerAccess,
 ) {
   // Validate supplied text before taking a lock or making any changes.
   const reason =
@@ -233,8 +263,11 @@ export async function changeStatusInTransaction(
   const rows = await tx<{ payload: Order }[]>`SELECT payload FROM orders WHERE id=${id} FOR UPDATE`;
   if (!rows[0]) throw new Error('Order not found.');
   const order = rows[0].payload;
+  // Check ownership under the same lock as dispatch and stock restoration.
+  if (customerAccess) assertCustomerAccess(order, customerAccess);
   // The original reason and outbox job remain unchanged on a retried cancellation.
   if (order.status === 'cancelled' && status === 'cancelled') return { order, changed: false };
+  if (customerAccess) assertCustomerCancellable(order);
   if (status === 'cancelled' && !reason) parseCancellationReason(undefined);
   checkTransition(order, status);
   order.status = status;
@@ -248,7 +281,12 @@ export async function changeStatusInTransaction(
   if (status === 'cancelled') await enqueueCancellationEmail(tx, order);
   return { order, changed: true };
 }
-export async function changeStatus(id: string, status: OrderStatus, cancellationReason?: unknown) {
+export async function changeStatus(
+  id: string,
+  status: OrderStatus,
+  cancellationReason?: unknown,
+  customerAccess?: CustomerAccess,
+) {
   const reason =
     status === 'cancelled' && cancellationReason !== undefined
       ? parseCancellationReason(cancellationReason)
@@ -256,21 +294,26 @@ export async function changeStatus(id: string, status: OrderStatus, cancellation
   if (status === 'cancelled' && !reason) {
     // Older cancellations can still be retried without inventing or changing a reason.
     const existing = await getOrder(id);
-    if (existing?.status === 'cancelled') return existing;
+    if (existing?.status === 'cancelled') {
+      if (customerAccess) assertCustomerAccess(existing, customerAccess);
+      return existing;
+    }
     parseCancellationReason(undefined);
   }
   if (usesLocalDemo())
     return local((d) => {
       const order = d.orders.find((o) => o.id === id);
       if (!order) throw new Error('Order not found.');
+      if (customerAccess) assertCustomerAccess(order, customerAccess);
       if (order.status === 'cancelled' && status === 'cancelled') return order;
+      if (customerAccess) assertCustomerCancellable(order);
       checkTransition(order, status);
       order.status = status;
       if (status === 'cancelled') order.cancellationReason = reason;
       return order;
     });
   const { order, changed } = await database().begin((tx) =>
-    changeStatusInTransaction(tx, id, status, reason),
+    changeStatusInTransaction(tx, id, status, reason, customerAccess),
   );
   if (changed && status === 'cancelled' && !order.demo) {
     try {
@@ -284,7 +327,7 @@ export async function changeStatus(id: string, status: OrderStatus, cancellation
 }
 export async function setStock(id: string, stock: number) {
   if (
-    !products.some((p) => p.id === id) ||
+    !(await getCatalog()).entries.some((p) => p.id === id) ||
     !Number.isInteger(stock) ||
     stock < 0 ||
     stock > 1000000
@@ -297,12 +340,12 @@ export async function setStock(id: string, stock: number) {
   await database()`UPDATE inventory SET stock=${stock} WHERE id=${id}`;
 }
 const limits = new Map<string, { count: number; expires: number }>();
-export async function rateLimit(owner: string, limit = 15) {
-  const window = Math.floor(Date.now() / 60000);
+export async function rateLimit(owner: string, limit = 15, windowMs = 60000) {
+  const window = Math.floor(Date.now() / windowMs);
   if (usesLocalDemo()) {
     for (const [key, value] of limits) if (value.expires < Date.now()) limits.delete(key);
     const key = owner + window;
-    const current = limits.get(key) || { count: 0, expires: Date.now() + 60000 };
+    const current = limits.get(key) || { count: 0, expires: Date.now() + windowMs };
     current.count++;
     limits.set(key, current);
     if (current.count > limit) throw new Error('Too many attempts. Please wait a minute.');

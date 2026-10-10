@@ -1,10 +1,15 @@
 import { NextResponse } from 'next/server';
-import { catalogVersion, products, designs } from '@/lib/catalog';
+import { catalogVersionFor, products, designsFor } from '@/lib/catalog';
+import { activeCatalog, getCatalog } from '@/lib/admin-data';
 import { catalogStock, isDemo } from '@/lib/store';
 import { paymentReady } from '@/lib/paymob';
 export const dynamic = 'force-dynamic';
 export async function GET() {
   try {
+    const { entries } = await getCatalog();
+    const products = activeCatalog(entries);
+    const designs = designsFor(products);
+    const catalogVersion = catalogVersionFor(products);
     return NextResponse.json(
       {
         products,
@@ -20,8 +25,8 @@ export async function GET() {
     return NextResponse.json(
       {
         products,
-        designs,
-        quoteVersion: catalogVersion,
+        designs: designsFor(products),
+        quoteVersion: catalogVersionFor(products),
         stock: {},
         demo: isDemo(),
         unavailable: true,

@@ -7,8 +7,13 @@ import { z } from 'zod';
 import type { Order } from './store';
 import { CANCELLATION_EMAIL_SUBJECT, cancellationPaymentMessage } from './cancellation-content';
 
-export const CANCELLATION_FROM = 'ahmedmahmoud17212a@gmail.com';
-export const CANCELLATION_SUPPORT = 'ahmedmahmoud17212@gmail.com';
+export const CANCELLATION_FROM = 'deals.customer.support@gmail.com';
+export const CANCELLATION_SUPPORT = 'Deals.Customer.Support@gmail.com';
+const APPROVED_SENDERS = new Set([CANCELLATION_FROM, 'ahmedmahmoud17212a@gmail.com']);
+const approvedSender = (value?: string) => {
+  const sender = value?.trim().toLowerCase();
+  return sender && APPROVED_SENDERS.has(sender) ? sender : undefined;
+};
 const MAX_ATTEMPTS = 5;
 const SEND_TIMEOUT = 10_000;
 const emailAddress = z.email().max(150);
@@ -35,20 +40,22 @@ export function cancellationEmailConfigured(env: EmailEnvironment = process.env)
   return (
     env.STORE_MODE === 'live' &&
     env.CANCEL_EMAIL_ENABLED === 'true' &&
-    env.SMTP_USER?.trim().toLowerCase() === CANCELLATION_FROM &&
+    !!approvedSender(env.SMTP_USER) &&
     !!env.SMTP_PASSWORD?.trim() &&
     (env.SMTP_HOST || 'smtp.gmail.com') === 'smtp.gmail.com' &&
     ['465', '587'].includes(env.SMTP_PORT || '465')
   );
 }
 export function smtpOptions(env: EmailEnvironment = process.env): SMTPTransportOptions {
+  const sender = approvedSender(env.SMTP_USER);
+  if (!sender) throw new Error('Invalid cancellation email sender.');
   const port = Number(env.SMTP_PORT || '465');
   return {
     host: 'smtp.gmail.com',
     port,
     secure: port === 465,
     requireTLS: port === 587,
-    auth: { user: CANCELLATION_FROM, pass: env.SMTP_PASSWORD?.replace(/\s/g, '') },
+    auth: { user: sender, pass: env.SMTP_PASSWORD?.replace(/\s/g, '') },
     tls: { rejectUnauthorized: true, servername: 'smtp.gmail.com', minVersion: 'TLSv1.2' },
     connectionTimeout: SEND_TIMEOUT,
     greetingTimeout: SEND_TIMEOUT,
@@ -113,7 +120,13 @@ const escapeHtml = (value: string) =>
     };
     return entities[character];
   });
-export function cancellationMessage(order: Order, messageId: string): SendMailOptions {
+export function cancellationMessage(
+  order: Order,
+  messageId: string,
+  sender: string = CANCELLATION_FROM,
+): SendMailOptions {
+  const from = approvedSender(sender);
+  if (!from) throw new Error('Invalid cancellation email sender.');
   if (!needsCancellationEmail(order) || !emailAddress.safeParse(order.customer.email).success)
     throw new Error('Invalid cancellation email.');
   if (messageId !== cancellationMessageId(order.id)) throw new Error('Invalid message ID.');
@@ -131,10 +144,10 @@ export function cancellationMessage(order: Order, messageId: string): SendMailOp
     )
     .join('');
   return {
-    from: { name: 'Deals Egypt', address: CANCELLATION_FROM },
+    from: { name: 'Deals Egypt', address: from },
     replyTo: { name: 'Deals support', address: CANCELLATION_SUPPORT },
     to: { address: order.customer.email },
-    envelope: { from: CANCELLATION_FROM, to: [order.customer.email] },
+    envelope: { from, to: [order.customer.email] },
     subject: CANCELLATION_EMAIL_SUBJECT,
     messageId,
     text: `Hi ${order.customer.name},\n\nYour Deals order ${order.reference} has been cancelled.${reasonMessage ? `\n\nCancellation reason: ${reasonMessage}` : ''}\n\n${paymentMessage}\n\nCancelled order details:\n${itemsText}\nOriginal order total (including delivery): EGP ${formatAmount(order.total)}\nAmount due: EGP 0\n\nFor help, reply to this email or contact ${CANCELLATION_SUPPORT}.\n\nDeals Egypt`,
@@ -154,7 +167,7 @@ export async function deliverCancellationEmail(
   let transport: EmailTransport | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    const message = cancellationMessage(order, messageId);
+    const message = cancellationMessage(order, messageId, env.SMTP_USER);
     transport = factory(smtpOptions(env));
     const result = await Promise.race([
       transport.sendMail(message),

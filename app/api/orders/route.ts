@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
-import { checkoutSchema } from '@/lib/validation';
-import { catalogVersion } from '@/lib/catalog';
+import { checkoutSchemaFor } from '@/lib/validation';
+import { catalogVersionFor } from '@/lib/catalog';
+import { activeCatalog, getCatalog, CatalogChanged } from '@/lib/admin-data';
 import {
   attachPayment,
   createOrder,
@@ -25,7 +26,9 @@ export async function POST(request: Request) {
     const owner = (await ownerId(true))!;
     await rateLimit(owner);
     const body = await readBody(request);
-    const parsed = checkoutSchema.safeParse(body);
+    const catalogue = activeCatalog((await getCatalog()).entries);
+    const catalogVersion = catalogVersionFor(catalogue);
+    const parsed = checkoutSchemaFor(catalogue).safeParse(body);
     if (!parsed.success)
       return NextResponse.json({ error: parsed.error.issues[0].message }, { status: 400 });
     if (body.quoteVersion !== catalogVersion)
@@ -42,7 +45,7 @@ export async function POST(request: Request) {
       throw new Error(
         'This payment method is currently unavailable. Please select cash on delivery.',
       );
-    const result = await createOrder(parsed.data, owner);
+    const result = await createOrder(parsed.data, owner, body.quoteVersion);
     let redirect: string | undefined = result.order.checkoutUrl;
     if (!isDemo() && result.order.payment !== 'cod' && result.fresh) {
       const payment = await createIntention(result.order);
@@ -55,6 +58,16 @@ export async function POST(request: Request) {
       { status: result.fresh ? 201 : 200 },
     );
   } catch (e) {
+    if (e instanceof CatalogChanged)
+      return NextResponse.json(
+        {
+          code: 'CATALOG_CHANGED',
+          error:
+            'Prices or offers have changed. Refresh the page and review your bag before placing the order.',
+          quoteVersion: catalogVersionFor(activeCatalog((await getCatalog()).entries)),
+        },
+        { status: 409 },
+      );
     return errorResponse(e);
   }
 }

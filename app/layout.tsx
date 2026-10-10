@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { StoreProvider } from '@/components/store-provider';
+import { SupportChat } from '@/components/support-chat';
 import './globals.css';
 export const metadata: Metadata = {
   title: { default: 'Deals — Objects for a slower moment', template: '%s | Deals' },
@@ -13,7 +14,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" data-scroll-behavior="smooth">
       <body>
-        <StoreProvider initialDemo={process.env.STORE_MODE !== 'live'}>{children}</StoreProvider>
+        <StoreProvider initialDemo={process.env.STORE_MODE !== 'live'}>
+          {children}
+          <SupportChat />
+        </StoreProvider>
       </body>
     </html>
   );

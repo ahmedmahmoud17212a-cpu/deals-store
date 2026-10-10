@@ -1,5 +1,6 @@
-# QA
+# qa
 
-- complete-product-photos: coverage and browser verification pending.
+- shop-management-release: completed implementation; local verification and authorized publication in progress.
+- complete-product-photos: expanded from 47 to all 74 supplied originals.
 
-Production verification is read-only; never create customer orders for photo checks.
+- hosting-migration: published directly on Cloudflare with a fresh free Neon database; stock and automatic mail require owner setup.

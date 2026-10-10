@@ -1,4 +1,5 @@
 'use client';
+import { useCatalogue } from './store-provider';
 import { useEffect, useState, useRef } from 'react';
 import Link from 'next/link';
 import {
@@ -28,7 +29,7 @@ import {
   SecondBurnerChoice,
   useStore,
 } from './store-provider';
-import { calculate, catalogVersion, money, products } from '@/lib/catalog';
+import { money } from '@/lib/catalog';
 import type { Order } from '@/lib/store';
 export type PublicOrder = Pick<
   Order,
@@ -47,8 +48,9 @@ export type PublicOrder = Pick<
   | 'lines'
   | 'demo'
   | 'cancellationReason'
->;
+> & { customerCanCancel?: boolean };
 export function Checkout() {
+  const { products, calculate } = useCatalogue();
   const s = useStore(),
     [step, setStep] = useState(1),
     [payment, setPayment] = useState<'cod' | 'card' | 'wallet'>('cod'),
@@ -109,7 +111,7 @@ export function Checkout() {
         body: JSON.stringify({
           customer: { ...customer, gift: gift ? customer.gift : '' },
           items: s.cart,
-          quoteVersion: catalogVersion,
+          quoteVersion: s.quoteVersion,
           payment,
           idempotencyKey: key.current,
         }),
@@ -196,8 +198,8 @@ export function Checkout() {
                     <Truck size={20} />
                     <p>
                       {s.ar
-                        ? 'التوصيل إلى جميع أنحاء مصر مقابل ٦٥ ج.م، خلال ١–٣ أيام عمل تقديريًا. شحن مجاني من مجموع منتجات ١٬٥٠٠ ج.م بعد الخصم.'
-                        : 'Delivery across Egypt is EGP 65, estimated in 1–3 business days. Free delivery from a products subtotal of EGP 1,500 after discounts.'}
+                        ? 'التوصيل إلى جميع أنحاء مصر مقابل ٦٥ ج.م لكل طلب، خلال ١–٣ أيام عمل تقديريًا.'
+                        : 'Delivery across Egypt is EGP 65 per order, estimated in 1–3 business days.'}
                     </p>
                   </div>
                   {catalogNotice ? (
@@ -720,6 +722,9 @@ export function OrderCard({ order }: { order: PublicOrder }) {
     ar && order.cancellationReason
       ? {
           customer_requested: 'تم إلغاء طلبك بناءً على طلبك.',
+          changed_mind: 'تم إلغاء طلبك لأنك غيرت رأيك.',
+          ordered_by_mistake: 'تم إلغاء طلبك لأنه تم تقديمه بالخطأ.',
+          delivery_timing: 'تم إلغاء طلبك لأن موعد التوصيل غير مناسب لك.',
           item_unavailable: 'منتج أو أكثر من طلبك غير متاح.',
           delivery_unavailable: 'التوصيل غير متاح للعنوان المحدد.',
           delivery_details_unconfirmed: 'تعذّر تأكيد بيانات التوصيل الخاصة بطلبك.',

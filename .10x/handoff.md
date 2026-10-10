@@ -1,5 +1,17 @@
 # Current handoff
 
+Hosting migration published and verified. See decisions/devops/hosting-migration.md, DEPLOYMENT.md and EMAIL-SETUP.md. Owner must enter actual stock and an app password for automatic cancellation mail. Do not reconnect the paused Netlify backend. No customer test orders/messages were created.
+
+# Handoff history
+
+# Current handoff
+
+Feature: shop-management-release. Publish only after local type/commerce/API/photo checks. Keep existing Netlify production settings, SMTP account and Cloudflare audience. Read-only live checks must confirm 32 SKUs, 74 original photos, new Studio catalogue/support routes, required cancellation reasons and the new contact address. New stock zero, AI unavailable until private configuration. No production orders or support replies should be created for verification.
+
+# Previous handoff
+
+# Current handoff
+
 Feature: complete-product-photos. Implementation is complete; see decisions/sde/complete-product-photos.md. Verify uploads 1–47 are referenced, correctly grouped and byte-identical, including the incense promotional photo. Test collection and detail colour switching, photo navigation, and narrow layouts. Pineapple 20 cm retains its 28 cm disclosure; all 36 legacy assets remain available. No production orders should be created for verification.
 
 # History

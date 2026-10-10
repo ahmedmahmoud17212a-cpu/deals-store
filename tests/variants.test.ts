@@ -102,11 +102,42 @@ test('the server derives size, colour, image and price from the selected SKU', (
   assert.equal(quote.lines[0].price, 680);
   assert.equal(quote.lines[0].heightCm, 20);
   assert.equal(quote.lines[0].colour!.id, 'silver');
-  assert.equal(quote.lines[0].image, '/products/pineapple-silver.webp');
+  assert.equal(quote.lines[0].image, '/products/pineapple-silver-22.jpg');
   assert.throws(() => calculate([{ id: 'pineapple-blue-20', quantity: 1 }]));
   assert.throws(() => calculate([{ id: 'pineapple', quantity: 1 }]));
   assert.equal(
     checkoutSchema.safeParse({ items: [{ id: 'pineapple-blue-20', quantity: 1 }] }).success,
     false,
+  );
+});
+
+test('confirmed Midnight colours preserve its size prices and independent stock', () => {
+  const choices = variantsFor(designs.find((p) => p.designId === 'midnight')!);
+  assert.deepEqual(
+    choices.filter((p) => p.heightCm === 23).map((p) => p.colour!.id),
+    ['black', 'red', 'gold', 'silver', 'blue'],
+  );
+  assert(choices.filter((p) => p.heightCm === 23).every((p) => p.price === 560));
+  assert.equal(choices.find((p) => p.heightCm === 18)!.price, 430);
+  assert.equal(
+    availableCartQuantity(
+      { id: 'midnight-gold-large', quantity: 1 },
+      { 'midnight-gold-large': 0, 'midnight-silver-large': 4, 'incense-10': 9 },
+    ),
+    0,
+  );
+  assert.equal(
+    availableCartQuantity(
+      { id: 'midnight-silver-large', quantity: 1 },
+      { 'midnight-gold-large': 0, 'midnight-silver-large': 4, 'incense-10': 9 },
+    ),
+    4,
+  );
+  assert.equal(
+    calculate([
+      { id: 'midnight-gold-large', quantity: 1 },
+      { id: 'midnight-silver-large', quantity: 1 },
+    ]).total,
+    1073,
   );
 });

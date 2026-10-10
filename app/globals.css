@@ -787,8 +787,8 @@ summary::-webkit-details-marker {
   margin-block: 6px;
 }
 .card-colour-options button {
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
   border: 1px solid transparent;
   border-radius: 50%;
   display: grid;
@@ -1092,6 +1092,226 @@ summary::-webkit-details-marker {
   border-radius: 5px;
   margin-top: 20px;
   max-width: 730px;
+}
+.studio-preview-order-note {
+  padding: 12px 16px;
+  border: 1px solid #e5d799;
+  border-radius: 6px;
+  background: #f3edcf;
+  font-size: 12px;
+  line-height: 1.6;
+  margin: 12px 0;
+}
+.bag-delivery-note {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 22px;
+  background: #eef0e7;
+  font-size: 12px;
+}
+.customer-cancel {
+  margin: 0 0 24px;
+  padding: 20px;
+  border: 1px solid #dadfce;
+  border-radius: 8px;
+  background: #f4f5ee;
+}
+.customer-cancel p {
+  font-size: 13px;
+  line-height: 1.7;
+  margin-bottom: 10px;
+}
+.customer-cancel h3 {
+  font-size: 18px;
+  margin-bottom: 8px;
+}
+.customer-cancel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 15px;
+}
+.support-widget {
+  position: fixed;
+  inset-inline-end: 22px;
+  bottom: 22px;
+  z-index: 35;
+}
+.support-launcher {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  padding: 13px 18px;
+  color: #fff;
+  background: #344d35;
+  border: 1px solid #526b4d;
+  border-radius: 30px;
+  box-shadow: 0 4px 18px #26332626;
+  font-size: 12px;
+  font-weight: 600;
+}
+.support-launcher:focus-visible,
+.support-chat button:focus-visible {
+  outline: 3px solid #bcaa59;
+  outline-offset: 3px;
+}
+.support-chat {
+  width: 375px;
+  max-width: calc(100vw - 32px);
+  max-height: min(630px, calc(100dvh - 100px));
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 12px;
+  background: #fffdf7;
+  border: 1px solid #d7ddcf;
+  border-radius: 15px;
+  box-shadow: 0 15px 55px #26332629;
+  overflow: hidden;
+}
+.support-chat header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 19px;
+  background: #344d35;
+  color: #fff;
+}
+.support-chat header span {
+  font-size: 9px;
+  letter-spacing: 1.5px;
+  opacity: 0.75;
+}
+.support-chat h2 {
+  font-size: 23px;
+  line-height: 1.3;
+  margin-top: 3px;
+}
+.support-chat header button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+}
+.support-messages {
+  padding: 18px;
+  min-height: 150px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.support-messages p {
+  font-size: 13px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.support-welcome {
+  margin-bottom: 15px;
+}
+.support-message {
+  padding: 12px;
+  border-radius: 8px;
+  background: #f0f2e8;
+  margin: 12px 0;
+}
+.support-message.user {
+  background: #e5ecdf;
+  margin-inline-start: 28px;
+}
+.support-message strong {
+  font-size: 10px;
+  color: #566a48;
+}
+.support-message p {
+  margin-top: 3px;
+}
+.support-suggestions {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: 8px;
+}
+.support-suggestions button {
+  padding: 8px 12px;
+  border: 1px solid #d7ddcf;
+  border-radius: 20px;
+  font-size: 12px;
+  text-align: start;
+}
+.support-chat form {
+  display: flex;
+  gap: 10px;
+  padding: 12px 18px;
+  border-top: 1px solid #e1e5d8;
+}
+.support-chat input {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid #d7ddcf;
+  border-radius: 6px;
+  padding: 10px;
+  font-size: 14px;
+  background: #fff;
+}
+.support-chat form button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  color: #344d35;
+}
+.support-chat button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.support-chat footer {
+  padding: 0 18px 16px;
+}
+.support-chat footer p {
+  font-size: 10px;
+  line-height: 1.5;
+  color: #768267;
+}
+.support-chat nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 12px;
+}
+.support-chat nav a {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+@media (max-width: 600px) {
+  .support-widget {
+    inset-inline-end: 16px;
+    bottom: 16px;
+  }
+  .support-chat {
+    max-height: calc(100dvh - 98px);
+  }
+  .support-launcher {
+    padding: 11px 14px;
+  }
+  .customer-cancel-actions .button {
+    width: 100%;
+  }
 }
 .studio-email-note strong {
   font-size: 12px;
@@ -4585,4 +4805,437 @@ html[dir='rtl'] .eyebrow {
   .studio-spin {
     animation: none;
   }
+}
+
+/* Customer service and catalogue management. */
+.service-page {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 55px 32px 80px;
+}
+.service-page h1 {
+  font-family: var(--font-serif);
+  font-size: clamp(32px, 5vw, 54px);
+  line-height: 1.15;
+  margin: 18px 0;
+}
+.service-page h2 {
+  font-size: 23px;
+  margin: 0 0 18px;
+}
+.service-page h3 {
+  margin: 0;
+  font-size: 18px;
+}
+.service-intro {
+  max-width: 720px;
+  color: #666d63;
+  line-height: 1.8;
+  margin-bottom: 30px;
+}
+.service-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr;
+  gap: 30px;
+  align-items: start;
+}
+.service-card {
+  background: #fff;
+  border: 1px solid #deded2;
+  border-radius: 14px;
+  padding: 24px;
+  margin-bottom: 18px;
+  min-width: 0;
+  text-align: start;
+}
+.service-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+.service-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.service-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.service-form input,
+.service-form textarea,
+.service-form select,
+.service-toolbar input,
+.service-toolbar select,
+.catalogue-edit > form > input {
+  width: 100%;
+  border: 1px solid #d6d9cf;
+  background: #fff;
+  border-radius: 7px;
+  padding: 12px;
+  font: inherit;
+  font-size: 15px;
+  color: #243326;
+}
+.service-form textarea {
+  resize: vertical;
+}
+.service-form input[type='color'] {
+  height: 47px;
+  padding: 5px;
+}
+.service-form .button {
+  align-self: start;
+}
+.service-page .muted {
+  font-size: 12px;
+  line-height: 1.7;
+  color: #6a7167;
+  overflow-wrap: anywhere;
+}
+.service-page a {
+  overflow-wrap: anywhere;
+}
+.service-notice {
+  color: #204d35;
+  font-size: 14px;
+  line-height: 1.7;
+}
+.ticket-message {
+  border-radius: 10px;
+  padding: 16px;
+  background: #f5f5f0;
+  margin: 16px 0;
+  font-size: 14px;
+}
+.ticket-message p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.75;
+  margin: 10px 0 0;
+}
+.ticket-message.team {
+  background: #eff4ed;
+  border-inline-start: 3px solid #729a78;
+}
+.ticket-message strong {
+  font-size: 11px;
+}
+.ticket-message time {
+  display: block;
+  font-size: 11px;
+  color: #69756a;
+  margin-top: 5px;
+}
+.ticket-status {
+  font-size: 11px;
+  background: #efefe6;
+  border-radius: 20px;
+  padding: 6px 10px;
+  white-space: nowrap;
+}
+.ticket-status.open {
+  background: #fff0da;
+  color: #775a1d;
+}
+.ticket-status.in_progress {
+  background: #edf1fc;
+  color: #3d5383;
+}
+.ticket-status.resolved {
+  background: #e5f1e3;
+  color: #3d643c;
+}
+.service-toolbar {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin: 28px 0;
+  flex-wrap: wrap;
+}
+.service-toolbar > input {
+  flex: 1;
+  min-width: 220px;
+}
+.service-toolbar select {
+  width: auto;
+}
+.service-toolbar .button {
+  white-space: nowrap;
+}
+.admin-summary {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+.admin-summary button {
+  font: inherit;
+  cursor: pointer;
+  color: #274d34;
+  margin: 0;
+}
+.admin-summary strong {
+  display: block;
+  font-size: 28px;
+  margin-bottom: 8px;
+}
+.inbox-grid {
+  display: grid;
+  grid-template-columns: 360px 1fr;
+  gap: 24px;
+  align-items: start;
+}
+.ticket-list {
+  max-height: 760px;
+  overflow: auto;
+}
+.ticket-list > button {
+  display: block;
+  width: 100%;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+}
+.ticket-list .service-heading {
+  margin-bottom: 12px;
+}
+.ticket-list p {
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.ticket-list span {
+  font-size: 11px;
+}
+.ticket-list button.selected {
+  border-color: #3c7049;
+  background: #f2f6ef;
+}
+.editor-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+.catalogue-row {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  border: 1px solid #dfdfd3;
+  border-radius: 12px;
+  background: #fff;
+  padding: 16px;
+  margin: 12px 0;
+  flex-wrap: wrap;
+}
+.catalogue-row > img {
+  width: 68px;
+  height: 84px;
+  object-fit: contain;
+  border-radius: 8px;
+  background: #f1f0e9;
+}
+.catalogue-row > div:not(.catalogue-row-actions) {
+  flex: 1;
+  min-width: 200px;
+}
+.catalogue-row p {
+  font-size: 13px;
+  color: #647062;
+  margin: 8px 0;
+}
+.catalogue-row-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.catalogue-row-actions .button {
+  font-size: 11px;
+  padding: 10px 13px;
+}
+.catalogue-edit {
+  border: 1px solid #b4c5af;
+  border-radius: 16px;
+  background: #fff;
+  padding: 28px;
+  margin: 30px 0;
+}
+.inline-checkbox {
+  font-size: 12px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.inline-checkbox input {
+  width: auto;
+}
+.photo-library {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+  gap: 10px;
+  max-height: 360px;
+  overflow-y: auto;
+  padding: 8px;
+  border: 1px solid #dbded3;
+  border-radius: 10px;
+}
+.photo-library button,
+.selected-photos button {
+  padding: 5px;
+  background: #f8f8f2;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  cursor: pointer;
+  min-width: 0;
+  color: #374632;
+}
+.photo-library button.selected {
+  border-color: #3b7250;
+  background: #e6eee0;
+}
+.photo-library img {
+  width: 100%;
+  height: 110px;
+  object-fit: contain;
+}
+.photo-library span {
+  display: block;
+  font-size: 10px;
+  overflow-wrap: anywhere;
+  padding: 4px;
+}
+.selected-photos {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding: 5px;
+}
+.selected-photos button {
+  flex: 0 0 90px;
+  border: 1px solid #b8c7ae;
+}
+.selected-photos img {
+  width: 80px;
+  height: 85px;
+  object-fit: contain;
+}
+.selected-photos span {
+  display: block;
+  font-size: 10px;
+  padding: 4px;
+}
+.detail-description {
+  white-space: pre-line;
+}
+.support-chat footer nav {
+  flex-wrap: wrap;
+}
+@media (max-width: 760px) {
+  .service-page {
+    padding: 32px 18px 70px;
+  }
+  .service-grid,
+  .inbox-grid {
+    grid-template-columns: 1fr;
+  }
+  .service-card {
+    padding: 19px;
+  }
+  .service-toolbar {
+    align-items: stretch;
+  }
+  .service-toolbar > input,
+  .service-toolbar select {
+    width: 100%;
+    flex-basis: 100%;
+  }
+  .service-toolbar .button {
+    flex: 1;
+  }
+  .editor-fields {
+    grid-template-columns: 1fr;
+  }
+  .catalogue-edit {
+    padding: 20px;
+  }
+  .catalogue-row-actions {
+    width: 100%;
+  }
+  .catalogue-row-actions .button {
+    flex: 1;
+    white-space: nowrap;
+  }
+  .admin-summary {
+    gap: 8px;
+  }
+  .admin-summary .service-card {
+    padding: 14px 9px;
+    font-size: 12px;
+  }
+  .ticket-list {
+    max-height: 400px;
+  }
+  .service-page .button {
+    min-height: 42px;
+  }
+}
+
+.detail-desc {
+  white-space: pre-line;
+}
+.detail-pair-note {
+  padding: 20px;
+  border-radius: 12px;
+  background: #f0f2e8;
+  margin: 22px 0;
+}
+.detail-pair-note strong {
+  font-size: 15px;
+}
+.detail-pair-note p {
+  font-size: 13px;
+  line-height: 1.8;
+  color: #5e6e56;
+}
+.detail-pair-note button {
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-size: 12px;
+  color: #38633d;
+  cursor: pointer;
+  text-align: start;
+}
+.detail-accordion ul {
+  padding-inline-start: 20px;
+  font-size: 13px;
+  line-height: 1.9;
+  color: #666d60;
+}
+
+.colour-preview-note {
+  margin: 0;
+  padding: 10px 15px;
+  font-size: 12px;
+  line-height: 1.6;
+  background: #f0eee5;
+  color: #59604f;
+  text-align: center;
+}
+.colour-preview-badge {
+  position: absolute;
+  inset-inline-start: 14px;
+  bottom: 62px;
+  padding: 6px 9px;
+  border-radius: 5px;
+  background: rgba(255, 255, 247, 0.94);
+  font-size: 10px;
+  color: #45523c;
+  pointer-events: none;
 }

@@ -1,5 +1,6 @@
-# Engineering
+# sde
 
-[DISCOVERED] Static lib/catalog.ts feeds collection cards, product dialog and order snapshots. React state controls selected SKU and photo. Existing assets remain valid for older orders.
+- shop-management-release: completed implementation; local verification and authorized publication in progress.
+- complete-product-photos: expanded from 47 to all 74 supplied originals.
 
-- complete-product-photos: implementation planned and authorized by owner.
+- hosting-migration: published directly on Cloudflare with a fresh free Neon database; stock and automatic mail require owner setup.

@@ -1,5 +1,3 @@
-import { getConnectionString } from '@netlify/database';
-
 export const hasDatabase = () =>
   !!process.env.DATABASE_URL || process.env.DEALS_STORAGE === 'postgres';
 
@@ -8,6 +6,6 @@ export const usesLocalDemo = () =>
 
 export function databaseUrl() {
   if (process.env.DATABASE_URL) return process.env.DATABASE_URL;
-  if (process.env.DEALS_STORAGE === 'postgres') return getConnectionString();
+  if (process.env.DEALS_STORAGE === 'postgres') return process.env.NETLIFY_DB_URL;
   return undefined;
 }

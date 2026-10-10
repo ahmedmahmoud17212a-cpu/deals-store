@@ -1,8 +1,10 @@
+import { artworkCopy } from './product-copy';
 import { photosForFinish, photoFilename, productPhotoSets } from './product-photos';
 
 export type Colour = { id: string; name: string; ar: string; hex: string };
 export type Product = {
   id: string;
+  archived?: boolean;
   name: string;
   ar: string;
   designId?: string;
@@ -63,10 +65,8 @@ const definitions: DesignDefinition[] = [
     ar: 'انسياب الجمر',
     category: 'ruby',
     tag: 'The signature piece',
-    description:
-      'A flowing sculpture with a luminous ruby finish. Its sweeping curves feel as inviting as they look, while backflow smoke traces a slow, winding path into the pool below. Beautiful even before you light a cone, Ember Flow turns an ordinary corner into a moment worth lingering over.',
-    arDescription:
-      'منحوتة انسيابية بلمسة ياقوتية لامعة. منحنياتها ممتعة للمس كما هي للنظر، بينما يرسم دخان البخور الانسيابي طريقًا هادئًا ومتعرجًا حتى الحوض السفلي. جميلة حتى قبل إشعال البخور، وتحول ركنك إلى لحظة تستحق التأمل.',
+    description: artworkCopy.ember.en,
+    arDescription: artworkCopy.ember.ar,
     variants: [
       {
         id: 'ember-flow',
@@ -76,6 +76,22 @@ const definitions: DesignDefinition[] = [
         image: 'ember.jpg',
         gallery: ['ember-detail.jpg'],
       },
+      {
+        id: 'ember-black',
+        colour: 'black',
+        height: 26,
+        price: 680,
+        image: 'ember-black-preview.png',
+      },
+      { id: 'ember-gold', colour: 'gold', height: 26, price: 680, image: 'ember-gold-preview.png' },
+      {
+        id: 'ember-silver',
+        colour: 'silver',
+        height: 26,
+        price: 680,
+        image: 'ember-silver-preview.png',
+      },
+      { id: 'ember-blue', colour: 'blue', height: 26, price: 680, image: 'ember-blue-preview.png' },
     ],
   },
   {
@@ -84,10 +100,8 @@ const definitions: DesignDefinition[] = [
     ar: 'الشلال الانسيابي',
     category: 'obsidian',
     tag: 'Curated favorite',
-    description:
-      'An elegant oval frame holds a trail of sculpted leaves, each catching the smoke before it drifts to the next. The smooth, tactile finish and striking colour details make Cascade a pleasure to hold and a work of art to display. Choose the finish that belongs in your space, then let the backflow become your quiet evening ritual.',
-    arDescription:
-      'إطار بيضاوي أنيق يحتضن أوراقًا منحوتة يتجمع عليها الدخان ثم ينساب إلى التالية. ملمس ناعم وتفاصيل لونية جذابة تجعلها متعة في اليد وقطعة فنية في ركنك. اختر اللون الأقرب لذوقك، واستمتع بطقس مسائي هادئ مع انسياب البخور.',
+    description: artworkCopy.cascade.en,
+    arDescription: artworkCopy.cascade.ar,
     variants: [
       {
         id: 'obsidian-cascade',
@@ -121,10 +135,8 @@ const definitions: DesignDefinition[] = [
     name: 'Mountain Mist',
     ar: 'ضباب الجبل',
     category: 'obsidian',
-    description:
-      'A miniature landscape with a wonderful sense of depth. Backflow smoke settles among the sculpted ridges and gathers in a still, misty pool. Its compact size brings a little artistry to a desk or shelf, while the detailed surface invites a closer look. A small piece with a wonderfully calming presence.',
-    arDescription:
-      'مشهد طبيعي مصغر بتفاصيل عميقة. ينساب دخان البخور بين التضاريس المنحوتة ويتجمع في حوض ضبابي هادئ. حجم صغير يناسب مكتبك أو رفك، وتفاصيل تستحق نظرة أقرب. قطعة صغيرة بحضور فني مريح.',
+    description: artworkCopy.mountain.en,
+    arDescription: artworkCopy.mountain.ar,
     variants: [
       { id: 'mountain-mist', colour: 'black', height: 9, price: 270, image: 'mountain.jpg' },
     ],
@@ -134,10 +146,8 @@ const definitions: DesignDefinition[] = [
     name: 'Midnight Falls',
     ar: 'شلال منتصف الليل',
     category: 'obsidian',
-    description:
-      'Rows of finely shaped channels create a mesmerising curtain of backflow smoke. The sculptural outline and satisfying surface give Midnight Falls a beautiful presence long after the cone has finished. Choose the compact 18 cm artwork in black, or the larger 23 cm statement piece in black or ruby. Each size has its own price.',
-    arDescription:
-      'صفوف من القنوات الدقيقة تصنع ستارًا ساحرًا من دخان البخور الانسيابي. شكل منحوت وملمس ممتع يمنحانها حضورًا جميلًا حتى بعد انتهاء البخور. اختر القطعة السوداء بحجم ١٨ سم، أو الحجم الأكبر ٢٣ سم بالأسود أو الياقوتي. لكل حجم سعره.',
+    description: artworkCopy.midnight.en,
+    arDescription: artworkCopy.midnight.ar,
     variants: [
       {
         id: 'midnight-black-large',
@@ -153,6 +163,27 @@ const definitions: DesignDefinition[] = [
         price: 560,
         image: 'midnight-red.webp',
       },
+      {
+        id: 'midnight-gold-large',
+        colour: 'gold',
+        height: 23,
+        price: 560,
+        image: 'midnight-gold-preview.png',
+      },
+      {
+        id: 'midnight-silver-large',
+        colour: 'silver',
+        height: 23,
+        price: 560,
+        image: 'midnight-silver-preview.png',
+      },
+      {
+        id: 'midnight-blue-large',
+        colour: 'blue',
+        height: 23,
+        price: 560,
+        image: 'midnight-blue-preview.png',
+      },
       { id: 'midnight-falls', colour: 'black', height: 18, price: 430, image: 'midnight.jpg' },
     ],
   },
@@ -162,10 +193,8 @@ const definitions: DesignDefinition[] = [
     ar: 'قطرة الهدوء',
     category: 'gilded',
     tag: 'A thoughtful gift',
-    description:
-      'A graceful teardrop silhouette, a flared crown, and a winding trail of sculpted leaves. The lustrous finish feels lovely to the touch and catches the light beautifully. As the backflow smoke follows each curve, Teardrop becomes a moving artwork—a thoughtful gift, or a little daily luxury for your own quiet corner.',
-    arDescription:
-      'شكل رشيق كقطرة الماء، وتاج متسع، ومسار متعرج من الأوراق المنحوتة. تشطيب لامع بملمس جميل وانعكاسات ساحرة للضوء. مع كل منحنى يتبعه الدخان تصبح قطعة فنية متحركة؛ هدية مميزة أو رفاهية يومية لركنك الهادئ.',
+    description: artworkCopy.teardrop.en,
+    arDescription: artworkCopy.teardrop.ar,
     variants: [
       {
         id: 'golden-ritual-set',
@@ -191,10 +220,8 @@ const definitions: DesignDefinition[] = [
     name: 'Pineapple',
     ar: 'الأناناس',
     category: 'gilded',
-    description:
-      'A sculptural pineapple with a bold leafy crown and a cascade tucked inside. Its textured details and beautifully smooth finish make it as delightful to touch as it is to admire. Backflow smoke travels from leaf to leaf before resting in the lower pool. Choose black, gold, or silver in 20 cm or 28 cm; the price follows the size you select.',
-    arDescription:
-      'أناناس منحوت بتاج من الأوراق وشلال مخفي في قلبه. تفاصيل بارزة وتشطيب ناعم يجعلان لمسها ممتعًا كالتأمل في جمالها. ينساب الدخان من ورقة إلى أخرى حتى الحوض السفلي. اختر الأسود أو الذهبي أو الفضي بحجم ٢٠ أو ٢٨ سم؛ السعر يتغير حسب الحجم الذي تختاره.',
+    description: artworkCopy.pineapple.en,
+    arDescription: artworkCopy.pineapple.ar,
     variants: [
       {
         id: 'lotus-flow',
@@ -251,10 +278,8 @@ const definitions: DesignDefinition[] = [
     name: 'Falls',
     ar: 'الشلال المتدرج',
     category: 'ruby',
-    description:
-      'A beautifully sculpted waterfall, framed by a flowing, organic edge. Smoke pools on each tier before spilling softly into the next, turning every cone into a little performance. The finish feels wonderfully tactile, with colours that bring the details to life. Choose the 27 cm artwork in ruby, gold, or turquoise, or the compact 17 cm version in black.',
-    arDescription:
-      'شلال منحوت بإطار عضوي انسيابي. يتجمع الدخان فوق كل طبقة ثم يهبط برفق إلى التالية، فيصبح كل مخروط عرضًا فنيًا صغيرًا. تشطيب ممتع للمس وألوان تُظهر جمال التفاصيل. اختر حجم ٢٧ سم بالياقوتي أو الذهبي أو الفيروزي، أو الحجم الصغير ١٧ سم بالأسود.',
+    description: artworkCopy.falls.en,
+    arDescription: artworkCopy.falls.ar,
     variants: [
       {
         id: 'ruby-falls',
@@ -286,7 +311,7 @@ const definitions: DesignDefinition[] = [
 // Stable colour-and-size SKU IDs preserve reservations and cancellation of earlier orders.
 export const products: Product[] = definitions.flatMap((design) =>
   design.variants.map((variant) => {
-    const photos = photosForFinish(design.id, variant.colour);
+    const photos = photosForFinish(design.id, variant.colour, variant.height);
     return {
       id: variant.id,
       designId: design.id,
@@ -318,26 +343,36 @@ products.push({
     (number) => `/products/${photoFilename('incense', number)}`,
   ),
   description:
-    'Carefully made with attention to detail and precision, each Magic Incense backflow cone has a hollow core that guides the smoke down into your artwork. A resealable pack holds ten cones, ready for ten little moments of wonder. Every artwork includes one free pack; add extra packs for EGP 120 each.',
+    'The small detail that brings the whole sculpture to life. Magic Incense backflow cones have a hollow core designed to guide smoke downward through your artwork, creating the cascading effect seen in the photographs. Each cone is carefully shaped with attention to detail and precision, ready to become part of your next little ritual.\n\nThis resealable pack contains 10 cones. Place one over the matching opening of a backflow artwork, light it, and let the effect develop in still air. Keep the area ventilated while avoiding drafts directly around the sculpture. A suitable backflow artwork is sold separately.\n\nEvery artwork already includes one free 10-cone pack; extra packs let you enjoy more sessions without needing another sculpture. Add a pack when choosing a gift or keep one ready for your own display. The artwork discount applies to artworks only; separately purchased incense stays at its listed pack price. Always use a stable, heat-resistant surface and allow everything to cool fully before handling.',
   arDescription:
-    'مخاريط ماجيك إنسنس مصنوعة بعناية واهتمام بالتفاصيل والدقة. قلبها المجوف يوجه الدخان إلى الأسفل داخل قطعتك الفنية. عبوة قابلة للإغلاق تحتوي على عشرة مخاريط لعشر لحظات مميزة. مع كل قطعة فنية عبوة هدية؛ والعبوات الإضافية بسعر ١٢٠ ج.م للعبوة.',
+    'التفصيلة الصغيرة التي تمنح المنحوتة حركتها. تتميز مخاريط ماجيك إنسنس بقلب مجوف يوجه الدخان إلى الأسفل داخل قطعتك الفنية، لتظهر حركة الشلال التي تراها في الصور. جرى تشكيل كل مخروط بعناية واهتمام بالتفاصيل والدقة، ليصبح جزءًا من تجربتك القادمة.\n\nتحتوي العبوة القابلة للإغلاق على ١٠ مخاريط. ضع مخروطًا فوق الفتحة المناسبة في قطعة بخور انسيابي، وأشعله واترك التأثير يتكون في هواء هادئ. حافظ على تهوية المكان، مع إبعاد التيارات المباشرة عن القطعة. القطعة الفنية المناسبة تباع منفصلة.\n\nمع كل قطعة فنية عبوة هدية من ١٠ مخاريط بالفعل؛ ويمكنك إضافة عبوات أخرى للاستمتاع بجلسات أكثر دون شراء منحوتة جديدة. أضف عبوة عند اختيار هدية، أو احتفظ بها لتجربتك اليومية. خصم القطع الفنية يشمل القطع فقط، وتبقى عبوات البخور الإضافية بسعر العبوة الموضح. استخدم سطحًا ثابتًا ومقاومًا للحرارة، واترك كل شيء يبرد تمامًا قبل اللمس.',
 });
-export function variantsFor(product: Product): Product[] {
+export function variantsFor(product: Product, productsList: Product[] = products): Product[] {
   return product.designId
-    ? products.filter((item) => item.designId === product.designId)
+    ? productsList.filter((item) => item.designId === product.designId)
     : [product];
 }
 // The public collection has one card per sculpture. Inventory and bags use individual SKUs.
-export const designs: Product[] = definitions.map((design) => ({
-  ...products.find((product) => product.id === design.variants[0].id)!,
-  name: design.name,
-  ar: design.ar,
-}));
-designs.push(products.find((product) => product.id === INCENSE_PACK_ID)!);
-export function designFor(product: Product): Product {
-  return designs.find((design) =>
-    product.designId ? design.designId === product.designId : design.id === product.id,
-  )!;
+export function designsFor(list: Product[]): Product[] {
+  const grouped = new Map<string, Product>();
+  for (const product of list) {
+    const key = product.designId || product.id;
+    if (!grouped.has(key))
+      grouped.set(key, {
+        ...product,
+        name: product.designName || product.name,
+        ar: product.designAr || product.ar,
+      });
+  }
+  return [...grouped.values()];
+}
+export const designs = designsFor(products);
+export function designFor(product: Product, list: Product[] = products): Product {
+  return (
+    designsFor(list).find((design) =>
+      product.designId ? design.designId === product.designId : design.id === product.id,
+    ) || product
+  );
 }
 export const displayProductName = (product: Product, ar = false) =>
   ar ? product.ar : product.name;
@@ -369,37 +404,41 @@ export type OrderLine = {
   offerFor?: string;
   lineTotal: number;
 };
-export const FREE_SHIPPING = 1500;
 export const SHIPPING = 65;
 export const unitsPerPurchase = (product: Product) =>
   product.offer === 'b2g1' ? 3 : product.offer === 'bogo' ? 2 : 1;
 // Compare the compiled browser's terms exactly with the server's terms before checkout.
 // Serialized values keep this deterministic and browser-safe without hash collisions.
-export const catalogVersion = JSON.stringify({
-  version: 5,
-  currency: 'EGP',
-  quantity: BURNER_PROMOTION_ENABLED ? 'purchased-offers' : 'individual-items',
-  promotionEnabled: BURNER_PROMOTION_ENABLED,
-  b2g1: BURNER_PROMOTION_ENABLED ? 'two-paid-chosen-burners-plus-one-chosen-free-burner' : null,
-  paidSelection: BURNER_PROMOTION_ENABLED
-    ? 'any-b2g1-product-at-its-individual-price'
-    : 'product-at-individual-price',
-  freeSelection: BURNER_PROMOTION_ENABLED ? 'any-b2g1-product' : 'disabled',
-  includedIncense: { id: INCENSE_PACK_ID, packsPerBurner: 1, piecesPerPack: 10 },
-  burnerDiscount: { minimumPaidBurners: BURNER_DISCOUNT_MINIMUM, percent: BURNER_DISCOUNT_PERCENT },
-  products: products
-    .map((product) => ({
-      id: product.id,
-      price: product.price,
-      designId: product.designId ?? null,
-      colour: product.colour?.id ?? null,
-      heightCm: product.heightCm ?? null,
-      offer: product.offer ?? null,
-      unitsPerPurchase: unitsPerPurchase(product),
-    }))
-    .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)),
-  shipping: { fee: SHIPPING, freeAtSubtotal: FREE_SHIPPING, afterDiscount: true },
-});
+export const catalogVersionFor = (list: Product[]) =>
+  JSON.stringify({
+    version: 7,
+    currency: 'EGP',
+    quantity: BURNER_PROMOTION_ENABLED ? 'purchased-offers' : 'individual-items',
+    promotionEnabled: BURNER_PROMOTION_ENABLED,
+    b2g1: BURNER_PROMOTION_ENABLED ? 'two-paid-chosen-burners-plus-one-chosen-free-burner' : null,
+    paidSelection: BURNER_PROMOTION_ENABLED
+      ? 'any-b2g1-product-at-its-individual-price'
+      : 'product-at-individual-price',
+    freeSelection: BURNER_PROMOTION_ENABLED ? 'any-b2g1-product' : 'disabled',
+    includedIncense: { id: INCENSE_PACK_ID, packsPerBurner: 1, piecesPerPack: 10 },
+    burnerDiscount: {
+      minimumPaidBurners: BURNER_DISCOUNT_MINIMUM,
+      percent: BURNER_DISCOUNT_PERCENT,
+    },
+    products: list
+      .map((product) => ({
+        id: product.id,
+        price: product.price,
+        designId: product.designId ?? null,
+        colour: product.colour?.id ?? null,
+        heightCm: product.heightCm ?? null,
+        offer: product.offer ?? null,
+        unitsPerPurchase: unitsPerPurchase(product),
+      }))
+      .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)),
+    shipping: { fee: SHIPPING, freeAtSubtotal: null },
+  });
+export const catalogVersion = catalogVersionFor(products);
 export function maxCartQuantity(
   product: Product,
   stock: number,
@@ -442,23 +481,23 @@ export function maxCartQuantity(
     ),
   );
 }
-export function calculate(items: CartItem[]) {
+export function calculate(items: CartItem[], list: Product[] = products) {
   if (
     !items.length ||
-    items.length > products.length ||
+    items.length > list.length ||
     new Set(items.map((item) => item.id)).size !== items.length
   )
     throw new Error('Please check the items in your bag.');
   const lines: OrderLine[] = items.flatMap((item): OrderLine[] => {
-    const product = products.find((p) => p.id === item.id);
+    const product = list.find((p) => p.id === item.id);
     if (!product || !Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 10)
       throw new Error('Please check the items in your bag.');
     const freeProduct = product.offer
-      ? products.find((p) => p.id === (item.freeProductId ?? product.id))
+      ? list.find((p) => p.id === (item.freeProductId ?? product.id))
       : undefined;
     const secondProduct =
       product.offer === 'b2g1'
-        ? products.find((p) => p.id === (item.secondProductId ?? product.id))
+        ? list.find((p) => p.id === (item.secondProductId ?? product.id))
         : undefined;
     if (
       (product.offer && freeProduct?.offer !== product.offer) ||
@@ -510,7 +549,7 @@ export function calculate(items: CartItem[]) {
     ];
   });
   const burnerLines = lines.filter((line) =>
-    includesIncensePack(products.find((p) => p.id === line.id)!),
+    includesIncensePack(list.find((p) => p.id === line.id)!),
   );
   const paidBurnerCount = burnerLines.reduce((sum, line) => sum + line.chargedQuantity, 0);
   const includedPacks = burnerLines.reduce((sum, line) => sum + line.quantity, 0);
@@ -522,7 +561,7 @@ export function calculate(items: CartItem[]) {
   const discountPercent = paidBurnerCount >= BURNER_DISCOUNT_MINIMUM ? BURNER_DISCOUNT_PERCENT : 0;
   const discountCents = Math.round((burnerSubtotalCents * discountPercent) / 100);
   if (includedPacks > 0) {
-    const incense = products.find((product) => product.id === INCENSE_PACK_ID)!;
+    const incense = list.find((product) => product.id === INCENSE_PACK_ID)!;
     lines.push({
       id: incense.id,
       name: incense.name,
@@ -538,7 +577,7 @@ export function calculate(items: CartItem[]) {
   const itemsSubtotal = itemsSubtotalCents / 100;
   const discount = discountCents / 100;
   const subtotal = (itemsSubtotalCents - discountCents) / 100;
-  const shipping = subtotal >= FREE_SHIPPING ? 0 : SHIPPING;
+  const shipping = SHIPPING;
   return {
     lines,
     itemsSubtotal,
@@ -551,10 +590,14 @@ export function calculate(items: CartItem[]) {
 }
 
 // Every included pack and separately purchased pack shares the same physical inventory.
-export function availableCartQuantity(item: CartItem, stock: Record<string, number>) {
+export function availableCartQuantity(
+  item: CartItem,
+  stock: Record<string, number>,
+  list: Product[] = products,
+) {
   let required: ReturnType<typeof stockRequirements>;
   try {
-    required = stockRequirements(calculate([{ ...item, quantity: 1 }]).lines);
+    required = stockRequirements(calculate([{ ...item, quantity: 1 }], list).lines);
   } catch {
     return 0;
   }
@@ -567,10 +610,14 @@ export function availableCartQuantity(item: CartItem, stock: Record<string, numb
   );
 }
 
-export function remainingCartStock(items: CartItem[], stock: Record<string, number>) {
+export function remainingCartStock(
+  items: CartItem[],
+  stock: Record<string, number>,
+  list: Product[] = products,
+) {
   const remaining = { ...stock };
   if (items.length)
-    for (const line of stockRequirements(calculate(items).lines))
+    for (const line of stockRequirements(calculate(items, list).lines))
       remaining[line.id] = (remaining[line.id] || 0) - line.quantity;
   return remaining;
 }
@@ -585,7 +632,7 @@ export function stockRequirements(lines: { id: string; name: string; quantity: n
 }
 
 // Preserve paid selections from saved promotional bags, but never convert gifts to charges.
-export function restoreCart(stored: unknown): CartItem[] {
+export function restoreCart(stored: unknown, list: Product[] = products): CartItem[] {
   if (!Array.isArray(stored)) return [];
   const restored = new Map<string, CartItem>();
   const append = (item: CartItem) => {
@@ -596,25 +643,23 @@ export function restoreCart(stored: unknown): CartItem[] {
     });
   };
   for (const item of stored) {
-    const product = products.find((p) => p.id === item?.id);
+    const product = list.find((p) => p.id === item?.id);
     if (!product || !Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 10)
       continue;
     if (product.offer === 'b2g1') {
       append({
         id: product.id,
         quantity: item.quantity,
-        secondProductId: products.some((p) => p.id === item.secondProductId && p.offer === 'b2g1')
+        secondProductId: list.some((p) => p.id === item.secondProductId && p.offer === 'b2g1')
           ? item.secondProductId
           : product.id,
-        freeProductId: products.some((p) => p.id === item.freeProductId && p.offer === 'b2g1')
+        freeProductId: list.some((p) => p.id === item.freeProductId && p.offer === 'b2g1')
           ? item.freeProductId
           : product.id,
       });
     } else {
       append({ id: product.id, quantity: item.quantity });
-      const second = products.find(
-        (p) => p.id === item.secondProductId && p.category !== 'incense',
-      );
+      const second = list.find((p) => p.id === item.secondProductId && p.category !== 'incense');
       if (product.category !== 'incense' && second)
         append({ id: second.id, quantity: item.quantity });
     }

@@ -15,6 +15,7 @@ import {
   needsCancellationEmail,
   type CancellationEmailState,
 } from '@/lib/cancellation-email';
+import { activeCatalog, getCatalog } from '@/lib/admin-data';
 import { usesLocalDemo } from '@/lib/connection';
 export async function GET() {
   if (!(await isAdmin()))
@@ -31,6 +32,7 @@ export async function GET() {
   return NextResponse.json(
     {
       orders,
+      products: activeCatalog((await getCatalog()).entries),
       stock: await catalogStock(),
       demo: isDemo(),
       emailConfigured: cancellationEmailConfigured(),

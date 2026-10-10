@@ -1,3 +1,13 @@
+# Current sending setup — 2026-10-10
+
+Automatic cancellation emails are disabled on Cloudflare because the old Netlify secret is masked. Contact/Reply-To is Deals.Customer.Support@gmail.com. The new support Gmail account has not been authenticated as a sending account. Normal Gmail passwords are never saved or used for SMTP.
+
+The owner must create a Gmail app password themselves at https://myaccount.google.com/apppasswords and enter it privately as the Worker secret SMTP_PASSWORD. SMTP_USER must be the approved account that created the password: ahmedmahmoud17212a@gmail.com or Deals.Customer.Support@gmail.com. Google requires 2-Step Verification: https://support.google.com/accounts/answer/185833?hl=en.
+
+After valid credentials are configured, set CANCEL_EMAIL_ENABLED=true in root wrangler.jsonc, rebuild and publish. SMTP_HOST is smtp.gmail.com; use port 465 with immediate TLS or 587 with mandatory STARTTLS. Certificate validation remains enabled. The Worker cron retries up to three due jobs every 15 minutes. Studio shows unconfigured/pending/sending/accepted/failed status. SMTP acceptance does not guarantee inbox placement. No customer verification email was sent during this migration.
+
+# Historical release record (superseded)
+
 # Cancellation emails
 
 Real cancelled orders are queued in PostgreSQL in the same transaction that cancels the order and restores its physical stock. Demo orders never send email. An immediate send is attempted after commit; pending jobs retry every 15 minutes through the Netlify scheduled function.

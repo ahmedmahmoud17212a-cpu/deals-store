@@ -13,7 +13,13 @@ import {
   ChevronDown,
 } from 'lucide-react';
 import { Brand } from './store-provider';
-import { products, designs, variantsFor, money, type Product } from '@/lib/catalog';
+import {
+  products as baseProducts,
+  designsFor,
+  variantsFor as baseVariantsFor,
+  money,
+  type Product,
+} from '@/lib/catalog';
 import type { Order, OrderStatus } from '@/lib/store';
 import { CANCELLATION_EMAIL_SUBJECT, cancellationPaymentMessage } from '@/lib/cancellation-content';
 import {
@@ -27,6 +33,9 @@ type CancellationNotice = {
   sentAt?: string;
 };
 export function Studio() {
+  const [products, setProducts] = useState<Product[]>(baseProducts);
+  const designs = designsFor(products);
+  const variantsFor = (p: Product) => baseVariantsFor(p, products);
   const [authorized, setAuthorized] = useState(false),
     [loading, setLoading] = useState(true),
     [orders, setOrders] = useState<Order[]>([]),
@@ -109,6 +118,7 @@ export function Studio() {
       const d = await r.json();
       if (!r.ok) throw new Error(d.error || 'Unable to load Store Studio.');
       setOrders(d.orders);
+      setProducts(d.products || baseProducts);
       setStock(d.stock);
       setDemo(d.demo);
       setEmailConfigured(d.emailConfigured === true);
@@ -157,7 +167,13 @@ export function Studio() {
       const d = await r.json();
       if (!r.ok) throw new Error(d.error);
       await load();
-      setSuccess(body.action === 'stock' ? 'Stock updated.' : 'Order updated.');
+      setSuccess(
+        body.action === 'stock'
+          ? 'Stock updated.'
+          : body.status === 'cancelled' && d.cancellationEmail?.status === 'not_required'
+            ? 'Preview order cancelled. No customer email is sent for orders created in preview mode.'
+            : 'Order updated.',
+      );
       return true;
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Try again.');
@@ -331,6 +347,12 @@ export function Studio() {
               <button onClick={() => setTab('stock')} className={tab === 'stock' ? 'selected' : ''}>
                 Inventory <span>{products.length} choices</span>
               </button>
+              <Link className="button secondary" href="/studio/catalogue">
+                Manage items
+              </Link>
+              <Link className="button secondary" href="/studio/support">
+                Customer service
+              </Link>
               <button
                 style={{ marginInlineStart: 'auto' }}
                 aria-label="Sign out"
@@ -407,7 +429,7 @@ export function Studio() {
                         <strong>{o.reference}</strong>
                         <small>
                           {new Date(o.createdAt).toLocaleString('en-GB')}
-                          {o.demo ? ' · DEMO' : ''}
+                          {o.demo ? ' · PREVIEW ORDER' : ''}
                         </small>
                       </div>
                       <div>
@@ -501,10 +523,23 @@ export function Studio() {
                         </dl>
                         <p>{o.payment === 'cod' ? 'Cash on delivery' : o.payment}</p>
                         <p>{o.paymentStatus.replaceAll('_', ' ')}</p>
+                        {o.demo && (
+                          <p className="studio-preview-order-note">
+                            <strong>Created in preview mode</strong>
+                            This is a saved preview order, even though the store is now live.
+                            Cancelling it does not send a customer email. New live orders use the
+                            customer email entered at checkout.
+                          </p>
+                        )}
                         {o.status === 'cancelled' && o.cancellationReason && (
                           <p style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
                             <strong>Cancellation reason</strong>
                             {o.cancellationReason.message}
+                          </p>
+                        )}
+                        {o.status === 'cancelled' && o.demo && (
+                          <p className="studio-email-state">
+                            Cancellation email: not sent — preview order.
                           </p>
                         )}
                         {o.status === 'cancelled' && !o.demo && (

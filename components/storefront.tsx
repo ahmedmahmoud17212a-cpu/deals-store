@@ -1,4 +1,6 @@
 'use client';
+import { isColourPreview, colourPreviewLabel } from '@/lib/colour-previews';
+import { useCatalogue } from './store-provider';
 import { useState } from 'react';
 import {
   ArrowUpRight,
@@ -15,9 +17,6 @@ import {
   Sparkles,
 } from 'lucide-react';
 import {
-  products,
-  designs,
-  variantsFor,
   money,
   BURNER_PROMOTION_ENABLED,
   BURNER_DISCOUNT_PERCENT,
@@ -35,9 +34,12 @@ const filters = [
   { id: 'incense', en: 'Incense', ar: 'بخور' },
 ];
 export function Storefront() {
+  const { products, designs, variantsFor } = useCatalogue();
   const s = useStore(),
     [category, setCategory] = useState('all'),
     [sort, setSort] = useState('featured');
+  const heroMain = designs.find((p) => p.designId === 'ember') || designs[0];
+  const heroSecond = designs.find((p) => p.designId === 'cascade') || heroMain;
   const filtered = designs
     .filter(
       (p) =>
@@ -153,10 +155,10 @@ export function Storefront() {
               </div>
               <button
                 className="hero-small-photo"
-                onClick={() => s.openProduct(designs[1])}
+                onClick={() => s.openProduct(heroSecond)}
                 aria-label="Discover Cascade"
               >
-                <img src={designs[1].image} alt="Cascade backflow artwork" />
+                <img src={heroSecond.image} alt="Cascade backflow artwork" />
                 <span>
                   {s.ar ? 'أوبسيديان' : 'Obsidian'}
                   <ArrowUpRight size={19} />
@@ -167,7 +169,7 @@ export function Storefront() {
                 <span>{s.ar ? 'استرخِ قليلاً' : 'TAKE IT SLOW'}</span>
                 <i>make room for calm</i>
               </div>
-              <button className="hero-feature" onClick={() => s.openProduct(designs[0])}>
+              <button className="hero-feature" onClick={() => s.openProduct(heroMain)}>
                 <div>
                   <span>
                     {BURNER_PROMOTION_ENABLED
@@ -179,15 +181,15 @@ export function Storefront() {
                         : 'THE SIGNATURE PIECE'}
                   </span>
                   <strong>
-                    {s.ar ? designs[0].ar : designs[0].name}{' '}
+                    {s.ar ? heroMain.ar : heroMain.name}{' '}
                     <small>
-                      EGP {money(products[0].price, s.ar)} {s.ar ? '/ قطعة' : '/ piece'}
+                      EGP {money(heroMain.price, s.ar)} {s.ar ? '/ قطعة' : '/ piece'}
                       {BURNER_PROMOTION_ENABLED && (
                         <span className="hero-offer-price">
                           {s.ar
                             ? 'قطعتان من هذا التصميم + واحدة مجانًا: '
                             : '2 of this design + 1 free: '}
-                          EGP {money(products[0].price * 2, s.ar)}
+                          EGP {money(heroMain.price * 2, s.ar)}
                         </span>
                       )}
                     </small>
@@ -553,9 +555,9 @@ export function Storefront() {
               {
                 en: 'Where do you deliver, and how long does it take?',
                 ar: 'أين توصلون الطلبات وكم يستغرق التوصيل؟',
-                text: 'We deliver across Egypt for EGP 65, with delivery estimated in 1–3 business days. Delivery is free when the products subtotal after discounts is EGP 1,500 or more.',
+                text: 'We deliver across Egypt for EGP 65, with delivery estimated in 1–3 business days. This charge applies to every order.',
                 arText:
-                  'نوصل إلى جميع أنحاء مصر مقابل ٦٥ ج.م، ويستغرق التوصيل ١–٣ أيام عمل تقديريًا. الشحن مجاني عندما يبلغ مجموع المنتجات بعد الخصم ١٬٥٠٠ ج.م أو أكثر.',
+                  'نوصل إلى جميع أنحاء مصر مقابل ٦٥ ج.م، ويستغرق التوصيل ١–٣ أيام عمل تقديريًا. رسوم التوصيل ثابتة لكل طلب.',
               },
               {
                 en: 'How can I pay?',
@@ -615,6 +617,7 @@ export function Storefront() {
   );
 }
 function ProductCard({ product: initial, index }: { product: Product; index: number }) {
+  const { products, designs, variantsFor } = useCatalogue();
   const [selectedId, setSelectedId] = useState(initial.id);
   const p = products.find((product) => product.id === selectedId) || initial;
   const variants = variantsFor(initial);
@@ -650,6 +653,9 @@ function ProductCard({ product: initial, index }: { product: Product; index: num
         >
           <img src={p.image} alt={p.name} loading="lazy" />
         </button>
+        {isColourPreview(p.image) && (
+          <span className="colour-preview-badge">{colourPreviewLabel(s.ar)}</span>
+        )}
         {(p.offer || p.tag) && (
           <span className={`product-tag ${p.offer ? 'product-offer-tag' : ''}`}>
             {p.offer

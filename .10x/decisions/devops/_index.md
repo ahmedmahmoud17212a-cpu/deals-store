@@ -1,5 +1,6 @@
-# Delivery
+# devops
 
-[DISCOVERED] Existing Git main publication builds on Netlify and serves at shop.deals-egypt.workers.dev. Keep the production audience and deployment settings.
+- shop-management-release: completed implementation; local verification and authorized publication in progress.
+- complete-product-photos: expanded from 47 to all 74 supplied originals.
 
-- complete-product-photos: publish after QA using the existing pipeline.
+- hosting-migration: published directly on Cloudflare with a fresh free Neon database; stock and automatic mail require owner setup.

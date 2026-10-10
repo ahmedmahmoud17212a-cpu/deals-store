@@ -4,6 +4,10 @@ import Link from 'next/link';
 import { ArrowRight, Package, Search } from 'lucide-react';
 import { Header, Footer, useStore } from './store-provider';
 import { OrderCard, type PublicOrder } from './checkout';
+import {
+  customerCancellationReasons,
+  type CustomerCancellationReasonCode,
+} from '@/lib/cancellation-reasons';
 export function Orders({ id }: { id?: string }) {
   const s = useStore(),
     [orders, setOrders] = useState<PublicOrder[]>([]),
@@ -83,6 +87,14 @@ export function Orders({ id }: { id?: string }) {
               <div key={o.id}>
                 {o.demo && <div className="demo-pill">Demo order · no dispatch or charge</div>}
                 <OrderCard order={o} />
+                <CustomerCancel
+                  order={o}
+                  onCancelled={(updated) =>
+                    setOrders((current) =>
+                      current.map((item) => (item.id === updated.id ? updated : item)),
+                    )
+                  }
+                />
                 {id && trackingToken && (
                   <div className="tracking-code">
                     <span>Keep your tracking code for access on another device</span>
@@ -141,6 +153,7 @@ export function Track() {
     [order, setOrder] = useState<PublicOrder | null>(null),
     [error, setError] = useState(''),
     [busy, setBusy] = useState(false);
+  const [trackedToken, setTrackedToken] = useState('');
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
@@ -155,6 +168,7 @@ export function Track() {
       const d = await r.json();
       if (!r.ok) throw new Error(d.error);
       setOrder(d.order);
+      setTrackedToken(token.trim());
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Please try again.');
     } finally {
@@ -205,7 +219,17 @@ export function Track() {
             <Search size={18} />
           </button>
         </form>
-        {order && <OrderCard order={order} />}
+        {order && (
+          <>
+            <OrderCard order={order} />
+            <CustomerCancel
+              key={order.id}
+              order={order}
+              token={trackedToken}
+              onCancelled={setOrder}
+            />
+          </>
+        )}
         <Link className="text-button" href="/orders">
           {s.ar ? 'عرض طلبات هذا الجهاز' : 'See orders on this device'}
           <ArrowRight size={16} />
@@ -213,5 +237,173 @@ export function Track() {
       </main>
       <Footer />
     </>
+  );
+}
+
+function CustomerCancel({
+  order,
+  token,
+  onCancelled,
+}: {
+  order: PublicOrder;
+  token?: string;
+  onCancelled: (order: PublicOrder) => void;
+}) {
+  const { ar } = useStore();
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [reasonCode, setReasonCode] = useState<CustomerCancellationReasonCode | ''>('');
+  const [reasonText, setReasonText] = useState('');
+  async function cancel(event: React.FormEvent) {
+    event.preventDefault();
+    if (!reasonCode) {
+      setError(ar ? 'اختر سبب الإلغاء أولًا.' : 'Choose a cancellation reason first.');
+      return;
+    }
+    if (reasonCode === 'other' && !reasonText.trim()) {
+      setError(
+        ar
+          ? 'اكتب سبب الإلغاء من ١ إلى ٣٠٠ حرف.'
+          : 'Write a cancellation reason from 1 to 300 characters.',
+      );
+      return;
+    }
+    setBusy(true);
+    setError('');
+    try {
+      const response = await fetch(`/api/orders/${order.id}/cancel`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          token,
+          reason: {
+            code: reasonCode,
+            ...(reasonCode === 'other' ? { message: reasonText.trim() } : {}),
+          },
+        }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Unable to cancel. Please try again.');
+      onCancelled(result.order);
+      setConfirming(false);
+      setNotice(
+        result.emailStatus === 'queued'
+          ? ar
+            ? 'تم إلغاء طلبك. تأكيد الإلغاء إلى بريدك الإلكتروني في قائمة الإرسال.'
+            : 'Your order is cancelled. A confirmation email is queued for your checkout email.'
+          : ar
+            ? 'تم إلغاء طلبك. لا يوجد مبلغ مستحق لهذا الطلب.'
+            : 'Your order is cancelled. No payment is due for this order.',
+      );
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Please try again.');
+    } finally {
+      setBusy(false);
+    }
+  }
+  if (!order.customerCanCancel && !notice && !error) return null;
+  return (
+    <div className="customer-cancel">
+      {notice ? (
+        <p role="status">{notice}</p>
+      ) : confirming ? (
+        <form className="service-form" onSubmit={cancel}>
+          <h3>{ar ? 'هل تريد إلغاء هذا الطلب؟' : 'Cancel this order?'}</h3>
+          <p>
+            {ar
+              ? 'سيتم إلغاء جميع المنتجات في هذا الطلب قبل إرسالها. لا يوجد مبلغ مستحق. يمكنك تقديم طلب جديد لاحقًا.'
+              : 'All items in this order will be cancelled before dispatch. No payment is due. You can place a new order later.'}
+          </p>
+          <label>
+            {ar ? 'سبب الإلغاء (مطلوب)' : 'Cancellation reason (required)'}
+            <select
+              required
+              disabled={busy}
+              value={reasonCode}
+              onChange={(event) => {
+                setReasonCode(event.target.value as CustomerCancellationReasonCode | '');
+                setError('');
+              }}
+            >
+              <option value="" disabled>
+                {ar ? 'اختر سببًا' : 'Choose a reason'}
+              </option>
+              {customerCancellationReasons.map((reason) => (
+                <option key={reason.code} value={reason.code}>
+                  {ar ? reason.ar : reason.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          {reasonCode === 'other' && (
+            <label>
+              {ar ? 'اكتب السبب (مطلوب)' : 'Tell us your reason (required)'}
+              <textarea
+                required
+                disabled={busy}
+                maxLength={300}
+                rows={3}
+                value={reasonText}
+                onChange={(event) => {
+                  setReasonText(event.target.value);
+                  setError('');
+                }}
+              />
+              <small>
+                {ar
+                  ? 'من ١ إلى ٣٠٠ حرف. لا تكتب معلومات دفع أو كود التتبع.'
+                  : '1–300 characters. Please leave out payment details and your tracking code.'}
+              </small>
+            </label>
+          )}
+          <div className="customer-cancel-actions">
+            <button className="button primary" type="submit" disabled={busy}>
+              {busy
+                ? ar
+                  ? 'جارٍ الإلغاء…'
+                  : 'Cancelling…'
+                : ar
+                  ? 'نعم، إلغاء الطلب'
+                  : 'Yes, cancel my order'}
+            </button>
+            <button
+              className="button secondary"
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                setConfirming(false);
+                setError('');
+              }}
+            >
+              {ar ? 'الاحتفاظ بالطلب' : 'Keep my order'}
+            </button>
+          </div>
+        </form>
+      ) : (
+        <>
+          <p>
+            {ar
+              ? 'تغيرت خطتك؟ يمكنك إلغاء الطلب قبل إرساله.'
+              : 'Changed your mind? You can cancel before dispatch.'}
+          </p>
+          <button
+            className="text-button"
+            onClick={() => {
+              setError('');
+              setConfirming(true);
+            }}
+          >
+            {ar ? 'إلغاء طلبي' : 'Cancel my order'}
+          </button>
+        </>
+      )}
+      {error && (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      )}
+    </div>
   );
 }
