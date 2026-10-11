@@ -15,6 +15,8 @@ import { databaseUrl, usesLocalDemo } from './connection';
 import { scopedDatabase } from './database-scope';
 import { enqueueCancellationEmail, processCancellationEmails } from './cancellation-email';
 import { parseCancellationReason, type CancellationReason } from './cancellation-reasons';
+import { newSharedTracking, openTrackingToken } from './tracking';
+import { enqueueOrderNotifications } from './notifications';
 import {
   assertCustomerAccess,
   assertCustomerCancellable,
@@ -44,6 +46,9 @@ export type Order = Omit<
   owner: string;
   key: string;
   tokenHash: string;
+  shareTokenHash?: string;
+  shareTokenCipher?: string;
+  language?: 'en'|'ar';
   createdAt: string;
   customer: CheckoutInput['customer'];
   payment: CheckoutInput['payment'];
@@ -125,6 +130,7 @@ export async function createOrder(input: CheckoutInput, owner: string, quoteVers
       owner,
       key: input.idempotencyKey,
       tokenHash: digest(token),
+      language: input.language || 'en',
       createdAt: new Date().toISOString(),
       customer: input.customer,
       payment: input.payment,
@@ -132,23 +138,25 @@ export async function createOrder(input: CheckoutInput, owner: string, quoteVers
       paymentStatus: input.payment === 'cod' ? 'due_on_delivery' : 'unpaid',
       demo: isDemo(),
     };
-    return { order, token };
+    const shared = process.env.SHARED_TRACKING_ENABLED === 'true' ? newSharedTracking(order.id) : undefined;
+    if (shared) {order.shareTokenHash=shared.shareTokenHash;order.shareTokenCipher=shared.shareTokenCipher;}
+    return { order, token, sharedToken: shared?.token };
   };
   if (usesLocalDemo())
     return local((data) => {
       const existing = data.orders.find((o) => o.owner === owner && o.key === input.idempotencyKey);
-      if (existing) return { order: existing, fresh: false };
-      const { order, token } = makeOrder(activeCatalog(data.catalog || products));
+      if (existing) return { order: existing, fresh: false, sharedToken: existing.shareTokenCipher ? openTrackingToken(existing.shareTokenCipher,existing.id) : undefined };
+      const { order, token, sharedToken } = makeOrder(activeCatalog(data.catalog || products));
       data.orders.push(order);
-      return { order, fresh: true, token };
+      return { order, fresh: true, token, sharedToken };
     });
   return database().begin(async (tx) => {
     await tx`SELECT pg_advisory_xact_lock(hashtext(${owner + input.idempotencyKey}))`;
     const existing = await tx<
       { payload: Order }[]
     >`SELECT payload FROM orders WHERE owner=${owner} AND idempotency_key=${input.idempotencyKey}`;
-    if (existing[0]) return { order: existing[0].payload, fresh: false };
-    const { order, token } = makeOrder(activeCatalog((await catalogInTransaction(tx)).entries));
+    if (existing[0]) { const order = existing[0].payload;return {order,fresh:false,sharedToken:order.shareTokenCipher ? openTrackingToken(order.shareTokenCipher,order.id):undefined}; }
+    const { order, token, sharedToken } = makeOrder(activeCatalog((await catalogInTransaction(tx)).entries));
     const requiredStock = stockRequirements(order.lines);
     for (const line of order.demo ? [] : requiredStock) {
       const updated =
@@ -158,7 +166,8 @@ export async function createOrder(input: CheckoutInput, owner: string, quoteVers
     await tx`INSERT INTO orders (id,reference,owner,idempotency_key,created_at,status,payload) VALUES (${order.id},${order.reference},${owner},${input.idempotencyKey},${order.createdAt},${order.status},${tx.json(order)})`;
     if (!order.demo && order.payment === 'cod')
       await tx`INSERT INTO order_events(order_id,kind) VALUES (${order.id},'order.created')`;
-    return { order, fresh: true, token };
+    await enqueueOrderNotifications(tx, order);
+    return { order, fresh: true, token, sharedToken };
   });
 }
 export async function getOrder(id: string) {
@@ -230,6 +239,7 @@ export async function markPaid(providerOrderId: string, event: string, amount: n
     order.status = order.status === 'awaiting_payment' ? 'confirmed' : 'requires_review';
     await tx`UPDATE orders SET status=${order.status},payload=${tx.json(order)} WHERE id=${order.id}`;
     await tx`INSERT INTO order_events(order_id,kind) VALUES (${order.id},${order.status === 'confirmed' ? 'payment.paid' : 'payment.review'}) ON CONFLICT DO NOTHING`;
+    if (order.status === 'confirmed') await enqueueOrderNotifications(tx,order);
   });
 }
 const transitions: Record<OrderStatus, OrderStatus[]> = {
@@ -266,7 +276,7 @@ export async function changeStatusInTransaction(
   // Check ownership under the same lock as dispatch and stock restoration.
   if (customerAccess) assertCustomerAccess(order, customerAccess);
   // The original reason and outbox job remain unchanged on a retried cancellation.
-  if (order.status === 'cancelled' && status === 'cancelled') return { order, changed: false };
+  if (order.status === status) return { order, changed: false };
   if (customerAccess) assertCustomerCancellable(order);
   if (status === 'cancelled' && !reason) parseCancellationReason(undefined);
   checkTransition(order, status);
@@ -279,6 +289,7 @@ export async function changeStatusInTransaction(
   if (!order.demo)
     await tx`INSERT INTO order_events(order_id,kind) VALUES (${id},${'order.' + status}) ON CONFLICT DO NOTHING`;
   if (status === 'cancelled') await enqueueCancellationEmail(tx, order);
+  else await enqueueOrderNotifications(tx,order,status);
   return { order, changed: true };
 }
 export async function changeStatus(
@@ -305,7 +316,7 @@ export async function changeStatus(
       const order = d.orders.find((o) => o.id === id);
       if (!order) throw new Error('Order not found.');
       if (customerAccess) assertCustomerAccess(order, customerAccess);
-      if (order.status === 'cancelled' && status === 'cancelled') return order;
+      if (order.status === status) return order;
       if (customerAccess) assertCustomerCancellable(order);
       checkTransition(order, status);
       order.status = status;

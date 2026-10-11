@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto';
 import type postgres from 'postgres';
 import { z } from 'zod';
 import type { Order } from './store';
+import { reserveMailAllowance } from './mail-budget';
 import { CANCELLATION_EMAIL_SUBJECT, cancellationPaymentMessage } from './cancellation-content';
 
 export const CANCELLATION_FROM = 'deals.customer.support@gmail.com';
@@ -36,7 +37,7 @@ export type EmailTransport = {
 };
 export type EmailTransportFactory = (options: SMTPTransportOptions) => EmailTransport;
 
-function smtpConfigured(env: EmailEnvironment) {
+export function smtpConfigured(env: EmailEnvironment = process.env) {
   return (
     env.STORE_MODE === 'live' &&
     !!approvedSender(env.SMTP_USER) &&
@@ -190,6 +191,13 @@ async function deliverMessage(
     transport?.close();
   }
 }
+export async function sendStoreMessage(message: SendMailOptions, recipient: string,
+  factory: EmailTransportFactory = createEmailTransport, env: EmailEnvironment = process.env): Promise<'sent'|'failed'> {
+  if (!smtpConfigured(env) || !emailAddress.safeParse(recipient).success) return 'failed';
+  // One validated recipient; never permit caller-supplied CC/BCC or an alternate envelope.
+  const from = approvedSender(env.SMTP_USER)!;
+  return deliverMessage({...message,to:{address:recipient},cc:undefined,bcc:undefined,envelope:{from,to:[recipient]},disableFileAccess:true,disableUrlAccess:true},recipient,factory,env);
+}
 export async function deliverCancellationEmail(
   order: Order,
   messageId: string,
@@ -295,6 +303,12 @@ export async function processCancellationEmails(
   ) SELECT claimed.*,orders.payload FROM claimed JOIN orders ON orders.id=claimed.order_id`;
   const results = await Promise.all(
     jobs.map(async (job) => {
+      if (env.SMTP_BUDGET_ENABLED === 'true' && !await reserveMailAllowance(sql,env)) {
+        await sql`UPDATE cancellation_email_jobs SET status='pending',attempts=attempts-1,
+          next_attempt_at=NOW()+INTERVAL '1 hour',lease_until=NULL,lease_token=NULL,updated_at=NOW()
+          WHERE order_id=${job.order_id} AND lease_token=${job.lease_token} AND status='sending'`;
+        return 'deferred';
+      }
       const result = await deliverCancellationEmail(
         job.payload,
         job.message_id,

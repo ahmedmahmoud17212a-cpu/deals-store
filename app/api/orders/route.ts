@@ -54,8 +54,8 @@ export async function POST(request: Request) {
     }
     // A timeout may leave a reserved order. Never create a second payment intention on retries.
     return NextResponse.json(
-      { order: publicOrder(result.order), trackingToken: result.token, redirect },
-      { status: result.fresh ? 201 : 200 },
+      { order: publicOrder(result.order), trackingToken: result.token, sharedToken: result.sharedToken, redirect },
+      { status: result.fresh ? 201 : 200, headers: {'Cache-Control':'no-store'} },
     );
   } catch (e) {
     if (e instanceof CatalogChanged)

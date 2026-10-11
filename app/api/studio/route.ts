@@ -23,7 +23,7 @@ export async function GET() {
   if (!(await isAdmin()))
     return NextResponse.json({ error: 'Sign in to Store Studio.' }, { status: 401 });
   const orders = (await listOrders()).map(
-    ({ owner, key, tokenHash, checkoutUrl, ...order }) => order,
+    ({ owner, key, tokenHash, shareTokenHash, shareTokenCipher, checkoutUrl, ...order }) => order,
   );
   const cancellationEmails = usesLocalDemo()
     ? {}

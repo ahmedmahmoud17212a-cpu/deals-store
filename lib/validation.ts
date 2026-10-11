@@ -2,6 +2,8 @@ import { z } from 'zod';
 import { products, type Product } from './catalog';
 export const checkoutSchemaFor = (list: Product[]) =>
   z.object({
+    language: z.enum(['en','ar']).optional(),
+    website: z.string().max(0).optional(),
     items: z
       .array(
         z

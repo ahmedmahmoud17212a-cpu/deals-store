@@ -1,4 +1,5 @@
 'use client';
+import { OrderSharing } from './order-sharing';
 import { useCatalogue } from './store-provider';
 import { useEffect, useState, useRef } from 'react';
 import Link from 'next/link';
@@ -59,6 +60,7 @@ export function Checkout() {
     [quoteExpired, setQuoteExpired] = useState(false),
     [done, setDone] = useState<PublicOrder | null>(null),
     [token, setToken] = useState(''),
+    [sharedToken, setSharedToken] = useState(''),
     [gift, setGift] = useState(false);
   const [customer, setCustomer] = useState({
     name: '',
@@ -113,6 +115,7 @@ export function Checkout() {
           items: s.cart,
           quoteVersion: s.quoteVersion,
           payment,
+          language: s.ar ? 'ar':'en',
           idempotencyKey: key.current,
         }),
       });
@@ -133,6 +136,7 @@ export function Checkout() {
       }
       setDone(result.order);
       setToken(result.trackingToken || '');
+      setSharedToken(result.sharedToken || '');
       s.clear();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Please try again.');
@@ -149,7 +153,7 @@ export function Checkout() {
           {s.ar ? 'متابعة التسوق' : 'Continue exploring'}
         </Link>
         {done ? (
-          <OrderConfirmation order={done} token={token} />
+          <OrderConfirmation order={done} token={token} sharedToken={sharedToken} />
         ) : (
           <>
             <div className="checkout-heading">
@@ -636,7 +640,7 @@ export function Checkout() {
 function Sparkle() {
   return <span className="preview-spark">✳</span>;
 }
-export function OrderConfirmation({ order, token }: { order: PublicOrder; token?: string }) {
+export function OrderConfirmation({ order, token, sharedToken }: { order: PublicOrder; token?: string; sharedToken?:string }) {
   const s = useStore();
   return (
     <div className="confirmation">
@@ -679,6 +683,7 @@ export function OrderConfirmation({ order, token }: { order: PublicOrder; token?
                 : 'Your order has been received. Follow its progress here.'}
       </p>
       <OrderCard order={order} />
+      <OrderSharing id={order.id} reference={order.reference} initialToken={sharedToken} />
       {token && (
         <div className="tracking-code">
           <span>

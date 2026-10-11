@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { digest, getOrder, publicOrder, rateLimit } from '@/lib/store';
 import { assertOrigin, errorResponse, ownerId, readBody } from '@/lib/http';
+import { matchesTrackingHash, sharedOrder } from '@/lib/tracking';
 export async function POST(request: Request) {
   try {
     assertOrigin(request);
@@ -14,6 +15,10 @@ export async function POST(request: Request) {
     )
       throw new Error('Enter your order reference and tracking code.');
     const order = await getOrder(body.reference);
+    if (body.shared === true) {
+      if (!order || !matchesTrackingHash(body.token,order.shareTokenHash)) return NextResponse.json({error:'Please check your reference and tracking code.'},{status:404,headers:{'Cache-Control':'no-store'}});
+      return NextResponse.json({order:sharedOrder(order),shared:true},{headers:{'Cache-Control':'no-store','Referrer-Policy':'no-referrer'}});
+    }
     if (!order || order.tokenHash !== digest(body.token))
       return NextResponse.json(
         { error: 'Please check your reference and tracking code.' },
