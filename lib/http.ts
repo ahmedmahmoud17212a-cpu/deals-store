@@ -45,13 +45,28 @@ export async function readBody(request: Request) {
     }
     chunks.push(value);
   }
-  return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+  try {
+    return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+  } catch {
+    throw new Error('Invalid request body.');
+  }
 }
 export function errorResponse(error: unknown, status = 400) {
-  return NextResponse.json({ error: safeErrorMessage(error) }, {
-    status: error instanceof Error && error.message.startsWith('Too many attempts.') ? 429 : status,
-    headers: { 'Cache-Control': 'no-store' },
-  });
+  const message = safeErrorMessage(error);
+  return NextResponse.json(
+    { error: message },
+    {
+      status:
+        error instanceof Error && error.message.startsWith('Too many attempts.')
+          ? 429
+          : status === 400 &&
+              message ===
+                'The shop is temporarily unavailable. Please try again or contact customer support.'
+            ? 503
+            : status,
+      headers: { 'Cache-Control': 'no-store' },
+    },
+  );
 }
 export function signSession(value: string) {
   return createHmac('sha256', process.env.SESSION_SECRET!).update(value).digest('hex');

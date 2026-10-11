@@ -32,7 +32,7 @@ export async function GET() {
         unavailable: true,
         payments: { cod: false, card: false, wallet: false },
       },
-      { status: 503 },
+      { status: 503, headers: { 'Cache-Control': 'no-store' } },
     );
   }
 }

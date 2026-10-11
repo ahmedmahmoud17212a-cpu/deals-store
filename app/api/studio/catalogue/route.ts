@@ -26,7 +26,13 @@ export async function POST(request: Request) {
     )
       throw new Error('Invalid catalogue change.');
     const parsed = productSchema.safeParse(body.product);
-    if (!parsed.success) throw new Error(parsed.error.issues[0].message);
+    if (!parsed.success)
+      return NextResponse.json(
+        {
+          error: 'Please check the product details: name, colour, size, price and selected photos.',
+        },
+        { status: 400, headers },
+      );
     for (const photo of [parsed.data.image, ...(parsed.data.gallery || [])]) {
       if (!photoLibrary.includes(photo)) throw new Error('Select a photo from the library.');
     }

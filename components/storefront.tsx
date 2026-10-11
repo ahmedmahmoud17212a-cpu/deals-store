@@ -159,7 +159,12 @@ export function Storefront() {
                 onClick={() => s.openProduct(heroSecond)}
                 aria-label="Discover Cascade"
               >
-                <img src={heroSecond.image} alt="Cascade backflow artwork" />
+                <img
+                  src={heroSecond.image}
+                  alt="Cascade backflow artwork"
+                  loading="lazy"
+                  decoding="async"
+                />
                 <span>
                   {s.ar ? 'أوبسيديان' : 'Obsidian'}
                   <ArrowUpRight size={19} />
@@ -652,7 +657,14 @@ function ProductCard({ product: initial, index }: { product: Product; index: num
           onClick={() => s.openProduct(p)}
           aria-label={`View ${p.name}`}
         >
-          <img src={p.image} alt={p.name} loading="lazy" />
+          <img
+            src={p.image}
+            alt={p.name}
+            loading="lazy"
+            decoding="async"
+            width={960}
+            height={1280}
+          />
         </button>
         {isColourPreview(p.image) && (
           <span className="colour-preview-badge">{colourPreviewLabel(s.ar)}</span>
@@ -694,9 +706,16 @@ function ProductCard({ product: initial, index }: { product: Product; index: num
                   ? 'INCENSE · 10 PIECES'
                   : 'BACKFLOW ARTWORK'}
           </span>
-          <button className="product-name" onClick={() => s.openProduct(p)}>
+          <a
+            className="product-name"
+            href={`/shop/${encodeURIComponent(p.id)}`}
+            onClick={(e) => {
+              e.preventDefault();
+              s.openProduct(p);
+            }}
+          >
             {s.ar ? p.designAr || p.ar : p.designName || p.name}
-          </button>
+          </a>
           {p.heightCm && (
             <span className="product-height">
               {heights.map((height) => money(height!, s.ar)).join(' / ')} {s.ar ? 'سم' : 'cm'}
@@ -754,9 +773,7 @@ function ProductCard({ product: initial, index }: { product: Product; index: num
             </small>
           </p>
           {includesIncensePack(p) && (
-            <small className="product-included">
-              {incenseGiftCaption(s.ar)}
-            </small>
+            <small className="product-included">{incenseGiftCaption(s.ar)}</small>
           )}
           {p.offer && (
             <small className="product-offer-copy">

@@ -156,25 +156,46 @@ export function Track() {
     [error, setError] = useState(''),
     [busy, setBusy] = useState(false);
   const [trackedToken, setTrackedToken] = useState('');
-  const [shared, setShared]=useState(false);
-  useEffect(()=>{
-    const params=new URLSearchParams(window.location.hash.slice(1));
-    const ref=params.get('reference'), share=params.get('share');
-    if(!ref || !share || !/^[a-f0-9]{64}$/.test(share)) return;
-    setReference(ref);setToken(share);setShared(true);
-    window.history.replaceState(null,'',window.location.pathname);
-    let active=true;
-    async function load(){
-      if(document.visibilityState==='hidden') return;
+  const [shared, setShared] = useState(false);
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.hash.slice(1));
+    const ref = params.get('reference'),
+      share = params.get('share');
+    if (!ref || !share || !/^[a-f0-9]{64}$/.test(share)) return;
+    setReference(ref);
+    setToken(share);
+    setShared(true);
+    window.history.replaceState(null, '', window.location.pathname);
+    let active = true;
+    async function load() {
+      if (document.visibilityState === 'hidden') return;
       try {
-        const r=await fetch('/api/orders/track',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({reference:ref,token:share,shared:true}),cache:'no-store'});
-        const data=await r.json();if(!r.ok) throw new Error(data.error || 'Unable to load tracking.');
-        if(active){setOrder({...data.order,id:data.order.reference});setError('');}
-      }catch(e){if(active){setOrder(null);setError(e instanceof Error ? e.message:'Unable to load tracking.');}}
+        const r = await fetch('/api/orders/track', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ reference: ref, token: share, shared: true }),
+          cache: 'no-store',
+        });
+        const data = await r.json();
+        if (!r.ok) throw new Error(data.error || 'Unable to load tracking.');
+        if (active) {
+          setOrder({ ...data.order, id: data.order.reference });
+          setError('');
+        }
+      } catch (e) {
+        if (active) {
+          setOrder(null);
+          setError(e instanceof Error ? e.message : 'Unable to load tracking.');
+        }
+      }
     }
-    load();const interval=setInterval(load,60000);
-    return ()=>{active=false;clearInterval(interval);};
-  },[]);
+    load();
+    const interval = setInterval(load, 60000);
+    return () => {
+      active = false;
+      clearInterval(interval);
+    };
+  }, []);
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
@@ -184,11 +205,15 @@ export function Track() {
       const r = await fetch('/api/orders/track', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ reference: reference.trim().toUpperCase(), token: token.trim(), shared }),
+        body: JSON.stringify({
+          reference: reference.trim().toUpperCase(),
+          token: token.trim(),
+          shared,
+        }),
       });
       const d = await r.json();
       if (!r.ok) throw new Error(d.error);
-      setOrder({...d.order,id:d.order.id || d.order.reference});
+      setOrder({ ...d.order, id: d.order.id || d.order.reference });
       setTrackedToken(token.trim());
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Please try again.');
@@ -207,7 +232,13 @@ export function Track() {
             ? 'أدخل رقم الطلب وكود التتبع الذي ظهر عند إتمام الطلب.'
             : 'Enter the reference and tracking code you saved at checkout.'}
         </p>
-        {shared && <p className="tracking-sensitive">{s.ar ? 'ملخص خاص للعرض فقط، يتحدث كل دقيقة. احتفظ برابطك الأصلي لإعادة فتحه.':'Private read-only summary, refreshed every minute. Keep your original link to reopen it.'}</p>}
+        {shared && (
+          <p className="tracking-sensitive">
+            {s.ar
+              ? 'ملخص خاص للعرض فقط، يتحدث كل دقيقة. احتفظ برابطك الأصلي لإعادة فتحه.'
+              : 'Private read-only summary, refreshed every minute. Keep your original link to reopen it.'}
+          </p>
+        )}
         <form className="tracking-form" onSubmit={submit}>
           <label>
             {s.ar ? 'رقم الطلب' : 'Order reference'}
@@ -215,6 +246,7 @@ export function Track() {
               required
               maxLength={60}
               value={reference}
+              readOnly={shared}
               onChange={(e) => setReference(e.target.value)}
               placeholder="DLS-20261007-XXXXXXXX"
             />
@@ -225,6 +257,7 @@ export function Track() {
               required
               maxLength={80}
               value={token}
+              readOnly={shared}
               type="password"
               onChange={(e) => setToken(e.target.value)}
               placeholder={
@@ -245,15 +278,33 @@ export function Track() {
         {order && (
           <>
             <OrderCard order={order} />
-            <p>{new Date(order.createdAt).toLocaleString(s.ar ? 'ar-EG':'en-GB')}</p>
-            <ol className="order-progress" aria-label={s.ar ? 'مراحل الطلب':'Order progress'}>{['confirmed','processing','shipped','delivered'].map((stage,index)=>
-              <li key={stage} aria-current={order.status===stage ? 'step':undefined} className={['confirmed','processing','shipped','delivered'].indexOf(order.status)>=index ? 'complete':''}>{s.ar ? ['تم التأكيد','التجهيز','الشحن','التوصيل'][index]:['Confirmed','Processing','Shipped','Delivered'][index]}</li>)}</ol>
-            {!shared && <CustomerCancel
-              key={order.id}
-              order={order}
-              token={trackedToken}
-              onCancelled={setOrder}
-            />}
+            <p>{new Date(order.createdAt).toLocaleString(s.ar ? 'ar-EG' : 'en-GB')}</p>
+            <ol className="order-progress" aria-label={s.ar ? 'مراحل الطلب' : 'Order progress'}>
+              {['confirmed', 'processing', 'shipped', 'delivered'].map((stage, index) => (
+                <li
+                  key={stage}
+                  aria-current={order.status === stage ? 'step' : undefined}
+                  className={
+                    ['confirmed', 'processing', 'shipped', 'delivered'].indexOf(order.status) >=
+                    index
+                      ? 'complete'
+                      : ''
+                  }
+                >
+                  {s.ar
+                    ? ['تم التأكيد', 'التجهيز', 'الشحن', 'التوصيل'][index]
+                    : ['Confirmed', 'Processing', 'Shipped', 'Delivered'][index]}
+                </li>
+              ))}
+            </ol>
+            {!shared && (
+              <CustomerCancel
+                key={order.id}
+                order={order}
+                token={trackedToken}
+                onCancelled={setOrder}
+              />
+            )}
           </>
         )}
         <Link className="text-button" href="/orders">

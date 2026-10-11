@@ -19,6 +19,7 @@ import {
 } from '@/lib/cancellation-email';
 import { activeCatalog, getCatalog } from '@/lib/admin-data';
 import { usesLocalDemo } from '@/lib/connection';
+import { reserveMailAllowance } from '@/lib/mail-budget';
 export async function GET() {
   if (!(await isAdmin()))
     return NextResponse.json({ error: 'Sign in to Store Studio.' }, { status: 401 });
@@ -50,6 +51,15 @@ export async function PATCH(request: Request) {
     const body = await readBody(request);
     if (body.action === 'email-test') {
       await rateLimit('studio-email-test', 1);
+      if (
+        process.env.SMTP_BUDGET_ENABLED === 'true' &&
+        !usesLocalDemo() &&
+        !(await reserveMailAllowance(database()))
+      )
+        return NextResponse.json(
+          { ok: false, emailTest: 'usage_deferred' },
+          { status: 429, headers: { 'Cache-Control': 'no-store' } },
+        );
       const emailTest = await sendOwnerEmailTest();
       return NextResponse.json(
         { ok: emailTest === 'sent', emailTest },

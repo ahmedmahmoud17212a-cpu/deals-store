@@ -5,6 +5,9 @@ import { matchesTrackingHash, sharedOrder } from '@/lib/tracking';
 export async function POST(request: Request) {
   try {
     assertOrigin(request);
+    const ip = request.headers.get('cf-connecting-ip');
+    if (process.env.DEALS_RUNTIME === 'cloudflare' && ip)
+      await rateLimit('tracking-network:' + digest(ip), 120);
     await rateLimit((await ownerId(true))!, 10);
     const body = await readBody(request);
     if (
@@ -16,13 +19,20 @@ export async function POST(request: Request) {
       throw new Error('Enter your order reference and tracking code.');
     const order = await getOrder(body.reference);
     if (body.shared === true) {
-      if (!order || !matchesTrackingHash(body.token,order.shareTokenHash)) return NextResponse.json({error:'Please check your reference and tracking code.'},{status:404,headers:{'Cache-Control':'no-store'}});
-      return NextResponse.json({order:sharedOrder(order),shared:true},{headers:{'Cache-Control':'no-store','Referrer-Policy':'no-referrer'}});
+      if (!order || !matchesTrackingHash(body.token, order.shareTokenHash))
+        return NextResponse.json(
+          { error: 'Please check your reference and tracking code.' },
+          { status: 404, headers: { 'Cache-Control': 'no-store' } },
+        );
+      return NextResponse.json(
+        { order: sharedOrder(order), shared: true },
+        { headers: { 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' } },
+      );
     }
-    if (!order || order.tokenHash !== digest(body.token))
+    if (!order || !matchesTrackingHash(body.token, order.tokenHash))
       return NextResponse.json(
         { error: 'Please check your reference and tracking code.' },
-        { status: 404 },
+        { status: 404, headers: { 'Cache-Control': 'no-store' } },
       );
     return NextResponse.json(
       { order: publicOrder(order) },

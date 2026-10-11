@@ -61,7 +61,8 @@ export function Checkout() {
     [done, setDone] = useState<PublicOrder | null>(null),
     [token, setToken] = useState(''),
     [sharedToken, setSharedToken] = useState(''),
-    [gift, setGift] = useState(false);
+    [gift, setGift] = useState(false),
+    [website, setWebsite] = useState('');
   const [customer, setCustomer] = useState({
     name: '',
     email: '',
@@ -115,7 +116,8 @@ export function Checkout() {
           items: s.cart,
           quoteVersion: s.quoteVersion,
           payment,
-          language: s.ar ? 'ar':'en',
+          language: s.ar ? 'ar' : 'en',
+          website,
           idempotencyKey: key.current,
         }),
       });
@@ -181,6 +183,16 @@ export function Checkout() {
             {totals ? (
               <div className="checkout-grid">
                 <form className="checkout-form" onSubmit={submit}>
+                  <label className="spam-trap" aria-hidden="true">
+                    Website
+                    <input
+                      name="website"
+                      tabIndex={-1}
+                      autoComplete="off"
+                      value={website}
+                      onChange={(e) => setWebsite(e.target.value)}
+                    />
+                  </label>
                   {s.demo && (
                     <div className="preview-note">
                       <Sparkle />
@@ -494,9 +506,12 @@ export function Checkout() {
                     <Link href="/policies">
                       {s.ar ? 'معلومات الشحن والعناية.' : 'delivery & care information.'}
                     </Link>
-                    {' · '}<Link href="/terms">{s.ar?'الشروط':'Terms'}</Link>
-                    {' · '}<Link href="/privacy">{s.ar?'الخصوصية':'Privacy'}</Link>
-                    {' · '}<Link href="/returns">{s.ar?'الاسترجاع':'Returns'}</Link>
+                    {' · '}
+                    <Link href="/terms">{s.ar ? 'الشروط' : 'Terms'}</Link>
+                    {' · '}
+                    <Link href="/privacy">{s.ar ? 'الخصوصية' : 'Privacy'}</Link>
+                    {' · '}
+                    <Link href="/returns">{s.ar ? 'الاسترجاع' : 'Returns'}</Link>
                   </p>
                 </form>
                 <aside className="order-summary">
@@ -643,7 +658,15 @@ export function Checkout() {
 function Sparkle() {
   return <span className="preview-spark">✳</span>;
 }
-export function OrderConfirmation({ order, token, sharedToken }: { order: PublicOrder; token?: string; sharedToken?:string }) {
+export function OrderConfirmation({
+  order,
+  token,
+  sharedToken,
+}: {
+  order: PublicOrder;
+  token?: string;
+  sharedToken?: string;
+}) {
   const s = useStore();
   return (
     <div className="confirmation">
