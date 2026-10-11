@@ -81,6 +81,7 @@ export type DemoData = {
   inventory: Record<string, number>;
   catalog?: Product[];
   supportRequests?: SupportTicket[];
+  lowStockThreshold?: number;
 };
 const dataPath = path.join(
   process.env.DEALS_DEMO_DIR || path.join(process.cwd(), 'data'),

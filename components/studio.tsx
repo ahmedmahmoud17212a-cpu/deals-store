@@ -1,4 +1,6 @@
 'use client';
+import { StudioOperations } from './studio-operations';
+import { OrderSharing } from './order-sharing';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
@@ -33,6 +35,7 @@ type CancellationNotice = {
   sentAt?: string;
 };
 export function Studio() {
+  const [lowThreshold,setLowThreshold]=useState(2);
   const [products, setProducts] = useState<Product[]>(baseProducts);
   const designs = designsFor(products);
   const variantsFor = (p: Product) => baseVariantsFor(p, products);
@@ -59,7 +62,7 @@ export function Studio() {
   const preparing = orders.filter((o) => ['confirmed', 'processing'].includes(o.status));
   const shipped = orders.filter((o) => o.status === 'shipped');
   const delivered = orders.filter((o) => o.status === 'delivered');
-  const lowStock = products.filter((p) => (stock[p.id] || 0) <= 2);
+  const lowStock = products.filter((p) => (stock[p.id] || 0) <= lowThreshold);
   const visibleOrders = orders
     .filter((o) => {
       const matchesStatus =
@@ -93,7 +96,7 @@ export function Studio() {
       variants: variantsFor(design).filter((p) => {
         const q = stock[p.id] || 0;
         return (
-          (stockFilter === 'all' || (stockFilter === 'low' ? q <= 2 : q === 0)) &&
+          (stockFilter === 'all' || (stockFilter === 'low' ? q <= lowThreshold : q === 0)) &&
           `${p.name} ${p.ar}`.toLowerCase().includes(inventoryQuery.trim().toLowerCase())
         );
       }),
@@ -236,6 +239,7 @@ export function Studio() {
           </form>
         ) : (
           <>
+            <StudioOperations onThreshold={setLowThreshold} />
             <div className="studio-toolbar">
               <div>
                 <span className="studio-live-dot" />
@@ -309,10 +313,10 @@ export function Studio() {
                 <Layers size={20} />
                 <span>LOW STOCK</span>
                 <strong>{lowStock.length}</strong>
-                <small>Choices with 0–2 left</small>
+                <small>Choices with 0–{lowThreshold} left</small>
               </button>
             </div>
-            {(stock['incense-10'] || 0) <= 2 && (
+            {(stock['incense-10'] || 0) <= lowThreshold && (
               <div className="studio-stock-alert">
                 <Package size={21} />
                 <div>
@@ -551,6 +555,7 @@ export function Studio() {
                       </div>
                     </div>
                     <div className="studio-order-actions">
+                      <OrderSharing id={o.id} reference={o.reference} />
                       {(o.status === 'confirmed'
                         ? ['processing', 'cancelled']
                         : o.status === 'processing'
@@ -645,7 +650,7 @@ export function Studio() {
                       onChange={(e) => setStockFilter(e.target.value)}
                     >
                       <option value="all">All choices</option>
-                      <option value="low">Low stock · 0–2 left</option>
+                      <option value="low">Low stock · 0–{lowThreshold} left</option>
                       <option value="zero">Out of stock</option>
                     </select>
                   </label>

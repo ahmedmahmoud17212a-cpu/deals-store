@@ -1,4 +1,6 @@
 -- Additive only. Take and verify a protected full backup before owner-approved deployment.
+ALTER TABLE request_limits ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
+CREATE INDEX IF NOT EXISTS request_limits_created ON request_limits(created_at);
 CREATE TABLE IF NOT EXISTS notification_jobs (
  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),event_key TEXT NOT NULL UNIQUE,
  order_id UUID REFERENCES orders(id),kind TEXT NOT NULL CHECK(kind IN ('confirmation','status','slack_order','slack_stock','owner_alert')),
