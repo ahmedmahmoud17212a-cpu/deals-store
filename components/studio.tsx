@@ -681,6 +681,7 @@ export function Studio() {
                           image={p.image}
                           price={p.price}
                           quantity={stock[p.id] || 0}
+                          threshold={lowThreshold}
                           offer={p.offer}
                           incense={p.category === 'incense'}
                           busy={busy || refreshing}
@@ -869,6 +870,7 @@ function StockCard({
   name,
   image,
   quantity,
+  threshold,
   price,
   offer,
   incense,
@@ -879,6 +881,7 @@ function StockCard({
   name: string;
   image: string;
   quantity: number;
+  threshold:number;
   price: number;
   offer?: Product['offer'];
   incense: boolean;
@@ -892,15 +895,15 @@ function StockCard({
   const valid = value.trim() !== '' && Number.isInteger(parsed) && parsed >= 0 && parsed <= 1000000;
   const changed = valid && parsed !== quantity;
   return (
-    <div className={`stock-card ${quantity <= 2 ? 'stock-low' : ''}`}>
+    <div className={`stock-card ${quantity <= threshold ? 'stock-low' : ''}`}>
       <img src={image} alt={name} />
       <div>
         <h3>{name}</h3>
         <span>
           EGP {money(price)} {incense ? '/ pack' : '/ piece'}
         </span>
-        <span className={`stock-badge ${quantity === 0 ? 'sold-out' : quantity <= 2 ? 'low' : ''}`}>
-          {quantity === 0 ? 'Out of stock' : quantity <= 2 ? 'Low stock' : 'In stock'}
+        <span className={`stock-badge ${quantity === 0 ? 'sold-out' : quantity <= threshold ? 'low' : ''}`}>
+          {quantity === 0 ? 'Out of stock' : quantity <= threshold ? 'Low stock' : 'In stock'}
         </span>
         <small className="stock-unit-note">
           {offer

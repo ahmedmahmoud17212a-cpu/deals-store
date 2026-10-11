@@ -152,6 +152,7 @@ export async function saveCatalog(
 
 export const supportRequestSchema = z
   .object({
+    category: z.enum(['question','order','returns','bug']).optional(),
     name: z.string().trim().min(2).max(100),
     email: z.email().max(150),
     message: z.string().trim().min(10).max(2000),

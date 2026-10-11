@@ -45,6 +45,7 @@ export function SupportChat() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          language:ar ? 'ar':'en',
           messages: next
             .slice(-11)
             .map((message) => ({ ...message, content: message.content.slice(0, 1500) })),
@@ -63,8 +64,8 @@ export function SupportChat() {
             ? 'وصلنا إلى حد المحادثة الحالي. حاول لاحقًا أو تواصل بالبريد الإلكتروني.'
             : 'The chat limit has been reached. Try later or email customer service.'
           : ar
-            ? 'تعذّر الوصول إلى مساعد الذكاء الاصطناعي. حاول مرة أخرى أو تواصل معنا بالبريد الإلكتروني.'
-            : 'The AI assistant is unavailable right now. Try again or email customer service.',
+            ? 'تعذّر الوصول إلى مساعد المتجر. راجع مركز المساعدة أو تواصل معنا.'
+            : 'The shop helper is unavailable right now. Visit the Help Center or contact our team.',
       );
     } finally {
       setBusy(false);
@@ -85,7 +86,7 @@ export function SupportChat() {
           <header>
             <div>
               <span>{ar ? 'خدمة العملاء' : 'CUSTOMER SERVICE'}</span>
-              <h2 id="support-title">{ar ? 'مساعد Deals الذكي' : 'Deals AI assistant'}</h2>
+              <h2 id="support-title">{ar ? 'مساعد المتجر — قواعد واضحة' : 'Deals shop helper · rule-based'}</h2>
             </div>
             <button onClick={close} aria-label={ar ? 'إغلاق المحادثة' : 'Close customer service'}>
               <X size={20} />
@@ -100,8 +101,8 @@ export function SupportChat() {
             {available === false && (
               <p role="status">
                 {ar
-                  ? 'مساعد الذكاء الاصطناعي لم يتصل بالخدمة بعد. يمكنك إرسال طلب إلى فريقنا من الرابط أدناه.'
-                  : 'The AI assistant is not connected yet. Send a request to our team below.'}
+                  ? 'المساعد غير متاح حاليًا. مركز المساعدة ونموذج التواصل متاحان أدناه.'
+                  : 'The helper is unavailable right now. Use the Help Center or contact form below.'}
               </p>
             )}
             {!messages.length && available && (
@@ -128,8 +129,8 @@ export function SupportChat() {
                       ? 'أنت'
                       : 'You'
                     : ar
-                      ? 'مساعد الذكاء الاصطناعي'
-                      : 'AI assistant'}
+                      ? 'مساعد المتجر'
+                      : 'Shop helper'}
                 </strong>
                 <p>{message.content}</p>
               </div>
@@ -170,10 +171,12 @@ export function SupportChat() {
           <footer>
             <p>
               {ar
-                ? 'المحادثة مع ذكاء اصطناعي. تُرسل الرسائل إلى مزود الخدمة. لا تشارك بيانات الدفع أو أكواد التتبع.'
-                : 'You’re chatting with AI. Messages go to the AI provider. Please keep payment details and tracking codes private.'}
+                ? 'مساعد يعتمد على قواعد المتجر، وليس موظفًا أو ذكاءً اصطناعيًا. لا نرسل المحادثة إلى مزود ذكاء اصطناعي. لا تكتب بيانات الدفع أو أكواد التتبع.'
+                : 'A rule-based helper, not AI or a human. Chat is not sent to an AI provider. Keep payment details and tracking codes private.'}
             </p>
             <nav>
+              <Link href="/help" onClick={close}>{ar ? 'مركز المساعدة':'Help Center'}</Link>
+              <Link href="/returns" onClick={close}>{ar ? 'الاسترجاع':'Returns'}</Link>
               <Link href="/support" onClick={close}>
                 {ar ? 'تواصل مع الفريق' : 'Contact our team'}
               </Link>

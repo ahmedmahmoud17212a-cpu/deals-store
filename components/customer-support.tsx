@@ -179,6 +179,7 @@ export function CustomerSupport() {
           headers: { 'Content-Type': 'application/json' },
           signal: AbortSignal.timeout(15000),
           body: JSON.stringify({
+            category: data.get('category') || 'question',
             name: data.get('name'),
             email: data.get('email'),
             message: data.get('message'),
@@ -227,6 +228,7 @@ export function CustomerSupport() {
           <section className="service-card">
             <h2>{ar ? 'تواصل مع فريقنا' : 'Contact our team'}</h2>
             <form onSubmit={submit} className="service-form">
+              <label>{ar?'نوع الطلب':'Request type'}<select name="category"><option value="question">{ar?'سؤال عام':'General question'}</option><option value="order">{ar?'طلب':'Order help'}</option><option value="returns">{ar?'استرجاع أو استرداد':'Return or refund'}</option><option value="bug">{ar?'مشكلة بالموقع':'Website problem'}</option></select></label>
               <label>
                 {ar ? 'الاسم' : 'Name'}
                 <input name="name" autoComplete="name" minLength={2} maxLength={100} required />
@@ -494,6 +496,7 @@ export function AdminSupport() {
               {ticket ? (
                 <>
                   <h2>{ticket.reference}</h2>
+                  <p>Type: {ticket.category || 'question'}</p>
                   <p>
                     {ticket.name} · <a href={'mailto:' + ticket.email}>{ticket.email}</a>
                   </p>

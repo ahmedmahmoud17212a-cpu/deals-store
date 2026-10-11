@@ -12,5 +12,5 @@ export const isColourPreview = (photo: string) => colourPreviewPhotos.has(photo)
 export const colourPreviewLabel = (ar: boolean) => (ar ? 'تصوّر للون' : 'Colour preview');
 export const colourPreviewNote = (ar: boolean) =>
   ar
-    ? 'تصوّر مولّد بالذكاء الاصطناعي للون؛ قد يختلف التشطيب الفعلي.'
-    : 'AI-generated colour preview; the actual finish may vary.';
+    ? 'رسم توضيحي للون، وليس صورة للتشطيب الفعلي؛ قد يختلف المنتج.'
+    : 'Illustrative colour preview, not a photograph of the actual finish; the product may vary.';

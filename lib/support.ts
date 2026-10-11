@@ -1,9 +1,11 @@
+import { ruleBasedSupport } from './support-rules';
 import { z } from 'zod';
 import { products, type Product, SHIPPING, BURNER_DISCOUNT_PERCENT } from './catalog';
 import { SUPPORT_EMAIL } from './contact';
 
 export const supportChatSchema = z
   .object({
+    language:z.enum(['en','ar']).optional(),
     messages: z
       .array(
         z
@@ -19,11 +21,8 @@ export const supportChatSchema = z
   .strict()
   .refine((body) => body.messages.at(-1)?.role === 'user', 'End with your question.');
 
-export function supportConfigured(env: Record<string, string | undefined> = process.env) {
-  return (
-    env.SUPPORT_AI_ENABLED === 'true' && !!env.OPENAI_API_KEY?.trim() && !!env.OPENAI_MODEL?.trim()
-  );
-}
+// Paid AI is deliberately disabled. Public support uses the local rule-based helper.
+export function supportConfigured(_env: Record<string, string | undefined> = process.env) { return false; }
 
 export function supportInstructions(catalogue: Product[] = products) {
   return `You are the Deals Egypt AI customer service assistant. Be warm, concise and truthful. Answer in the customer's language, including natural Egyptian Arabic. You are AI; never impersonate a human.
@@ -36,40 +35,10 @@ Public catalogue (EGP prices): ${JSON.stringify(catalogue.map(({ name, ar, price
 
 export async function answerSupport(
   messages: z.infer<typeof supportChatSchema>['messages'],
-  env: Record<string, string | undefined> = process.env,
-  transport: typeof fetch = fetch,
+  _env: Record<string, string | undefined> = process.env,
+  _transport: typeof fetch = fetch,
   catalogue: Product[] = products,
 ) {
-  if (!supportConfigured(env)) throw new Error('AI_UNAVAILABLE');
-  const response = await transport('https://api.openai.com/v1/responses', {
-    method: 'POST',
-    signal: AbortSignal.timeout(20000),
-    headers: { Authorization: `Bearer ${env.OPENAI_API_KEY}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      model: env.OPENAI_MODEL,
-      instructions: supportInstructions(catalogue),
-      input: messages,
-      store: false,
-      max_output_tokens: 600,
-    }),
-  });
-  if (!response.ok) throw new Error('AI_UNAVAILABLE');
-  const result = await response.json();
-  if (result.status !== 'completed' || !Array.isArray(result.output))
-    throw new Error('AI_UNAVAILABLE');
-  const reply = result.output
-    .filter(
-      (item: { type?: string; role?: string }) =>
-        item.type === 'message' && item.role === 'assistant',
-    )
-    .flatMap((item: { content?: { type?: string; text?: string }[] }) => item.content || [])
-    .filter(
-      (part: { type?: string; text?: string }) =>
-        part.type === 'output_text' && typeof part.text === 'string',
-    )
-    .map((part: { text: string }) => part.text)
-    .join('\n')
-    .trim();
-  if (!reply || reply.length > 6000) throw new Error('AI_UNAVAILABLE');
-  return reply;
+  const question=messages.at(-1)?.content || '';
+  return ruleBasedSupport(question, /[\u0600-\u06FF]/.test(question), catalogue);
 }

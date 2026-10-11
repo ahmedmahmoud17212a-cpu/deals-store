@@ -117,6 +117,7 @@ export function StoreProvider({
   const remainingCartStock = (items: CartItem[], stock: Record<string, number>) =>
     baseRemainingCartStock(items, stock, products);
   const [message, setMessage] = useState('');
+  const [addedItem,setAddedItem]=useState<{product:Product;quantity:number}|null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
     try {
@@ -271,13 +272,9 @@ export function StoreProvider({
             },
           ],
     );
-    toast(
-      ar
-        ? p.offer === 'b2g1'
-          ? 'تمت إضافة عرض القطع الفنية الثلاث إلى الحقيبة'
-          : 'تمت الإضافة إلى الحقيبة'
-        : `${p.name}${p.offer === 'b2g1' ? ' offer' : ''} added to your bag`,
-    );
+    setAddedItem({product:p,quantity:q});
+    // Native modal dialogs make outside controls inert; close them before showing the bag popup.
+    setProduct(null);setPanel(null);
   };
   const quantity = (id: string, q: number) => {
     if (q <= 0) {
@@ -400,6 +397,11 @@ export function StoreProvider({
           <ProductDetail product={product} close={() => setProduct(null)} />
         </Dialog>
       )}
+      {addedItem && !product && !panel && <aside className="bag-added-popup" aria-label={ar?'تمت الإضافة إلى الحقيبة':'Added to your bag'}>
+        <button className="close-button" aria-label={ar?'إغلاق التنبيه':'Dismiss bag confirmation'} onClick={()=>setAddedItem(null)}><X size={18}/></button>
+        <div role="status" aria-live="polite"><strong><Check size={17}/> {ar?'تمت الإضافة إلى حقيبتك':'Added to your bag'}</strong><div className="bag-added-item"><img src={addedItem.product.image} alt=""/><p>{ar?addedItem.product.ar:addedItem.product.name}<br/><small>{ar?'الكمية':'Quantity'}: {money(addedItem.quantity,ar)}</small></p></div></div>
+        <div className="customer-cancel-actions"><button className="button primary" onClick={()=>{setAddedItem(null);setPanel('bag');}}>{ar?'عرض الحقيبة':'View Bag'}</button><button className="text-button" onClick={()=>setAddedItem(null)}>{ar?'متابعة التسوق':'Keep shopping'}</button></div>
+      </aside>}
       <div className={`toast ${message ? 'show' : ''}`} role="status">
         <span className="toast-check">
           <Check size={16} />
@@ -517,6 +519,10 @@ export function Footer() {
           <Link href="/orders">{ar ? 'طلباتي' : 'My orders'}</Link>
           <Link href="/policies">{ar ? 'الشحن والعناية' : 'Delivery & care'}</Link>
           <Link href="/support">{ar ? 'خدمة العملاء' : 'Customer support'}</Link>
+          <Link href="/help">{ar?'مركز المساعدة':'Help Center'}</Link>
+          <Link href="/terms">{ar?'الشروط والأحكام':'Terms'}</Link>
+          <Link href="/privacy">{ar?'الخصوصية':'Privacy'}</Link>
+          <Link href="/returns">{ar?'الاسترجاع':'Returns'}</Link>
           <a href="mailto:Deals.Customer.Support@gmail.com">
             {ar ? 'البريد الإلكتروني' : 'Email us'}
           </a>

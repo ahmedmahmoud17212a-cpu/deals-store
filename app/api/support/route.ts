@@ -1,19 +1,18 @@
 import { NextResponse } from 'next/server';
 import { assertOrigin, ownerId, readBody } from '@/lib/http';
 import { activeCatalog, getCatalog } from '@/lib/admin-data';
-import { rateLimit } from '@/lib/store';
-import { answerSupport, supportConfigured, supportChatSchema } from '@/lib/support';
+import { rateLimit,catalogStock } from '@/lib/store';
+import { supportChatSchema } from '@/lib/support';
+import { ruleBasedSupport } from '@/lib/support-rules';
 
 export const runtime = 'nodejs';
 const headers = { 'Cache-Control': 'no-store' };
 export function GET() {
-  return NextResponse.json({ available: supportConfigured() }, { headers });
+  return NextResponse.json({ available: true,mode:'rule-based' }, { headers });
 }
 export async function POST(request: Request) {
   try {
     assertOrigin(request);
-    if (!supportConfigured())
-      return NextResponse.json({ code: 'AI_UNAVAILABLE' }, { status: 503, headers });
     const parsed = supportChatSchema.safeParse(await readBody(request));
     if (!parsed.success)
       return NextResponse.json({ code: 'INVALID_QUESTION' }, { status: 400, headers });
@@ -27,12 +26,8 @@ export async function POST(request: Request) {
     }
     return NextResponse.json(
       {
-        reply: await answerSupport(
-          parsed.data.messages,
-          process.env,
-          fetch,
-          activeCatalog((await getCatalog()).entries),
-        ),
+        reply: ruleBasedSupport(parsed.data.messages.at(-1)!.content,parsed.data.language==='ar',activeCatalog((await getCatalog()).entries),await catalogStock().catch(()=>undefined)),
+        mode:'rule-based',
       },
       { headers },
     );

@@ -66,8 +66,8 @@ export function Policies() {
           <h2>{ar ? 'معلوماتك' : 'Your information'}</h2>
           <p>
             {ar
-              ? 'مساعد خدمة العملاء يستخدم الذكاء الاصطناعي للأسئلة العامة عن المتجر. عند إرسال سؤال، يُرسل نص المحادثة إلى OpenAI لإعداد الرد. لا يصل المساعد إلى طلباتك الخاصة ولا ينفذ إلغاءً أو استردادًا. لا يحفظ المتجر المحادثة؛ تبقى في ذاكرة الصفحة حتى إعادة تحميلها. لا ترسل بيانات الدفع أو كلمات المرور أو أكواد التتبع. للأسئلة الخاصة بالطلب، استخدم التتبع أو البريد الإلكتروني.'
-              : 'The customer service assistant uses AI for general shop questions. Sending a question sends the conversation text to OpenAI to generate a reply. The assistant cannot access private orders or perform cancellations or refunds. The shop does not save chat history; it remains in page memory until you reload. Keep payment details, passwords and tracking codes out of chat. Use order tracking or email for order-specific help.'}
+              ? 'مساعد خدمة العملاء يعتمد على قواعد ومعلومات المتجر الحالية، وليس ذكاءً اصطناعيًا أو موظفًا. لا تُرسل المحادثة إلى مزود ذكاء اصطناعي ولا يصل المساعد إلى طلباتك الخاصة أو ينفذ إلغاءً أو استردادًا. لا يحفظ المتجر المحادثة؛ تبقى في ذاكرة الصفحة حتى إعادة تحميلها. لا ترسل بيانات الدفع أو كلمات المرور أو أكواد التتبع. للأسئلة الخاصة بالطلب، استخدم التتبع أو نموذج خدمة العملاء.'
+              : 'The customer service helper uses store rules and current public shop information; it is not AI or a human. Chat is not sent to an AI provider. The helper cannot access private orders or perform cancellations or refunds. The shop does not save chat history; it remains in page memory until you reload. Keep payment details, passwords and tracking codes out of chat. Use tracking or the support form for order-specific help.'}
           </p>
           <p>
             {ar

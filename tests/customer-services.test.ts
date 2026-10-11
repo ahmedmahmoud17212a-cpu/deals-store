@@ -173,52 +173,10 @@ test('AI validates bounded user/assistant history and refuses forged instruction
   );
   assert.equal(supportConfigured({}), false);
 });
-const configured = {
-  SUPPORT_AI_ENABLED: 'true',
-  OPENAI_API_KEY: 'local-test-key',
-  OPENAI_MODEL: 'test-model',
-};
-test('AI uses the fixed provider, keeps secrets server-side, and includes current delivery facts', async () => {
-  const mock: typeof fetch = async (url, init) => {
-    assert.equal(url, 'https://api.openai.com/v1/responses');
-    const body = JSON.parse(init?.body as string);
-    assert.equal(body.store, false);
-    assert.equal(body.max_output_tokens, 600);
-    assert.equal(body.tools, undefined);
-    assert.match(body.instructions, /EGP 65 for EVERY order/);
-    assert.match(body.instructions, /Deals.Customer.Support@gmail.com/);
-    assert(!body.instructions.includes('local-test-key'));
-    assert(!body.instructions.includes(order.tokenHash));
-    return Response.json({
-      status: 'completed',
-      output: [
-        {
-          type: 'message',
-          role: 'assistant',
-          content: [{ type: 'output_text', text: 'Delivery is EGP 65.' }],
-        },
-      ],
-    });
-  };
-  assert.equal(
-    await answerSupport([{ role: 'user', content: 'Delivery?' }], configured, mock),
-    'Delivery is EGP 65.',
-  );
-});
-test('AI unavailable/failed/incomplete responses never fabricate an answer', async () => {
-  await assert.rejects(
-    answerSupport([{ role: 'user', content: 'Hello' }], {}, async () => {
-      throw new Error('Must not call');
-    }),
-    /AI_UNAVAILABLE/,
-  );
-  for (const response of [
-    new Response('private provider error', { status: 401 }),
-    Response.json({ status: 'incomplete', output: [] }),
-    Response.json({ status: 'completed', output: [] }),
-  ])
-    await assert.rejects(
-      answerSupport([{ role: 'user', content: 'Hello' }], configured, async () => response),
-      /AI_UNAVAILABLE/,
-    );
+test('support stays free and never calls a paid provider, even with legacy AI flags', async () => {
+  const configured={SUPPORT_AI_ENABLED:'true',OPENAI_API_KEY:'unused-test-key',OPENAI_MODEL:'unused'};
+  assert.equal(supportConfigured(configured),false);
+  const reply=await answerSupport([{role:'user',content:'Delivery?'}],configured,async()=>{throw new Error('Paid provider must never be called');});
+  assert.match(reply,/EGP 65/);
+  assert.match(await answerSupport([{role:'user',content:'Hello'}]),/rule-based/);
 });

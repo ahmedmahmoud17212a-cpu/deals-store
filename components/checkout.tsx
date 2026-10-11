@@ -494,6 +494,9 @@ export function Checkout() {
                     <Link href="/policies">
                       {s.ar ? 'معلومات الشحن والعناية.' : 'delivery & care information.'}
                     </Link>
+                    {' · '}<Link href="/terms">{s.ar?'الشروط':'Terms'}</Link>
+                    {' · '}<Link href="/privacy">{s.ar?'الخصوصية':'Privacy'}</Link>
+                    {' · '}<Link href="/returns">{s.ar?'الاسترجاع':'Returns'}</Link>
                   </p>
                 </form>
                 <aside className="order-summary">
