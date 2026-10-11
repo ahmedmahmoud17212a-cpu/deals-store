@@ -69,24 +69,33 @@ export function slackOrderMessage(order: Order, origin: string) {
   // Plain-text Slack blocks do not parse customer-controlled markup, @mentions or links.
   const text = [
     'Deals Egypt · New order',
-    order.reference,
-    order.createdAt,
-    ...order.lines.map(
-      (l) =>
-        `${l.quantity} × ${l.name}${l.colour ? ' / ' + l.colour.name : ''}${l.heightCm ? ' / ' + l.heightCm + ' cm' : ''}`,
-    ),
+    `Order: ${order.reference}`,
+    `Placed: ${order.createdAt}`,
     `Total: EGP ${order.total}`,
     `Payment: ${order.payment === 'cod' ? 'Cash on delivery' : order.payment}`,
     `Status: ${order.status}`,
+    `Items before discount: EGP ${order.itemsSubtotal ?? order.subtotal}`,
+    `Discount: EGP ${order.discount || 0}`,
+    `Delivery: EGP ${order.shipping}`,
+    'Products:',
+    ...order.lines.map(
+      (l) =>
+        `${l.quantity} × ${l.name}${l.colour ? ' / ' + l.colour.name : ''}${l.heightCm ? ' / ' + l.heightCm + ' cm' : ''} — EGP ${l.price} each / EGP ${l.lineTotal} line total${l.gift === 'incense-pack' ? ' (FREE gift pack: 10 cones per pack)' : ''}`,
+    ),
   ]
-    .join('\n')
-    .slice(0, 2900);
+    .join('\n');
+  // Keep every item while respecting Slack's per-section text limit.
+  const sections = text.match(/[\s\S]{1,2900}/g) || [];
   return {
-    text: 'Deals Egypt: new order',
+    // Slack uses this field in phone notifications and screen readers.
+    text: text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;'),
+    mrkdwn: false,
+    parse: 'none',
+    link_names: false,
     unfurl_links: false,
     unfurl_media: false,
     blocks: [
-      { type: 'section', text: { type: 'plain_text', text, emoji: false } },
+      ...sections.map(section => ({ type: 'section', text: { type: 'plain_text', text: section, emoji: false } })),
       {
         type: 'actions',
         elements: [

@@ -1,5 +1,7 @@
 # sde
 
+- slack-order-details: published full phone preview and order price/delivery/discount summary; 99 tests pass.
+
 - checkout-recovery: bilingual uncertain-result recovery and persistent retry key tested; original network cause unconfirmed, publication awaits approval.
 
 - free-store-upgrade: approved release verified; 93 tests, bilingual offer and bag popup, durable order features and gated policies/monitor.

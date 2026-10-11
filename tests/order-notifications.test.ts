@@ -141,7 +141,8 @@ test('outbox enqueues only real persisted eligible events with dedupe keys; no c
   }
 });
 test('Slack payload contains only permitted order facts and validates server URL without redirects', async () => {
-  const text = JSON.stringify(slackOrderMessage(order, env.APP_URL!));
+  const message = slackOrderMessage(order, env.APP_URL!);
+  const text = JSON.stringify(message);
   for (const value of [
     order.customer.name,
     order.customer.phone,
@@ -152,6 +153,14 @@ test('Slack payload contains only permitted order facts and validates server URL
     assert.ok(!text.includes(value));
   assert.match(text, /plain_text/);
   assert.match(text, /Cash on delivery/);
+  for (const value of [order.reference, order.createdAt, `Total: EGP ${order.total}`, `Discount: EGP ${order.discount || 0}`, `Delivery: EGP ${order.shipping}`, 'Status: confirmed'])
+    assert.ok(message.text.includes(value), `Missing phone-preview detail: ${value}`);
+  for (const line of order.lines) {
+    assert.ok(message.text.includes(`${line.quantity} × ${line.name}`));
+    assert.ok(message.text.includes(`EGP ${line.lineTotal} line total`));
+  }
+  assert.equal(message.mrkdwn, false);
+  assert.equal(message.parse, 'none');
   let calls = 0;
   const transport = (async (_input, init) => {
     calls++;
@@ -169,6 +178,18 @@ test('Slack payload contains only permitted order facts and validates server URL
   const limited = (async () =>
     new Response('', { status: 429, headers: { 'retry-after': '3600' } })) as typeof fetch;
   assert.deepEqual(await deliverSlack({}, env, limited), { status: 'deferred', retryAfter: 3600 });
+});
+test('Slack includes every item in long orders and escapes mention syntax in phone previews', () => {
+  const lines = Array.from({length: 32}, (_, i) => ({...order.lines[0], name: `Item ${i} <!channel> ${'x'.repeat(100)}`}));
+  const message = slackOrderMessage({...order, lines}, env.APP_URL!);
+  assert.ok(!message.text.includes('<!channel>'));
+  assert.ok(message.text.includes('&lt;!channel&gt;'));
+  const sections = message.blocks.filter(b => b.type === 'section');
+  assert.ok(sections.length > 1);
+  const rendered = sections.map(b => 'text' in b ? b.text.text : '').join('');
+  assert.ok(rendered.includes(lines[31].name));
+  for (const section of sections) if ('text' in section) assert.ok(section.text.text.length <= 2900);
+  assert.equal(message.blocks.at(-1)?.type, 'actions');
 });
 test('Slack refuses redirects without forwarding the private webhook payload', async () => {
   let calls = 0;

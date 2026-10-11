@@ -1,3 +1,9 @@
+# Approved publication update
+
+2026-10-12: Owner approved publication and activation. Published Worker f5e38356-88cc-40af-b42f-1db51d634b95 after 99 tests, TypeScript and production build passed. No migration. Fresh pre/post comparison preserved all six business-table fingerprints: six orders, 32 catalogue/stock rows, stock range 6–18. A genuine new order has confirmation and Slack jobs marked sent after one attempt; provider acceptance is verified, customer inbox arrival is not. Expanded Slack phone/screen-reader fallback now includes the same permitted order facts as the rendered message, with item prices, discount/delivery totals and gift-pack quantity. Plain text and escaped fallback prevent mention injection. Long-order section splitting retains all items. Monitoring and low-stock gates are live, policies remain off. Hosted monitor activation and first-run verification in progress. No fake order, customer test email or live-channel sample was sent.
+
+## Preparation history
+
 # Free monitoring activation preparation — 2026-10-12
 
 Retain existing Cloudflare Worker/Neon/Gmail/Slack. GitHub source is private, main=a1ff27d79b405c1018edf02d0819cd89e7bde876 at preparation. Verified existing GitHub Free account: zero of 2,000 Actions minutes and 0.5 GB storage used; existing $0 Actions budget Stop usage=Yes. No spending setting/card/paid service changed. Hourly standard Linux runner maximum two minutes, no artifacts/cache, account-shared allowance; scheduling stops at budget/allowance restrictions.

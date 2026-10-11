@@ -1,3 +1,9 @@
+# Current approved follow-up — 2026-10-12
+
+2026-10-12: Owner approved publication and activation. Published Worker f5e38356-88cc-40af-b42f-1db51d634b95 after 99 tests, TypeScript and production build passed. No migration. Fresh pre/post comparison preserved all six business-table fingerprints: six orders, 32 catalogue/stock rows, stock range 6–18. A genuine new order has confirmation and Slack jobs marked sent after one attempt; provider acceptance is verified, customer inbox arrival is not. Expanded Slack phone/screen-reader fallback now includes the same permitted order facts as the rendered message, with item prices, discount/delivery totals and gift-pack quantity. Plain text and escaped fallback prevent mention injection. Long-order section splitting retains all items. Monitoring and low-stock gates are live, policies remain off. Hosted monitor activation and first-run verification in progress. No fake order, customer test email or live-channel sample was sent.
+
+# Previous preparation history
+
 # Current follow-up — 2026-10-12
 
 Checkout recovery, independent free monitor and optional low-stock activation prepared; not deployed. 98 tests/TypeScript/build pass; local connection-loss browser test blocked every order submission and verified English/Arabic recovery. Original live network failure cause remains unconfirmed. GitHub Free allowance (0/2,000 minutes used) and existing $0 Stop usage verified. Private monitor-only PR #1 and encrypted GitHub keys prepared; activation variable false. Existing order email/status/Slack remain live. Owner entered stock in 32 variants; never reset it. Email-only return process chosen as delegated, final policy address missing so policy gate remains off. docs/checkout-and-monitoring-review.md contains review, limitations and rollback. Exclude unrelated next-env.d.ts and .vscode/launch.json.
