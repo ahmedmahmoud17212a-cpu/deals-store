@@ -1,4 +1,6 @@
 'use client';
+import { incenseGiftDetail } from '@/lib/incense-copy';
+import { isColourPreview, colourPreviewNote } from '@/lib/colour-previews';
 import { createContext, useContext, useEffect, useState, useRef, useCallback } from 'react';
 import Link from 'next/link';
 import {
@@ -17,30 +19,35 @@ import {
   Package,
   Search,
   ChevronRight,
+  ChevronLeft,
   Ruler,
 } from 'lucide-react';
 import {
-  products,
-  designs,
-  designFor,
-  variantsFor,
-  restoreCart,
+  products as baseProducts,
+  designs as baseDesigns,
+  designFor as baseDesignFor,
+  variantsFor as baseVariantsFor,
+  restoreCart as baseRestoreCart,
   BURNER_PROMOTION_ENABLED,
-  catalogVersion,
-  calculate,
+  catalogVersion as baseCatalogVersion,
+  calculate as baseCalculate,
   money,
-  FREE_SHIPPING,
-  availableCartQuantity,
-  remainingCartStock,
+  SHIPPING,
+  availableCartQuantity as baseAvailableCartQuantity,
+  remainingCartStock as baseRemainingCartStock,
   includesIncensePack,
   BURNER_DISCOUNT_PERCENT,
   stockRequirements,
   unitsPerPurchase,
+  designsFor,
+  catalogVersionFor,
   type Product,
   type CartItem,
 } from '@/lib/catalog';
 
 type StoreContext = {
+  products: Product[];
+  quoteVersion: string;
   cart: CartItem[];
   favorites: string[];
   ar: boolean;
@@ -63,6 +70,7 @@ type StoreContext = {
   catalogLoaded: boolean;
   catalogError: 'stale' | 'unavailable' | null;
   demo: boolean;
+  sharedTrackingEnabled: boolean;
   payments: { cod: boolean; card: boolean; wallet: boolean };
   toast: (s: string) => void;
 };
@@ -72,12 +80,24 @@ export const useStore = () => {
   if (!s) throw new Error('Missing store provider');
   return s;
 };
+export function useCatalogue() {
+  const { products } = useStore();
+  return {
+    products,
+    designs: designsFor(products),
+    designFor: (p: Product) => baseDesignFor(p, products),
+    variantsFor: (p: Product) => baseVariantsFor(p, products),
+    calculate: (items: CartItem[]) => baseCalculate(items, products),
+  };
+}
 export function StoreProvider({
   children,
   initialDemo = true,
+  initialSharingEnabled = false,
 }: {
   children: React.ReactNode;
   initialDemo?: boolean;
+  initialSharingEnabled?: boolean;
 }) {
   const [cart, setCart] = useState<CartItem[]>([]),
     [favorites, setFavorites] = useState<string[]>([]),
@@ -92,35 +112,21 @@ export function StoreProvider({
     [catalogLoaded, setCatalogLoaded] = useState(false),
     [catalogError, setCatalogError] = useState<'stale' | 'unavailable' | null>(null),
     [payments, setPayments] = useState({ cod: false, card: false, wallet: false });
+  const [products, setProducts] = useState<Product[]>(baseProducts);
+  const [quoteVersion, setQuoteVersion] = useState(baseCatalogVersion);
+  const calculate = (items: CartItem[]) => baseCalculate(items, products);
+  const availableCartQuantity = (item: CartItem, stock: Record<string, number>) =>
+    baseAvailableCartQuantity(item, stock, products);
+  const remainingCartStock = (items: CartItem[], stock: Record<string, number>) =>
+    baseRemainingCartStock(items, stock, products);
   const [message, setMessage] = useState('');
+  const [addedItem, setAddedItem] = useState<{ product: Product; quantity: number } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
     try {
-      const stored = JSON.parse(localStorage.getItem('deals-bag') || '[]');
-      setCart(restoreCart(stored));
-      if (
-        !BURNER_PROMOTION_ENABLED &&
-        Array.isArray(stored) &&
-        stored.some((item) => item?.secondProductId || item?.freeProductId)
-      )
-        toast(
-          localStorage.getItem('deals-language') === 'ar'
-            ? 'انتهى العرض. تم الاحتفاظ بالقطع المدفوعة فقط في حقيبتك. راجع الكمية والإجمالي.'
-            : 'The promotion has ended. Your bag keeps only your paid items. Review quantities and totals.',
-        );
-      const saved = JSON.parse(localStorage.getItem('deals-saved') || '[]');
-      if (Array.isArray(saved))
-        setFavorites([
-          ...new Set(
-            saved.flatMap((id) => {
-              const found = products.find((p) => p.id === id);
-              return found ? [designFor(found).id] : [];
-            }),
-          ),
-        ]);
       setAr(localStorage.getItem('deals-language') === 'ar');
     } catch {}
-    setReady(true);
+
     if (new URLSearchParams(window.location.search).get('search') === '1') setSearchOpen(true);
     fetch('/api/catalog', { cache: 'no-store' })
       .then((r) => {
@@ -128,13 +134,31 @@ export function StoreProvider({
         return r.json();
       })
       .then((d) => {
-        if (typeof d.demo !== 'boolean' || !d.stock || !d.payments)
+        if (typeof d.demo !== 'boolean' || !d.stock || !d.payments || !Array.isArray(d.products))
           throw new Error('Catalog unavailable');
-        if (d.quoteVersion !== catalogVersion) {
+        if (d.quoteVersion !== catalogVersionFor(d.products)) {
           setCatalogLoaded(false);
           setCatalogError('stale');
           return;
         }
+        setProducts(d.products);
+        setQuoteVersion(d.quoteVersion);
+        try {
+          setCart(
+            baseRestoreCart(JSON.parse(localStorage.getItem('deals-bag') || '[]'), d.products),
+          );
+          const saved = JSON.parse(localStorage.getItem('deals-saved') || '[]');
+          if (Array.isArray(saved))
+            setFavorites([
+              ...new Set<string>(
+                saved.flatMap((id) => {
+                  const p = d.products.find((p: Product) => p.id === id);
+                  return p ? [baseDesignFor(p, d.products).id] : [];
+                }),
+              ),
+            ]);
+        } catch {}
+        setReady(true);
         setStock(d.stock || {});
         setDemo(d.demo);
         setPayments({
@@ -251,13 +275,10 @@ export function StoreProvider({
             },
           ],
     );
-    toast(
-      ar
-        ? p.offer === 'b2g1'
-          ? 'تمت إضافة عرض القطع الفنية الثلاث إلى الحقيبة'
-          : 'تمت الإضافة إلى الحقيبة'
-        : `${p.name}${p.offer === 'b2g1' ? ' offer' : ''} added to your bag`,
-    );
+    setAddedItem({ product: p, quantity: q });
+    // Native modal dialogs make outside controls inert; close them before showing the bag popup.
+    setProduct(null);
+    setPanel(null);
   };
   const quantity = (id: string, q: number) => {
     if (q <= 0) {
@@ -332,6 +353,8 @@ export function StoreProvider({
   return (
     <Context.Provider
       value={{
+        products,
+        quoteVersion,
         cart,
         favorites,
         ar,
@@ -355,6 +378,7 @@ export function StoreProvider({
         catalogLoaded,
         catalogError,
         demo,
+        sharedTrackingEnabled: initialSharingEnabled,
         payments,
         toast,
       }}
@@ -378,6 +402,49 @@ export function StoreProvider({
           <ProductDetail product={product} close={() => setProduct(null)} />
         </Dialog>
       )}
+      {addedItem && !product && !panel && (
+        <aside
+          className="bag-added-popup"
+          aria-label={ar ? 'تمت الإضافة إلى الحقيبة' : 'Added to your bag'}
+        >
+          <button
+            className="close-button"
+            aria-label={ar ? 'إغلاق التنبيه' : 'Dismiss bag confirmation'}
+            onClick={() => setAddedItem(null)}
+          >
+            <X size={18} />
+          </button>
+          <div role="status" aria-live="polite">
+            <strong>
+              <Check size={17} /> {ar ? 'تمت الإضافة إلى حقيبتك' : 'Added to your bag'}
+            </strong>
+            <div className="bag-added-item">
+              <img src={addedItem.product.image} alt="" />
+              <p>
+                {ar ? addedItem.product.ar : addedItem.product.name}
+                <br />
+                <small>
+                  {ar ? 'الكمية' : 'Quantity'}: {money(addedItem.quantity, ar)}
+                </small>
+              </p>
+            </div>
+          </div>
+          <div className="customer-cancel-actions">
+            <button
+              className="button primary"
+              onClick={() => {
+                setAddedItem(null);
+                setPanel('bag');
+              }}
+            >
+              {ar ? 'عرض الحقيبة' : 'View Bag'}
+            </button>
+            <button className="text-button" onClick={() => setAddedItem(null)}>
+              {ar ? 'متابعة التسوق' : 'Keep shopping'}
+            </button>
+          </div>
+        </aside>
+      )}
       <div className={`toast ${message ? 'show' : ''}`} role="status">
         <span className="toast-check">
           <Check size={16} />
@@ -396,6 +463,7 @@ export function Brand() {
   );
 }
 export function Header() {
+  const { products, designs, calculate, variantsFor, designFor } = useCatalogue();
   const s = useStore();
   const count = s.cart.reduce(
     (n, i) => n + i.quantity * unitsPerPurchase(products.find((p) => p.id === i.id)!),
@@ -406,9 +474,7 @@ export function Header() {
       <div className="announcement">
         <span>{s.ar ? 'طقوس صغيرة. لحظات جميلة.' : 'Little rituals. Lovely moments.'}</span>
         <span>
-          {s.ar
-            ? 'شحن مجاني من ١٬٥٠٠ ج.م بعد الخصم'
-            : 'Free delivery from EGP 1,500 after discounts'}{' '}
+          {s.ar ? 'التوصيل إلى جميع أنحاء مصر · ٦٥ ج.م' : 'Delivery across Egypt · EGP 65'}{' '}
           <ArrowUpRight size={13} />
         </span>
       </div>
@@ -418,6 +484,7 @@ export function Header() {
           <nav className="desktop-nav" aria-label="Main navigation">
             <Link href="/#collection">{s.ar ? 'تسوق المجموعة' : 'Shop the collection'}</Link>
             <Link href="/#ritual">{s.ar ? 'فن الاسترخاء' : 'The ritual'}</Link>
+            <Link href="/support">{s.ar ? 'خدمة العملاء' : 'Customer service'}</Link>
             <Link href="/track">{s.ar ? 'تتبع الطلب' : 'Track an order'}</Link>
           </nav>
           <div className="nav-actions">
@@ -494,8 +561,13 @@ export function Footer() {
           <Link href="/#ritual">{ar ? 'دليل الطقوس' : 'Ritual guide'}</Link>
           <Link href="/orders">{ar ? 'طلباتي' : 'My orders'}</Link>
           <Link href="/policies">{ar ? 'الشحن والعناية' : 'Delivery & care'}</Link>
-          <a href="mailto:ahmedmahmoud17212@gmail.com">
-            {ar ? 'خدمة العملاء' : 'Customer support'}
+          <Link href="/support">{ar ? 'خدمة العملاء' : 'Customer support'}</Link>
+          <Link href="/help">{ar ? 'مركز المساعدة' : 'Help Center'}</Link>
+          <Link href="/terms">{ar ? 'الشروط والأحكام' : 'Terms'}</Link>
+          <Link href="/privacy">{ar ? 'الخصوصية' : 'Privacy'}</Link>
+          <Link href="/returns">{ar ? 'الاسترجاع' : 'Returns'}</Link>
+          <a href="mailto:Deals.Customer.Support@gmail.com">
+            {ar ? 'البريد الإلكتروني' : 'Email us'}
           </a>
         </div>
         <div className="footer-note">
@@ -563,9 +635,10 @@ function Dialog({
   );
 }
 function ProductDetail({ product: initial, close }: { product: Product; close: () => void }) {
+  const { products, designs, calculate, variantsFor, designFor } = useCatalogue();
   const s = useStore(),
     [selectedId, setSelectedId] = useState(initial.id),
-    [image, setImage] = useState(initial.image),
+    [photoIndex, setPhotoIndex] = useState(0),
     [freeProductId, setFreeProductId] = useState(
       s.cart.find((item) => item.id === initial.id)?.freeProductId || initial.id,
     ),
@@ -580,10 +653,14 @@ function ProductDetail({ product: initial, close }: { product: Product; close: (
     (height): height is number => height !== undefined,
   );
   const colourVariants = variants.filter((variant) => variant.heightCm === p.heightCm);
-  const photos = [p.image, ...(p.gallery || []), ...(p.alternate ? [p.alternate] : [])];
+  const photos = [
+    ...new Set([p.image, ...(p.gallery || []), ...(p.alternate ? [p.alternate] : [])]),
+  ];
+  const image = photos[photoIndex] || p.image;
+  const showPhoto = (index: number) => setPhotoIndex((index + photos.length) % photos.length);
   const chooseVariant = (variant: Product) => {
     setSelectedId(variant.id);
-    setImage(variant.image);
+    setPhotoIndex(0);
     setQ(1);
     setFreeProductId(variant.id);
     setSecondProductId(variant.id);
@@ -600,22 +677,57 @@ function ProductDetail({ product: initial, close }: { product: Product; close: (
         <X size={20} />
       </button>
       <div className="detail-image">
-        <img src={image} alt={s.ar ? p.ar : p.name} />
-        {photos.length > 1 && (
-          <div className="thumbnails">
-            {photos.map((img, index) => (
-              <button
-                key={img}
-                className={img === image ? 'selected' : ''}
-                onClick={() => setImage(img)}
-                aria-label={s.ar ? `عرض الصورة ${index + 1}` : `View product photo ${index + 1}`}
-                aria-pressed={img === image}
-              >
-                <img src={img} alt="" />
-              </button>
-            ))}
+        <div className="detail-photo-stage">
+          <img key={image} src={image} alt={s.ar ? p.ar : p.name} />
+        </div>
+        {isColourPreview(image) && <p className="colour-preview-note">{colourPreviewNote(s.ar)}</p>}
+        <div className="photo-gallery">
+          <div className="photo-gallery-heading">
+            <span aria-live="polite" aria-atomic="true">
+              {s.ar ? 'الصورة' : 'Photo'} {money(photoIndex + 1, s.ar)} /{' '}
+              {money(photos.length, s.ar)}
+              {p.colour && ` · ${s.ar ? p.colour.ar : p.colour.name}`}
+            </span>
+            {photos.length > 1 && (
+              <div className="photo-navigation">
+                <button
+                  type="button"
+                  onClick={() => showPhoto(photoIndex - 1)}
+                  aria-label={s.ar ? 'الصورة السابقة' : 'Previous photo'}
+                >
+                  <ChevronLeft size={17} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => showPhoto(photoIndex + 1)}
+                  aria-label={s.ar ? 'الصورة التالية' : 'Next photo'}
+                >
+                  <ChevronRight size={17} />
+                </button>
+              </div>
+            )}
           </div>
-        )}
+          {photos.length > 1 && (
+            <div
+              className="thumbnails"
+              key={p.id}
+              aria-label={s.ar ? 'صور القطعة' : 'Artwork photos'}
+            >
+              {photos.map((img, index) => (
+                <button
+                  key={img}
+                  type="button"
+                  className={index === photoIndex ? 'selected' : ''}
+                  onClick={() => showPhoto(index)}
+                  aria-label={s.ar ? `عرض الصورة ${index + 1}` : `View product photo ${index + 1}`}
+                  aria-pressed={index === photoIndex}
+                >
+                  <img src={img} alt="" loading="lazy" />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
       <div className="detail-copy">
         <span className="eyebrow">
@@ -723,7 +835,7 @@ function ProductDetail({ product: initial, close }: { product: Product; close: (
             </div>
           </div>
         )}
-        <p>{s.ar ? p.arDescription : p.description}</p>
+        <p className="detail-description">{s.ar ? p.arDescription : p.description}</p>
         <div className="detail-meta">
           {p.heightCm && (
             <span>
@@ -748,7 +860,7 @@ function ProductDetail({ product: initial, close }: { product: Product; close: (
                 ? '١٠ قطع في العبوة · القطعة الفنية تباع منفصلة'
                 : '10 pieces per pack · artwork sold separately'
               : s.ar
-                ? 'عبوة بخور هدية · ١٠ قطع مع كل قطعة فنية'
+                ? incenseGiftDetail(true)
                 : 'Free incense pack · 10 pieces with every artwork'}
           </span>
         </div>
@@ -880,9 +992,52 @@ function ProductDetail({ product: initial, close }: { product: Product; close: (
         <p className="detail-delivery">
           <Truck size={17} />
           {s.ar
-            ? 'مصر · ٦٥ ج.م · التوصيل المتوقع خلال ١–٣ أيام عمل؛ مجانًا من ١٬٥٠٠ ج.م بعد الخصم'
-            : 'Egypt · EGP 65 · estimated 1–3 business days; free from EGP 1,500 after discounts'}
+            ? 'مصر · ٦٥ ج.م لكل طلب · التوصيل المتوقع خلال ١–٣ أيام عمل'
+            : 'Egypt · EGP 65 per order · estimated 1–3 business days'}
         </p>
+        {includesIncensePack(p) && (
+          <section className="detail-pair-note">
+            <strong>
+              {s.ar ? 'قطعة لركنك، وأخرى لركن تحبه.' : 'One for your corner. One for another.'}
+            </strong>
+            <p>
+              {s.ar
+                ? 'امزج التصاميم والألوان أو اختر قطعتين متشابهتين. عند شراء قطعتين فنيتين أو أكثر تحصل على خصم ١٠٪ على القطع الفنية، وعبوة هدية من ١٠ مخاريط مع كل قطعة، ورسوم توصيل ثابتة واحدة للطلب.'
+                : 'Mix designs and finishes, or choose a matching pair. Two or more artworks receive 10% off the artwork subtotal, a free 10-cone pack with each piece, and one flat delivery charge for the combined order.'}
+            </p>
+            <button className="text-link" onClick={close}>
+              {s.ar ? 'اكتشف قطعة تكمل اختيارك ←' : 'Explore a piece to pair with yours →'}
+            </button>
+          </section>
+        )}
+        <details className="detail-accordion">
+          <summary>
+            {s.ar ? 'التفاصيل التي تكمل التجربة' : 'The details that complete the experience'}
+            <Plus size={16} />
+          </summary>
+          <ul>
+            <li>
+              {s.ar
+                ? 'جمال منحوت للعرض، وتشطيب ممتع للمس عند البرودة.'
+                : 'Sculpted detail for display, with a pleasing finish to appreciate when cool.'}
+            </li>
+            <li>
+              {s.ar
+                ? 'بخور انسيابي مجوف القاعدة، مُعد بعناية ودقة.'
+                : 'Hollow-bottom backflow incense, carefully shaped with attention to precision.'}
+            </li>
+            <li>
+              {s.ar
+                ? 'الألوان والأحجام موضحة، والصور تتغير مع اللون الذي تختاره.'
+                : 'Clearly listed colours and sizes, with a gallery that follows your selected finish.'}
+            </li>
+            <li>
+              {s.ar
+                ? 'توصيل داخل مصر مقابل ٦٥ ج.م لكل طلب، والدفع عند الاستلام.'
+                : 'Egypt delivery at EGP 65 per order, with cash on delivery.'}
+            </li>
+          </ul>
+        </details>
         <details className="detail-accordion">
           <summary>
             {s.ar ? 'طقسك الأول' : 'Your first ritual'}
@@ -982,6 +1137,7 @@ function BurnerChoice({
   onChange: (id: string) => void;
   free: boolean;
 }) {
+  const { products, designs, calculate, variantsFor, designFor } = useCatalogue();
   const s = useStore();
   const selected = products.find((p) => p.id === value && p.offer === 'b2g1') || product;
   if (product.offer !== 'b2g1') return null;
@@ -1080,6 +1236,7 @@ export function Quantity({
   );
 }
 export function IncenseAddon() {
+  const { products, designs, calculate, variantsFor, designFor } = useCatalogue();
   const s = useStore();
   const incense = products.find((p) => p.id === 'incense-10')!;
   if (
@@ -1118,6 +1275,7 @@ export function IncenseAddon() {
   );
 }
 function Bag({ close }: { close: () => void }) {
+  const { products, designs, calculate, variantsFor, designFor } = useCatalogue();
   const s = useStore();
   const totals = s.cart.length ? calculate(s.cart) : null;
   return (
@@ -1138,22 +1296,13 @@ function Bag({ close }: { close: () => void }) {
       </div>
       {totals ? (
         <>
-          <div className="shipping-progress">
+          <div className="bag-delivery-note">
+            <Truck size={16} />
             <p>
-              <Truck size={16} />
-              {totals.subtotal >= FREE_SHIPPING
-                ? s.ar
-                  ? 'شحن مجاني لطلبك'
-                  : 'Your delivery is on us.'
-                : s.ar
-                  ? `أضف ${money(FREE_SHIPPING - totals.subtotal, true)} ج.م للشحن المجاني`
-                  : `You're EGP ${money(FREE_SHIPPING - totals.subtotal)} from free delivery.`}
+              {s.ar
+                ? `التوصيل إلى جميع أنحاء مصر مقابل ${money(SHIPPING, true)} ج.م لكل طلب.`
+                : `Delivery across Egypt is EGP ${money(SHIPPING)} per order.`}
             </p>
-            <div>
-              <span
-                style={{ width: `${Math.min(100, (totals.subtotal / FREE_SHIPPING) * 100)}%` }}
-              />
-            </div>
           </div>
           <div className="bag-items">
             {s.cart.map((item) => {
@@ -1294,6 +1443,7 @@ function Bag({ close }: { close: () => void }) {
   );
 }
 export function IncludedIncense({ quantity }: { quantity: number }) {
+  const { products, designs, calculate, variantsFor, designFor } = useCatalogue();
   const s = useStore();
   if (!quantity) return null;
   const incense = products.find((p) => p.id === 'incense-10')!;
@@ -1317,6 +1467,7 @@ export function IncludedIncense({ quantity }: { quantity: number }) {
   );
 }
 function Saved({ close }: { close: () => void }) {
+  const { products, designs, calculate, variantsFor, designFor } = useCatalogue();
   const s = useStore();
   return (
     <>

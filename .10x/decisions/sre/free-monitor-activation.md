@@ -1,0 +1,11 @@
+# Approved publication update
+
+2026-10-12: Owner approved publication and activation. Published Worker f5e38356-88cc-40af-b42f-1db51d634b95 after 99 tests, TypeScript and production build passed. No migration. Fresh pre/post comparison preserved all six business-table fingerprints: six orders, 32 catalogue/stock rows, stock range 6–18. A genuine new order has confirmation and Slack jobs marked sent after one attempt; provider acceptance is verified, customer inbox arrival is not. Expanded Slack phone/screen-reader fallback now includes the same permitted order facts as the rendered message, with item prices, discount/delivery totals and gift-pack quantity. Plain text and escaped fallback prevent mention injection. Long-order section splitting retains all items. Monitoring and low-stock gates are live, policies remain off. Hosted monitor activation and first-run verification in progress. No fake order, customer test email or live-channel sample was sent.
+
+## Preparation history
+
+# Independent monitoring and real stock — 2026-10-12
+
+Confirmed public read-only probes healthy for homepage, Studio login, checkout and coarse database health. Tests distinguish transient/network probe problems from confirmed twice-failed HTTP/redirect/certificate cases. Failed external Slack delivery now returns alert_pending and retries through persistent GitHub incident state; accepted delivery is marked, avoiding normal repeat sends. Studio report delivery explicitly records unsuccessful saves. Lost response/marker updates can cause occasional duplicates; scheduling is hourly and best effort, not an uptime guarantee.
+
+Owner has entered real stock in all 32 variants, replacing the earlier zero-stock state. Preserve quantities. Latest live read at 21:30:15 UTC showed five orders, 32 variants, stock range 7–18 and no warnings at threshold two; the owner restocked the earlier single low warning. Optional low-stock Slack can now be activated after owner release approval. Existing isolated SQL test proves one alert per below-threshold episode and no inventory mutation. No fake order, live test order alert, forced outage or customer mail used. Actual hosted monitor and stock Slack delivery await activation verification; existing order notifications continue independently. Rollback/configuration in docs/checkout-and-monitoring-review.md.

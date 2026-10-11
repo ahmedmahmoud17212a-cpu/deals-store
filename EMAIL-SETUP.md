@@ -1,3 +1,19 @@
+# Current sending setup — 2026-10-10
+
+Automatic cancellation emails are enabled on Cloudflare Worker `shop`. From, envelope and Reply-To use Deals.Customer.Support@gmail.com. The owner enabled Google 2-Step Verification and created the app password themselves. It is stored only as the encrypted Worker secret SMTP_PASSWORD; the normal Google password was not saved or used for SMTP.
+
+A controlled test went through the actual deployed Worker SMTP transport, returned sent/HTTP 200, and arrived in the owner's Gmail INBOX at 2026-10-10T20:29:17Z. Subject: [TEST] Deals Egypt email connection. Recipient: ahmedmahmoud17212a@gmail.com. No production order was created or cancelled. The test includes shop and Studio links.
+
+The private Studio PATCH action email-test requires the existing admin session, same Origin and a persisted one-per-minute rate limit. Its recipient is fixed to the owner; caller-supplied recipients are ignored. It may verify credentials while customer sending is disabled, and does not mutate orders, stock or outbox jobs. Do not expose an arbitrary-recipient send endpoint.
+
+After inbox verification, CANCEL_EMAIL_ENABLED=true was published in Worker version 0fc51150-9c63-4695-96f0-482923eab8b9. Live Studio reports emailConfigured=true. Root wrangler.jsonc is the source configuration; build output dist/server/wrangler.json is used for deployment. SMTP_HOST defaults to smtp.gmail.com and port 465 uses immediate TLS; port 587 requires STARTTLS. Certificate validation remains enabled. The overall send deadline is ten seconds. The Worker cron retries up to three due jobs every 15 minutes, with five attempts per job.
+
+To replace the credential, the owner must create a Gmail app password at https://myaccount.google.com/apppasswords and save it as encrypted SMTP_PASSWORD for Worker shop. SMTP_USER must match its approved Gmail account. Keep credentials out of source, screenshots and archives. Disable CANCEL_EMAIL_ENABLED before investigating a delivery issue, retaining pending jobs. Google requires 2-Step Verification: https://support.google.com/accounts/answer/185833?hl=en.
+
+All 71 tests, TypeScript and the full production build passed. Local tests cover cancellation content/outbox and owner-test authentication, Origin, rate limiting and recipient restrictions. Only the owner test was sent in production; a real customer cancellation and scheduled retry were not exercised. SMTP acceptance does not guarantee future inbox placement. Existing automation covers cancellations; new-order, dispatch and support-reply emails are not implemented.
+
+# Historical release record (superseded)
+
 # Cancellation emails
 
 Real cancelled orders are queued in PostgreSQL in the same transaction that cancels the order and restores its physical stock. Demo orders never send email. An immediate send is attempted after commit; pending jobs retry every 15 minutes through the Netlify scheduled function.

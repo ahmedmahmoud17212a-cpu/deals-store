@@ -1,0 +1,45 @@
+# Current approved follow-up — 2026-10-12
+
+2026-10-12: Owner approved publication and activation. Published Worker f5e38356-88cc-40af-b42f-1db51d634b95 after 99 tests, TypeScript and production build passed. No migration. Fresh pre/post comparison preserved all six business-table fingerprints: six orders, 32 catalogue/stock rows, stock range 6–18. A genuine new order has confirmation and Slack jobs marked sent after one attempt; provider acceptance is verified, customer inbox arrival is not. Expanded Slack phone/screen-reader fallback now includes the same permitted order facts as the rendered message, with item prices, discount/delivery totals and gift-pack quantity. Plain text and escaped fallback prevent mention injection. Long-order section splitting retains all items. Monitoring and low-stock gates are live, policies remain off. Hosted monitor activation and first-run verification in progress. No fake order, customer test email or live-channel sample was sent.
+
+# Previous preparation history
+
+# Current follow-up — 2026-10-12
+
+Checkout recovery, independent free monitor and optional low-stock activation prepared; not deployed. 98 tests/TypeScript/build pass; local connection-loss browser test blocked every order submission and verified English/Arabic recovery. Original live network failure cause remains unconfirmed. GitHub Free allowance (0/2,000 minutes used) and existing $0 Stop usage verified. Private monitor-only PR #1 and encrypted GitHub keys prepared; activation variable false. Existing order email/status/Slack remain live. Owner entered stock in 32 variants; never reset it. Email-only return process chosen as delegated, final policy address missing so policy gate remains off. docs/checkout-and-monitoring-review.md contains review, limitations and rollback. Exclude unrelated next-env.d.ts and .vscode/launch.json.
+
+# Previous approved release — 2026-10-11
+
+All approved release stages published on codex/deals-free-upgrade after the owner's explicit approval. Final Worker 85367d19-25c2-466b-9f8c-29fd0877c62a. All 93 tests, TypeScript and Vinext/Vite build pass; 30 isolated HTTP checks and bilingual desktop/mobile popup verification passed. Final live verification passed 37 checks. Deployed fixed-owner SMTP accepted; private Slack sandbox delivered visibly after correcting the edge runtime's redirect compatibility. Existing secrets preserved and Slack keys encrypted in Worker.
+
+Neon Free production snapshot and encrypted full PostgreSQL 18.6 dump both restored into isolated test destinations. Migration ran twice on each copy. Approved production additive migration completed at 19:59:59 UTC; all seven legacy business-table fingerprints, five orders and 32 inventory rows unchanged before/after migration and after deployment. Historical orders were not replayed.
+
+Confirmation/status email, new-order Slack and shared tracking enabled. Actual genuine customer delivery remains unobserved because no fake order or customer test mail was created; transport and local transactional/mocked flows passed. All stock remains zero until owner enters real quantities. Policies remain unapproved drafts; independent monitoring awaits free allowance/zero-spend verification. No paid service introduced. Review/rollback: docs/free-upgrade-release-review.md. Preserve unrelated next-env.d.ts and .vscode/launch.json.
+
+# Previous published release — 2026-10-10
+
+Add item visibility fixed and published. The editor opens/focuses immediately; Close editor restores the list and Edit name & price retains saved fields. New-design persistence with a selected photo and initial stock passed isolated local integration. No fake production item was saved.
+
+Scoped email security review found no blocking defect; private fixed-owner test protections passed. See decisions/security/branded-email-activation.md and reviews/2026-10-10-security-review.md.
+
+Deals Customer Support Gmail is connected with an encrypted app password created by the owner after enabling 2-Step Verification. Actual Worker test sent/HTTP 200 and owner INBOX arrival verified at 2026-10-10T20:29:17Z. Cancellation sending enabled afterwards; Studio reports configured. Worker version 0fc51150-9c63-4695-96f0-482923eab8b9. All 71 tests, TypeScript and production build passed. Fresh stock remains zero until the owner supplies actual quantities. See the sde/devops/qa branded-email-activation and catalogue-editor-visibility feature files and reviews/2026-10-10-qa-report.md.
+
+# Historical status (superseded)
+
+# Branded email activation — 2026-10-10
+
+Production SMTP_USER now uses Deals.Customer.Support@gmail.com as requested. Existing cancellation messages and 21 email tests are ready. Google confirms 2-Step Verification is off, so app passwords are unavailable. Activation awaits the owner's phone verification/app-password creation and private Cloudflare secret entry. Sending remains disabled; no customer mail has been sent. See decisions/devops/branded-email-activation.md.
+
+# Cloudflare hosting migration — 2026-10-10
+
+The owner authorized Cloudflare publication, a free Neon account, a fresh database and leaving old Netlify orders/stock history behind. Netlify was paused for exhausted usage; its PostgreSQL endpoint was disabled. Old data was not exported or deleted. No paid upgrade was enabled.
+
+Production: https://shop.deals-egypt.workers.dev/ and /studio. Worker version 53af47ad-96f7-4912-91dd-88206b810d55 serves the app directly, with no Netlify dependency. Neon project morning-truth-11146973 / production branch br-long-haze-b9x096qv is in Frankfurt on the Free plan. New inventory has 32 rows at zero; the owner must enter actual stock before sales. Existing private Studio password/session credentials were retained.
+
+The application retains 32 SKUs, eight collection cards, all 74 original photographs, seven labelled AI finish illustrations, approved prices, English/Arabic descriptions, 10% savings on two paid artworks, EGP 65 delivery, included incense, catalogue editing, human support conversations and required cancellation reasons. Online payment and AI chat are disabled pending private provider configuration.
+
+Automatic cancellation email is disabled: Netlify returns a masked SMTP secret, not a usable app password. Contact and Reply-To are Deals.Customer.Support@gmail.com. The owner must enter a valid Gmail app password privately before enabling sending. The 15-minute Worker cron returns immediately until mail is configured; no customer mail was sent during verification.
+
+Vinext/Vite compile the existing App Router application. Root wrangler.jsonc is the current deployment configuration; cloudflare/wrangler.jsonc is historical proxy configuration. Each Worker request has its own PostgreSQL pool and closes it after stream completion, cancellation or failure. The full Vite production build, TypeScript and all 66 tests passed. Read-only live checks passed for 32 catalogue rows, private admin login with Secure/HttpOnly cookies, catalogue/support APIs, public pages and a generated preview asset. No production order or support message was created. Large-traffic capacity, live mail delivery, payment settlement, backup restoration and final-stock contention are unverified.
+
+Rollback uses Cloudflare deployment history and preserves database/secrets. Historical proxy source remains available, but reconnecting to paused Netlify is not a functional fallback. Source archives exclude secrets, generated builds and local data. Deals.egypt is unavailable because EGYPT is absent from IANA's delegated TLD list; no domain was purchased.

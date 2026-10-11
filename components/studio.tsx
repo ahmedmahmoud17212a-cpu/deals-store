@@ -1,4 +1,6 @@
 'use client';
+import { StudioOperations } from './studio-operations';
+import { OrderSharing } from './order-sharing';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
@@ -13,7 +15,13 @@ import {
   ChevronDown,
 } from 'lucide-react';
 import { Brand } from './store-provider';
-import { products, designs, variantsFor, money, type Product } from '@/lib/catalog';
+import {
+  products as baseProducts,
+  designsFor,
+  variantsFor as baseVariantsFor,
+  money,
+  type Product,
+} from '@/lib/catalog';
 import type { Order, OrderStatus } from '@/lib/store';
 import { CANCELLATION_EMAIL_SUBJECT, cancellationPaymentMessage } from '@/lib/cancellation-content';
 import {
@@ -27,6 +35,10 @@ type CancellationNotice = {
   sentAt?: string;
 };
 export function Studio() {
+  const [lowThreshold,setLowThreshold]=useState(2);
+  const [products, setProducts] = useState<Product[]>(baseProducts);
+  const designs = designsFor(products);
+  const variantsFor = (p: Product) => baseVariantsFor(p, products);
   const [authorized, setAuthorized] = useState(false),
     [loading, setLoading] = useState(true),
     [orders, setOrders] = useState<Order[]>([]),
@@ -50,7 +62,7 @@ export function Studio() {
   const preparing = orders.filter((o) => ['confirmed', 'processing'].includes(o.status));
   const shipped = orders.filter((o) => o.status === 'shipped');
   const delivered = orders.filter((o) => o.status === 'delivered');
-  const lowStock = products.filter((p) => (stock[p.id] || 0) <= 2);
+  const lowStock = products.filter((p) => (stock[p.id] || 0) <= lowThreshold);
   const visibleOrders = orders
     .filter((o) => {
       const matchesStatus =
@@ -84,7 +96,7 @@ export function Studio() {
       variants: variantsFor(design).filter((p) => {
         const q = stock[p.id] || 0;
         return (
-          (stockFilter === 'all' || (stockFilter === 'low' ? q <= 2 : q === 0)) &&
+          (stockFilter === 'all' || (stockFilter === 'low' ? q <= lowThreshold : q === 0)) &&
           `${p.name} ${p.ar}`.toLowerCase().includes(inventoryQuery.trim().toLowerCase())
         );
       }),
@@ -109,6 +121,7 @@ export function Studio() {
       const d = await r.json();
       if (!r.ok) throw new Error(d.error || 'Unable to load Store Studio.');
       setOrders(d.orders);
+      setProducts(d.products || baseProducts);
       setStock(d.stock);
       setDemo(d.demo);
       setEmailConfigured(d.emailConfigured === true);
@@ -157,7 +170,13 @@ export function Studio() {
       const d = await r.json();
       if (!r.ok) throw new Error(d.error);
       await load();
-      setSuccess(body.action === 'stock' ? 'Stock updated.' : 'Order updated.');
+      setSuccess(
+        body.action === 'stock'
+          ? 'Stock updated.'
+          : body.status === 'cancelled' && d.cancellationEmail?.status === 'not_required'
+            ? 'Preview order cancelled. No customer email is sent for orders created in preview mode.'
+            : 'Order updated.',
+      );
       return true;
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Try again.');
@@ -220,6 +239,7 @@ export function Studio() {
           </form>
         ) : (
           <>
+            <StudioOperations onThreshold={setLowThreshold} />
             <div className="studio-toolbar">
               <div>
                 <span className="studio-live-dot" />
@@ -293,10 +313,10 @@ export function Studio() {
                 <Layers size={20} />
                 <span>LOW STOCK</span>
                 <strong>{lowStock.length}</strong>
-                <small>Choices with 0–2 left</small>
+                <small>Choices with 0–{lowThreshold} left</small>
               </button>
             </div>
-            {(stock['incense-10'] || 0) <= 2 && (
+            {(stock['incense-10'] || 0) <= lowThreshold && (
               <div className="studio-stock-alert">
                 <Package size={21} />
                 <div>
@@ -331,6 +351,12 @@ export function Studio() {
               <button onClick={() => setTab('stock')} className={tab === 'stock' ? 'selected' : ''}>
                 Inventory <span>{products.length} choices</span>
               </button>
+              <Link className="button secondary" href="/studio/catalogue">
+                Manage items
+              </Link>
+              <Link className="button secondary" href="/studio/support">
+                Customer service
+              </Link>
               <button
                 style={{ marginInlineStart: 'auto' }}
                 aria-label="Sign out"
@@ -407,7 +433,7 @@ export function Studio() {
                         <strong>{o.reference}</strong>
                         <small>
                           {new Date(o.createdAt).toLocaleString('en-GB')}
-                          {o.demo ? ' · DEMO' : ''}
+                          {o.demo ? ' · PREVIEW ORDER' : ''}
                         </small>
                       </div>
                       <div>
@@ -501,10 +527,23 @@ export function Studio() {
                         </dl>
                         <p>{o.payment === 'cod' ? 'Cash on delivery' : o.payment}</p>
                         <p>{o.paymentStatus.replaceAll('_', ' ')}</p>
+                        {o.demo && (
+                          <p className="studio-preview-order-note">
+                            <strong>Created in preview mode</strong>
+                            This is a saved preview order, even though the store is now live.
+                            Cancelling it does not send a customer email. New live orders use the
+                            customer email entered at checkout.
+                          </p>
+                        )}
                         {o.status === 'cancelled' && o.cancellationReason && (
                           <p style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
                             <strong>Cancellation reason</strong>
                             {o.cancellationReason.message}
+                          </p>
+                        )}
+                        {o.status === 'cancelled' && o.demo && (
+                          <p className="studio-email-state">
+                            Cancellation email: not sent — preview order.
                           </p>
                         )}
                         {o.status === 'cancelled' && !o.demo && (
@@ -516,6 +555,7 @@ export function Studio() {
                       </div>
                     </div>
                     <div className="studio-order-actions">
+                      <OrderSharing id={o.id} reference={o.reference} />
                       {(o.status === 'confirmed'
                         ? ['processing', 'cancelled']
                         : o.status === 'processing'
@@ -610,7 +650,7 @@ export function Studio() {
                       onChange={(e) => setStockFilter(e.target.value)}
                     >
                       <option value="all">All choices</option>
-                      <option value="low">Low stock · 0–2 left</option>
+                      <option value="low">Low stock · 0–{lowThreshold} left</option>
                       <option value="zero">Out of stock</option>
                     </select>
                   </label>
@@ -641,6 +681,7 @@ export function Studio() {
                           image={p.image}
                           price={p.price}
                           quantity={stock[p.id] || 0}
+                          threshold={lowThreshold}
                           offer={p.offer}
                           incense={p.category === 'incense'}
                           busy={busy || refreshing}
@@ -829,6 +870,7 @@ function StockCard({
   name,
   image,
   quantity,
+  threshold,
   price,
   offer,
   incense,
@@ -839,6 +881,7 @@ function StockCard({
   name: string;
   image: string;
   quantity: number;
+  threshold:number;
   price: number;
   offer?: Product['offer'];
   incense: boolean;
@@ -852,15 +895,15 @@ function StockCard({
   const valid = value.trim() !== '' && Number.isInteger(parsed) && parsed >= 0 && parsed <= 1000000;
   const changed = valid && parsed !== quantity;
   return (
-    <div className={`stock-card ${quantity <= 2 ? 'stock-low' : ''}`}>
+    <div className={`stock-card ${quantity <= threshold ? 'stock-low' : ''}`}>
       <img src={image} alt={name} />
       <div>
         <h3>{name}</h3>
         <span>
           EGP {money(price)} {incense ? '/ pack' : '/ piece'}
         </span>
-        <span className={`stock-badge ${quantity === 0 ? 'sold-out' : quantity <= 2 ? 'low' : ''}`}>
-          {quantity === 0 ? 'Out of stock' : quantity <= 2 ? 'Low stock' : 'In stock'}
+        <span className={`stock-badge ${quantity === 0 ? 'sold-out' : quantity <= threshold ? 'low' : ''}`}>
+          {quantity === 0 ? 'Out of stock' : quantity <= threshold ? 'Low stock' : 'In stock'}
         </span>
         <small className="stock-unit-note">
           {offer

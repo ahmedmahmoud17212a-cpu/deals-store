@@ -7,3 +7,6 @@ data/
 *.tsbuildinfo
 .DS_Store
 test-results/
+/dist/
+.vinext/
+.wrangler/

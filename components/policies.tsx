@@ -1,6 +1,6 @@
 'use client';
 import { Header, Footer, useStore } from './store-provider';
-import { FREE_SHIPPING, SHIPPING, money } from '@/lib/catalog';
+import { SHIPPING, money } from '@/lib/catalog';
 
 export function Policies() {
   const { ar, demo } = useStore();
@@ -26,8 +26,8 @@ export function Policies() {
           <h2>{ar ? 'التوصيل' : 'Delivery'}</h2>
           <p>
             {ar
-              ? `نوصل إلى جميع أنحاء مصر مقابل ${money(SHIPPING, true)} ج.م. الشحن مجاني عندما يبلغ مجموع المنتجات بعد الخصم ${money(FREE_SHIPPING, true)} ج.م أو أكثر. التوصيل المتوقع خلال ١–٣ أيام عمل.`
-              : `We deliver across Egypt for EGP ${money(SHIPPING)}. Delivery is free when the product subtotal after discounts is EGP ${money(FREE_SHIPPING)} or more. Estimated delivery time is 1–3 business days.`}
+              ? `نوصل إلى جميع أنحاء مصر مقابل ${money(SHIPPING, true)} ج.م لكل طلب. التوصيل المتوقع خلال ١–٣ أيام عمل.`
+              : `We deliver across Egypt for EGP ${money(SHIPPING)}. This charge applies to every order. Estimated delivery time is 1–3 business days.`}
           </p>
           <h2>{ar ? 'البخور الهدية والخصم' : 'Included incense & savings'}</h2>
           <p>
@@ -41,12 +41,18 @@ export function Policies() {
               ? 'نقبل الدفع النقدي عند الاستلام. ادفع نقدًا عند وصول طلبك؛ لا يلزم أي دفع إلكتروني مقدمًا. الدفع الإلكتروني غير متاح حاليًا.'
               : 'We accept cash on delivery. Pay in cash when your order arrives; no advance online payment is required. Online payments are currently unavailable.'}
           </p>
+          <h2>{ar ? 'إلغاء الطلب' : 'Cancelling your order'}</h2>
+          <p>
+            {ar
+              ? 'يمكنك إلغاء طلب الدفع عند الاستلام قبل إرساله من صفحة طلباتك على جهاز الشراء، أو باستخدام رقم الطلب وكود التتبع المحفوظ. اضغط إلغاء طلبي ثم أكد اختيارك. يُلغى الطلب بالكامل ويظهر سبب الإلغاء. الطلبات المرسلة أو المسلمة أو المدفوعة تحتاج إلى التواصل مع خدمة العملاء. طلبات المعاينة لا ترسل بريدًا إلكترونيًا.'
+              : 'You can cancel an unpaid cash-on-delivery order before dispatch from My orders on the checkout device, or with your saved order reference and tracking code. Choose Cancel my order and confirm. The whole order is cancelled and its reason is recorded. Shipped, delivered or paid orders require customer support. Preview orders do not send emails.'}
+          </p>
           <h2>{ar ? 'الإرجاع وخدمة العملاء' : 'Returns & support'}</h2>
           <p>
             {ar
               ? 'للاستفسار عن طلبك أو الإرجاع أو استرداد الأموال، تواصل مع Deals على '
               : 'For questions about your order, returns, or refunds, contact Deals at '}
-            <a href="mailto:ahmedmahmoud17212@gmail.com">ahmedmahmoud17212@gmail.com</a>.{' '}
+            <a href="mailto:Deals.Customer.Support@gmail.com">Deals.Customer.Support@gmail.com</a>.{' '}
             {ar
               ? 'اذكر رقم طلبك لمساعدتنا على خدمتك.'
               : 'Include your order reference so we can help.'}
@@ -58,6 +64,11 @@ export function Policies() {
               : 'Use hollow-bottom backflow incense cones for the waterfall effect. Place the artwork on a stable, heat-resistant surface in a ventilated area. Keep away from flammable items, children, and pets. Never leave burning incense unattended. Allow it to cool completely before handling or cleaning.'}
           </p>
           <h2>{ar ? 'معلوماتك' : 'Your information'}</h2>
+          <p>
+            {ar
+              ? 'مساعد خدمة العملاء يعتمد على قواعد ومعلومات المتجر الحالية، وليس ذكاءً اصطناعيًا أو موظفًا. لا تُرسل المحادثة إلى مزود ذكاء اصطناعي ولا يصل المساعد إلى طلباتك الخاصة أو ينفذ إلغاءً أو استردادًا. لا يحفظ المتجر المحادثة؛ تبقى في ذاكرة الصفحة حتى إعادة تحميلها. لا ترسل بيانات الدفع أو كلمات المرور أو أكواد التتبع. للأسئلة الخاصة بالطلب، استخدم التتبع أو نموذج خدمة العملاء.'
+              : 'The customer service helper uses store rules and current public shop information; it is not AI or a human. Chat is not sent to an AI provider. The helper cannot access private orders or perform cancellations or refunds. The shop does not save chat history; it remains in page memory until you reload. Keep payment details, passwords and tracking codes out of chat. Use tracking or the support form for order-specific help.'}
+          </p>
           <p>
             {ar
               ? 'نجمع اسمك وبريدك الإلكتروني ورقم هاتفك وعنوان التوصيل لإدارة طلبك. تُحفظ الطلبات بشكل خاص في المتجر. تُحفظ منتجات الحقيبة والمفضلة في متصفحك، ويسمح ملف تعريف ارتباط خاص لهذا المتصفح بعرض طلباتك. تستخدم جلسات إدارة المتجر ملف تعريف ارتباط خاصًا آخر. للاستفسار عن معلوماتك أو طلب حذفها، تواصل مع خدمة العملاء أعلاه.'

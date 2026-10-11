@@ -1,4 +1,36 @@
+# Current release — 2026-10-10
+
+Worker version 0fc51150-9c63-4695-96f0-482923eab8b9 is live at https://shop.deals-egypt.workers.dev/ and /studio. Add item now opens and focuses its editor immediately above the collection. The catalogue list returns when the editor closes. New-item persistence and initial stock passed local API integration tests; no fake production item was saved.
+
+Cancellation emails now use Deals.Customer.Support@gmail.com, with a privately encrypted app password. A labelled owner test was sent through the deployed Worker and confirmed in the owner's Gmail INBOX at 2026-10-10T20:29:17Z before enabling customer sending. Studio reports emailConfigured=true. Existing stock remains zero until the owner enters actual quantities. All 71 tests, TypeScript and the full production build passed. See EMAIL-SETUP.md and VERIFICATION.md.
+
+# Hosting migration record (superseded email status)
+
+The owner authorized Cloudflare publication, a free Neon account, a fresh database and leaving old Netlify orders/stock history behind. Netlify was paused for exhausted usage; its PostgreSQL endpoint was disabled. Old data was not exported or deleted. No paid upgrade was enabled.
+
+Production: https://shop.deals-egypt.workers.dev/ and /studio. Worker version 53af47ad-96f7-4912-91dd-88206b810d55 serves the app directly, with no Netlify dependency. Neon project morning-truth-11146973 / production branch br-long-haze-b9x096qv is in Frankfurt on the Free plan. New inventory has 32 rows at zero; the owner must enter actual stock before sales. Existing private Studio password/session credentials were retained.
+
+The application retains 32 SKUs, eight collection cards, all 74 original photographs, seven labelled AI finish illustrations, approved prices, English/Arabic descriptions, 10% savings on two paid artworks, EGP 65 delivery, included incense, catalogue editing, human support conversations and required cancellation reasons. Online payment and AI chat are disabled pending private provider configuration.
+
+Automatic cancellation email is disabled: Netlify returns a masked SMTP secret, not a usable app password. Contact and Reply-To are Deals.Customer.Support@gmail.com. The owner must enter a valid Gmail app password privately before enabling sending. The 15-minute Worker cron returns immediately until mail is configured; no customer mail was sent during verification.
+
+Vinext/Vite compile the existing App Router application. Root wrangler.jsonc is the current deployment configuration; cloudflare/wrangler.jsonc is historical proxy configuration. Each Worker request has its own PostgreSQL pool and closes it after stream completion, cancellation or failure. The full Vite production build, TypeScript and all 66 tests passed. Read-only live checks passed for 32 catalogue rows, private admin login with Secure/HttpOnly cookies, catalogue/support APIs, public pages and a generated preview asset. No production order or support message was created. Large-traffic capacity, live mail delivery, payment settlement, backup restoration and final-stock contention are unverified.
+
+Rollback uses Cloudflare deployment history and preserves database/secrets. Historical proxy source remains available, but reconnecting to paused Netlify is not a functional fallback. Source archives exclude secrets, generated builds and local data. Deals.egypt is unavailable because EGYPT is absent from IANA's delegated TLD list; no domain was purchased.
+
+## Current deployment commands
+
+Use Node 22+ and the checked-in pnpm lockfile. Run pnpm install --frozen-lockfile, pnpm typecheck, pnpm test, pnpm build:vinext, then pnpm deploy:vinext. Output is dist/server/wrangler.json and dist/client. Root wrangler.jsonc is the source configuration; deploy the generated dist/server/wrangler.json, which resolves the virtual Worker entry and points to bundled modules. A direct Wrangler deployment can use pnpm exec wrangler deploy --config dist/server/wrangler.json after the build. Do not deploy root wrangler.jsonc directly. Configure DATABASE_URL, ADMIN_PASSWORD, SESSION_SECRET, SMTP_USER and SMTP_PASSWORD as private Worker secrets; never commit them. The owner used private deployment settings, not credentials in source.
+
+To initialize a new empty database, set DATABASE_URL privately and run pnpm db:setup. It applies database/schema.sql and inserts zero stock without resetting existing records. Do not run historical opening-stock migrations on a fresh database.
+
+Free limits apply: https://developers.cloudflare.com/workers/platform/limits/ and https://neon.com/docs/introduction/plans. No large-traffic capacity claim is made.
+
+# Historical release record (superseded)
+
 # Publishing Deals
+
+Current update details: [RELEASE-NOTES.md](RELEASE-NOTES.md). Publication verification is recorded in [VERIFICATION.md](VERIFICATION.md). Earlier release details below are historical until the current deployment is confirmed.
 
 ## Current live store
 
@@ -23,7 +55,7 @@ The collection has **seven artwork designs and one incense card**, with **25 ind
 | Falls          | 27 cm / 17 cm | EGP 650 / 470 | Ruby, gold, turquoise at 27 cm; black at 17 cm |
 | Extra incense  | 10 cones      |       EGP 120 | One pack                                       |
 
-Every artwork includes **one free 10-cone incense pack**. Buying **two or more paid artworks** automatically saves **10% on the artwork subtotal**; paid extra packs and delivery are not discounted. Included and separately purchased packs share the existing incense inventory. Delivery is EGP 65 across Egypt, free from the net products subtotal of EGP 1,500 after discounts, estimated in 1–3 business days.
+Every artwork includes **one free 10-cone incense pack**. Buying **two or more paid artworks** automatically saves **10% on the artwork subtotal**; paid extra packs and delivery are not discounted. Included and separately purchased packs share the existing incense inventory. Delivery is EGP 65 across Egypt, charged on every order, estimated in 1–3 business days.
 
 Migration `202610090004_colour_sizes.sql` adds **seven units for each of 16 new colour/size SKUs**, without resetting existing stock or altering saved orders. Pineapple 20 cm choices explicitly disclose that the reference photograph shows 28 cm. Selected colour, height, price, image and bilingual names are saved in new order lines. Previous orders retain their original snapshots.
 

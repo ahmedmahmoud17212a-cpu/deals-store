@@ -5,10 +5,16 @@ import { randomUUID } from 'node:crypto';
 import type postgres from 'postgres';
 import { z } from 'zod';
 import type { Order } from './store';
+import { reserveMailAllowance } from './mail-budget';
 import { CANCELLATION_EMAIL_SUBJECT, cancellationPaymentMessage } from './cancellation-content';
 
-export const CANCELLATION_FROM = 'ahmedmahmoud17212a@gmail.com';
-export const CANCELLATION_SUPPORT = 'ahmedmahmoud17212@gmail.com';
+export const CANCELLATION_FROM = 'deals.customer.support@gmail.com';
+export const CANCELLATION_SUPPORT = 'Deals.Customer.Support@gmail.com';
+const APPROVED_SENDERS = new Set([CANCELLATION_FROM, 'ahmedmahmoud17212a@gmail.com']);
+const approvedSender = (value?: string) => {
+  const sender = value?.trim().toLowerCase();
+  return sender && APPROVED_SENDERS.has(sender) ? sender : undefined;
+};
 const MAX_ATTEMPTS = 5;
 const SEND_TIMEOUT = 10_000;
 const emailAddress = z.email().max(150);
@@ -31,24 +37,28 @@ export type EmailTransport = {
 };
 export type EmailTransportFactory = (options: SMTPTransportOptions) => EmailTransport;
 
-export function cancellationEmailConfigured(env: EmailEnvironment = process.env) {
+export function smtpConfigured(env: EmailEnvironment = process.env) {
   return (
     env.STORE_MODE === 'live' &&
-    env.CANCEL_EMAIL_ENABLED === 'true' &&
-    env.SMTP_USER?.trim().toLowerCase() === CANCELLATION_FROM &&
+    !!approvedSender(env.SMTP_USER) &&
     !!env.SMTP_PASSWORD?.trim() &&
     (env.SMTP_HOST || 'smtp.gmail.com') === 'smtp.gmail.com' &&
     ['465', '587'].includes(env.SMTP_PORT || '465')
   );
 }
+export function cancellationEmailConfigured(env: EmailEnvironment = process.env) {
+  return env.CANCEL_EMAIL_ENABLED === 'true' && smtpConfigured(env);
+}
 export function smtpOptions(env: EmailEnvironment = process.env): SMTPTransportOptions {
+  const sender = approvedSender(env.SMTP_USER);
+  if (!sender) throw new Error('Invalid cancellation email sender.');
   const port = Number(env.SMTP_PORT || '465');
   return {
     host: 'smtp.gmail.com',
     port,
     secure: port === 465,
     requireTLS: port === 587,
-    auth: { user: CANCELLATION_FROM, pass: env.SMTP_PASSWORD?.replace(/\s/g, '') },
+    auth: { user: sender, pass: env.SMTP_PASSWORD?.replace(/\s/g, '') },
     tls: { rejectUnauthorized: true, servername: 'smtp.gmail.com', minVersion: 'TLSv1.2' },
     connectionTimeout: SEND_TIMEOUT,
     greetingTimeout: SEND_TIMEOUT,
@@ -113,7 +123,13 @@ const escapeHtml = (value: string) =>
     };
     return entities[character];
   });
-export function cancellationMessage(order: Order, messageId: string): SendMailOptions {
+export function cancellationMessage(
+  order: Order,
+  messageId: string,
+  sender: string = CANCELLATION_FROM,
+): SendMailOptions {
+  const from = approvedSender(sender);
+  if (!from) throw new Error('Invalid cancellation email sender.');
   if (!needsCancellationEmail(order) || !emailAddress.safeParse(order.customer.email).success)
     throw new Error('Invalid cancellation email.');
   if (messageId !== cancellationMessageId(order.id)) throw new Error('Invalid message ID.');
@@ -131,10 +147,10 @@ export function cancellationMessage(order: Order, messageId: string): SendMailOp
     )
     .join('');
   return {
-    from: { name: 'Deals Egypt', address: CANCELLATION_FROM },
+    from: { name: 'Deals Egypt', address: from },
     replyTo: { name: 'Deals support', address: CANCELLATION_SUPPORT },
     to: { address: order.customer.email },
-    envelope: { from: CANCELLATION_FROM, to: [order.customer.email] },
+    envelope: { from, to: [order.customer.email] },
     subject: CANCELLATION_EMAIL_SUBJECT,
     messageId,
     text: `Hi ${order.customer.name},\n\nYour Deals order ${order.reference} has been cancelled.${reasonMessage ? `\n\nCancellation reason: ${reasonMessage}` : ''}\n\n${paymentMessage}\n\nCancelled order details:\n${itemsText}\nOriginal order total (including delivery): EGP ${formatAmount(order.total)}\nAmount due: EGP 0\n\nFor help, reply to this email or contact ${CANCELLATION_SUPPORT}.\n\nDeals Egypt`,
@@ -143,18 +159,15 @@ export function cancellationMessage(order: Order, messageId: string): SendMailOp
     disableUrlAccess: true,
   };
 }
-export async function deliverCancellationEmail(
-  order: Order,
-  messageId: string,
-  factory: EmailTransportFactory = createEmailTransport,
-  env: EmailEnvironment = process.env,
-): Promise<'not_required' | 'not_configured' | 'sent' | 'failed'> {
-  if (!needsCancellationEmail(order)) return 'not_required';
-  if (!cancellationEmailConfigured(env)) return 'not_configured';
+async function deliverMessage(
+  message: SendMailOptions,
+  recipient: string,
+  factory: EmailTransportFactory,
+  env: EmailEnvironment,
+): Promise<'sent' | 'failed'> {
   let transport: EmailTransport | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    const message = cancellationMessage(order, messageId);
     transport = factory(smtpOptions(env));
     const result = await Promise.race([
       transport.sendMail(message),
@@ -166,7 +179,7 @@ export async function deliverCancellationEmail(
       }),
     ]);
     return result.accepted?.length === 1 &&
-      result.accepted[0].toLowerCase() === order.customer.email.toLowerCase() &&
+      result.accepted[0].toLowerCase() === recipient.toLowerCase() &&
       !result.rejected?.length
       ? 'sent'
       : 'failed';
@@ -177,6 +190,57 @@ export async function deliverCancellationEmail(
     if (timer) clearTimeout(timer);
     transport?.close();
   }
+}
+export async function sendStoreMessage(message: SendMailOptions, recipient: string,
+  factory: EmailTransportFactory = createEmailTransport, env: EmailEnvironment = process.env): Promise<'sent'|'failed'> {
+  if (!smtpConfigured(env) || !emailAddress.safeParse(recipient).success) return 'failed';
+  // One validated recipient; never permit caller-supplied CC/BCC or an alternate envelope.
+  const from = approvedSender(env.SMTP_USER)!;
+  return deliverMessage({...message,to:{address:recipient},cc:undefined,bcc:undefined,envelope:{from,to:[recipient]},disableFileAccess:true,disableUrlAccess:true},recipient,factory,env);
+}
+export async function deliverCancellationEmail(
+  order: Order,
+  messageId: string,
+  factory: EmailTransportFactory = createEmailTransport,
+  env: EmailEnvironment = process.env,
+): Promise<'not_required' | 'not_configured' | 'sent' | 'failed'> {
+  if (!needsCancellationEmail(order)) return 'not_required';
+  if (!cancellationEmailConfigured(env)) return 'not_configured';
+  try {
+    return await deliverMessage(
+      cancellationMessage(order, messageId, env.SMTP_USER),
+      order.customer.email,
+      factory,
+      env,
+    );
+  } catch {
+    return 'failed';
+  }
+}
+export const EMAIL_TEST_RECIPIENT = 'ahmedmahmoud17212a@gmail.com';
+export async function sendOwnerEmailTest(
+  factory: EmailTransportFactory = createEmailTransport,
+  env: EmailEnvironment = process.env,
+): Promise<'not_configured' | 'sent' | 'failed'> {
+  // Owner-only verification is allowed before customer sending is enabled.
+  if (!smtpConfigured(env)) return 'not_configured';
+  const from = approvedSender(env.SMTP_USER)!;
+  return deliverMessage(
+    {
+      from: { name: 'Deals Egypt', address: from },
+      replyTo: { name: 'Deals support', address: CANCELLATION_SUPPORT },
+      to: { address: EMAIL_TEST_RECIPIENT },
+      envelope: { from, to: [EMAIL_TEST_RECIPIENT] },
+      subject: '[TEST] Deals Egypt email connection',
+      messageId: '<deals-email-test-' + randomUUID() + '@gmail.com>',
+      text: 'Hi Ahmed,\n\nThis is a test from the Deals Egypt website to verify its email connection. No customer order has been created or cancelled.\n\nShop: https://shop.deals-egypt.workers.dev/\nAdmin panel: https://shop.deals-egypt.workers.dev/studio\n\nDeals Egypt',
+      disableFileAccess: true,
+      disableUrlAccess: true,
+    },
+    EMAIL_TEST_RECIPIENT,
+    factory,
+    env,
+  );
 }
 export async function enqueueCancellationEmail(tx: postgres.TransactionSql, order: Order) {
   if (!needsCancellationEmail(order)) return;
@@ -239,6 +303,12 @@ export async function processCancellationEmails(
   ) SELECT claimed.*,orders.payload FROM claimed JOIN orders ON orders.id=claimed.order_id`;
   const results = await Promise.all(
     jobs.map(async (job) => {
+      if (env.SMTP_BUDGET_ENABLED === 'true' && !await reserveMailAllowance(sql,env)) {
+        await sql`UPDATE cancellation_email_jobs SET status='pending',attempts=attempts-1,
+          next_attempt_at=NOW()+INTERVAL '1 hour',lease_until=NULL,lease_token=NULL,updated_at=NOW()
+          WHERE order_id=${job.order_id} AND lease_token=${job.lease_token} AND status='sending'`;
+        return 'deferred';
+      }
       const result = await deliverCancellationEmail(
         job.payload,
         job.message_id,

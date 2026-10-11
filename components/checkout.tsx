@@ -1,4 +1,6 @@
 'use client';
+import { OrderSharing } from './order-sharing';
+import { useCatalogue } from './store-provider';
 import { useEffect, useState, useRef } from 'react';
 import Link from 'next/link';
 import {
@@ -28,8 +30,14 @@ import {
   SecondBurnerChoice,
   useStore,
 } from './store-provider';
-import { calculate, catalogVersion, money, products } from '@/lib/catalog';
+import { money } from '@/lib/catalog';
 import type { Order } from '@/lib/store';
+import {
+  CheckoutAttempt,
+  CheckoutRequestError,
+  checkoutErrorMessage,
+  sendCheckout,
+} from '@/lib/checkout-request';
 export type PublicOrder = Pick<
   Order,
   | 'id'
@@ -47,17 +55,20 @@ export type PublicOrder = Pick<
   | 'lines'
   | 'demo'
   | 'cancellationReason'
->;
+> & { customerCanCancel?: boolean };
 export function Checkout() {
+  const { products, calculate } = useCatalogue();
   const s = useStore(),
     [step, setStep] = useState(1),
     [payment, setPayment] = useState<'cod' | 'card' | 'wallet'>('cod'),
     [busy, setBusy] = useState(false),
-    [error, setError] = useState(''),
+    [error, setError] = useState<string | CheckoutRequestError>(''),
     [quoteExpired, setQuoteExpired] = useState(false),
     [done, setDone] = useState<PublicOrder | null>(null),
     [token, setToken] = useState(''),
-    [gift, setGift] = useState(false);
+    [sharedToken, setSharedToken] = useState(''),
+    [gift, setGift] = useState(false),
+    [website, setWebsite] = useState('');
   const [customer, setCustomer] = useState({
     name: '',
     email: '',
@@ -68,10 +79,8 @@ export function Checkout() {
     notes: '',
     gift: '',
   });
-  const key = useRef('');
-  useEffect(() => {
-    key.current = crypto.randomUUID();
-  }, []);
+  const attempt = useRef<CheckoutAttempt | null>(null);
+  const submitting = useRef(false);
   useEffect(() => {
     if (done) window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [done]);
@@ -100,26 +109,32 @@ export function Checkout() {
       setStep(2);
       return;
     }
-    if (busy || !totals) return;
+    if (submitting.current || !totals) return;
+    submitting.current = true;
     setBusy(true);
     try {
-      const r = await fetch('/api/orders', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          customer: { ...customer, gift: gift ? customer.gift : '' },
-          items: s.cart,
-          quoteVersion: catalogVersion,
-          payment,
-          idempotencyKey: key.current,
-        }),
-      });
-      const result = await r.json();
-      if (r.status === 409 && result.code === 'CATALOG_CHANGED') {
+      if (!attempt.current) {
+        let storage;
+        try {
+          storage = window.sessionStorage;
+        } catch {}
+        attempt.current = new CheckoutAttempt(storage);
+      }
+      const payload = {
+        customer: { ...customer, gift: gift ? customer.gift : '' },
+        items: s.cart,
+        quoteVersion: s.quoteVersion,
+        payment,
+        language: s.ar ? 'ar' : 'en',
+        website,
+      };
+      const idempotencyKey = await attempt.current.keyFor(JSON.stringify(payload));
+      const reply = await sendCheckout(JSON.stringify({ ...payload, idempotencyKey }));
+      if (reply.catalogChanged) {
         setQuoteExpired(true);
         return;
       }
-      if (!r.ok) throw new Error(result.error || 'Unable to place order.');
+      const { result } = reply;
       if (result.trackingToken) {
         try {
           sessionStorage.setItem('deals-track-' + result.order.id, result.trackingToken);
@@ -129,12 +144,15 @@ export function Checkout() {
         window.location.assign(result.redirect);
         return;
       }
+      attempt.current.complete();
       setDone(result.order);
       setToken(result.trackingToken || '');
+      setSharedToken(result.sharedToken || '');
       s.clear();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Please try again.');
+      setError(e instanceof CheckoutRequestError ? e : new CheckoutRequestError('uncertain'));
     } finally {
+      submitting.current = false;
       setBusy(false);
     }
   }
@@ -147,7 +165,7 @@ export function Checkout() {
           {s.ar ? 'متابعة التسوق' : 'Continue exploring'}
         </Link>
         {done ? (
-          <OrderConfirmation order={done} token={token} />
+          <OrderConfirmation order={done} token={token} sharedToken={sharedToken} />
         ) : (
           <>
             <div className="checkout-heading">
@@ -175,6 +193,16 @@ export function Checkout() {
             {totals ? (
               <div className="checkout-grid">
                 <form className="checkout-form" onSubmit={submit}>
+                  <label className="spam-trap" aria-hidden="true">
+                    Website
+                    <input
+                      name="website"
+                      tabIndex={-1}
+                      autoComplete="off"
+                      value={website}
+                      onChange={(e) => setWebsite(e.target.value)}
+                    />
+                  </label>
                   {s.demo && (
                     <div className="preview-note">
                       <Sparkle />
@@ -196,8 +224,8 @@ export function Checkout() {
                     <Truck size={20} />
                     <p>
                       {s.ar
-                        ? 'التوصيل إلى جميع أنحاء مصر مقابل ٦٥ ج.م، خلال ١–٣ أيام عمل تقديريًا. شحن مجاني من مجموع منتجات ١٬٥٠٠ ج.م بعد الخصم.'
-                        : 'Delivery across Egypt is EGP 65, estimated in 1–3 business days. Free delivery from a products subtotal of EGP 1,500 after discounts.'}
+                        ? 'التوصيل إلى جميع أنحاء مصر مقابل ٦٥ ج.م لكل طلب، خلال ١–٣ أيام عمل تقديريًا.'
+                        : 'Delivery across Egypt is EGP 65 per order, estimated in 1–3 business days.'}
                     </p>
                   </div>
                   {catalogNotice ? (
@@ -452,7 +480,10 @@ export function Checkout() {
                   )}
                   {error && (
                     <div className="form-error" role="alert">
-                      {error}
+                      <p>{typeof error === 'string' ? error : checkoutErrorMessage(error, s.ar)}</p>
+                      <Link className="text-button" href="/orders">
+                        {s.ar ? 'مراجعة طلباتي' : 'Check My Orders'}
+                      </Link>
                     </div>
                   )}
                   <button
@@ -488,6 +519,12 @@ export function Checkout() {
                     <Link href="/policies">
                       {s.ar ? 'معلومات الشحن والعناية.' : 'delivery & care information.'}
                     </Link>
+                    {' · '}
+                    <Link href="/terms">{s.ar ? 'الشروط' : 'Terms'}</Link>
+                    {' · '}
+                    <Link href="/privacy">{s.ar ? 'الخصوصية' : 'Privacy'}</Link>
+                    {' · '}
+                    <Link href="/returns">{s.ar ? 'الاسترجاع' : 'Returns'}</Link>
                   </p>
                 </form>
                 <aside className="order-summary">
@@ -634,7 +671,15 @@ export function Checkout() {
 function Sparkle() {
   return <span className="preview-spark">✳</span>;
 }
-export function OrderConfirmation({ order, token }: { order: PublicOrder; token?: string }) {
+export function OrderConfirmation({
+  order,
+  token,
+  sharedToken,
+}: {
+  order: PublicOrder;
+  token?: string;
+  sharedToken?: string;
+}) {
   const s = useStore();
   return (
     <div className="confirmation">
@@ -677,6 +722,7 @@ export function OrderConfirmation({ order, token }: { order: PublicOrder; token?
                 : 'Your order has been received. Follow its progress here.'}
       </p>
       <OrderCard order={order} />
+      <OrderSharing id={order.id} reference={order.reference} initialToken={sharedToken} />
       {token && (
         <div className="tracking-code">
           <span>
@@ -720,6 +766,9 @@ export function OrderCard({ order }: { order: PublicOrder }) {
     ar && order.cancellationReason
       ? {
           customer_requested: 'تم إلغاء طلبك بناءً على طلبك.',
+          changed_mind: 'تم إلغاء طلبك لأنك غيرت رأيك.',
+          ordered_by_mistake: 'تم إلغاء طلبك لأنه تم تقديمه بالخطأ.',
+          delivery_timing: 'تم إلغاء طلبك لأن موعد التوصيل غير مناسب لك.',
           item_unavailable: 'منتج أو أكثر من طلبك غير متاح.',
           delivery_unavailable: 'التوصيل غير متاح للعنوان المحدد.',
           delivery_details_unconfirmed: 'تعذّر تأكيد بيانات التوصيل الخاصة بطلبك.',

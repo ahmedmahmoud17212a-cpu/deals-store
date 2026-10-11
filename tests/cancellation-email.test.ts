@@ -4,6 +4,7 @@ import type postgres from 'postgres';
 import {
   CANCELLATION_FROM,
   CANCELLATION_SUPPORT,
+  EMAIL_TEST_RECIPIENT,
   cancellationEmailConfigured,
   cancellationEmailState,
   cancellationMessage,
@@ -13,6 +14,7 @@ import {
   processCancellationEmails,
   retryDelaySeconds,
   smtpOptions,
+  sendOwnerEmailTest,
   type EmailTransportFactory,
 } from '../lib/cancellation-email';
 import { calculate } from '../lib/catalog';
@@ -49,6 +51,67 @@ const configured: NodeJS.ProcessEnv = {
   SMTP_PORT: '465',
 };
 const messageId = cancellationMessageId(order.id);
+
+test('owner email verification works before customer sending and sends only to the fixed owner', async () => {
+  let closeCalls = 0;
+  const factory: EmailTransportFactory = () => ({
+    async sendMail(message) {
+      assert.deepEqual(message.to, { address: EMAIL_TEST_RECIPIENT });
+      assert.deepEqual(message.envelope, { from: CANCELLATION_FROM, to: [EMAIL_TEST_RECIPIENT] });
+      assert.equal(message.cc, undefined);
+      assert.equal(message.bcc, undefined);
+      assert.match(message.subject!, /^\[TEST\]/);
+      assert.match(message.text as string, /No customer order has been created or cancelled/);
+      assert.match(message.text as string, /https:\/\/shop\.deals-egypt\.workers\.dev\/studio/);
+      assert.equal(message.disableFileAccess, true);
+      assert.equal(message.disableUrlAccess, true);
+      return { accepted: [EMAIL_TEST_RECIPIENT], rejected: [] };
+    },
+    close() {
+      closeCalls++;
+    },
+  });
+  const env = { ...configured, CANCEL_EMAIL_ENABLED: 'false' };
+  assert.equal(cancellationEmailConfigured(env), false);
+  assert.equal(await sendOwnerEmailTest(factory, env), 'sent');
+  assert.equal(closeCalls, 1);
+});
+
+test('owner verification refuses missing credentials, demo mode and unsupported SMTP settings', async () => {
+  let calls = 0;
+  const forbidden: EmailTransportFactory = () => {
+    calls++;
+    throw new Error('Must not connect.');
+  };
+  for (const env of [
+    { ...configured, SMTP_PASSWORD: '' },
+    { ...configured, STORE_MODE: 'demo' },
+    { ...configured, SMTP_USER: 'attacker@example.com' },
+    { ...configured, SMTP_HOST: 'untrusted.invalid' },
+    { ...configured, SMTP_PORT: '25' },
+  ])
+    assert.equal(await sendOwnerEmailTest(forbidden, env), 'not_configured');
+  assert.equal(calls, 0);
+});
+
+test('owner verification requires only the intended recipient to be accepted and hides provider errors', async () => {
+  for (const accepted of [[], ['wrong@example.com'], [EMAIL_TEST_RECIPIENT, 'other@example.com']]) {
+    const factory: EmailTransportFactory = () => ({
+      async sendMail() {
+        return { accepted, rejected: [] };
+      },
+      close() {},
+    });
+    assert.equal(await sendOwnerEmailTest(factory, configured), 'failed');
+  }
+  const failure: EmailTransportFactory = () => ({
+    async sendMail() {
+      throw new Error('AUTH ' + configured.SMTP_PASSWORD);
+    },
+    close() {},
+  });
+  assert.equal(await sendOwnerEmailTest(failure, configured), 'failed');
+});
 
 test('cancellation requires a recognized reason and trims custom customer text', () => {
   for (const value of [undefined, null, '', [], {}, { code: 'unrecognized' }])
@@ -338,6 +401,54 @@ test('SMTP opt-in requires live mode, the confirmed account, and a supported TLS
   const startTls = smtpOptions({ ...configured, SMTP_PORT: '587' });
   assert.equal(startTls.secure, false);
   assert.equal(startTls.requireTLS, true);
+});
+test('both approved sending accounts authenticate and send with their configured address', async () => {
+  for (const sender of [CANCELLATION_FROM, 'ahmedmahmoud17212a@gmail.com']) {
+    const env = { ...configured, SMTP_USER: `  ${sender.toUpperCase()}  ` };
+    assert.equal(cancellationEmailConfigured(env), true);
+    let delivered = false;
+    const factory: EmailTransportFactory = (options) => {
+      assert.equal(options.auth?.user, sender);
+      return {
+        async sendMail(message) {
+          delivered = true;
+          assert.deepEqual(message.from, { name: 'Deals Egypt', address: sender });
+          assert.deepEqual(message.envelope, { from: sender, to: [order.customer.email] });
+          assert.deepEqual(message.replyTo, {
+            name: 'Deals support',
+            address: CANCELLATION_SUPPORT,
+          });
+          return { accepted: [order.customer.email], rejected: [] };
+        },
+        close() {},
+      };
+    };
+    assert.equal(await deliverCancellationEmail(order, messageId, factory, env), 'sent');
+    assert.equal(delivered, true);
+  }
+});
+test('unapproved sender addresses cannot authenticate or create a delivery transport', async () => {
+  let calls = 0;
+  const factory: EmailTransportFactory = () => {
+    calls++;
+    throw new Error('Must not connect.');
+  };
+  for (const sender of [
+    'different@example.com',
+    `${CANCELLATION_FROM}, attacker@example.com`,
+    `${CANCELLATION_FROM}\r\nBcc: attacker@example.com`,
+    '',
+  ]) {
+    const env = { ...configured, SMTP_USER: sender };
+    assert.equal(cancellationEmailConfigured(env), false);
+    assert.throws(() => smtpOptions(env), /Invalid cancellation email sender/);
+    assert.throws(
+      () => cancellationMessage(order, messageId, sender),
+      /Invalid cancellation email sender/,
+    );
+    assert.equal(await deliverCancellationEmail(order, messageId, factory, env), 'not_configured');
+  }
+  assert.equal(calls, 0);
 });
 test('demo orders and unconfigured SMTP never create a transport or claim outbox jobs', async () => {
   let calls = 0;

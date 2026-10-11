@@ -1,23 +1,25 @@
 # Deals
 
-A complete, mobile-friendly shopping web app for your backflow incense collection, built with Next.js, React, and TypeScript. Includes 36 selected product photo assets, English/Arabic switching, filters and search, saved favorites, a persistent shopping bag, checkout with delivery and gift notes, cash on delivery, order tracking, and a password-protected Store Studio. Online payments are disabled for this release. The optional Paymob integration is retained for a future release.
+Current update details: [RELEASE-NOTES.md](RELEASE-NOTES.md). Publication verification is recorded in [VERIFICATION.md](VERIFICATION.md). The hosting migration is published; see HOSTING-MIGRATION.md. Historical mail/deployment checks below do not apply to the new database.
 
-Open the public app at **[Deals Egypt](https://shop.deals-egypt.workers.dev)**. Anyone can visit without a ChatGPT account or hosting login. The Cloudflare Worker serves the Netlify application and its PostgreSQL database. The owner approved real cash-on-delivery sales with EGP 65 delivery across Egypt, free delivery from EGP 1,500, and estimated delivery in 1–3 business days. See `VERIFICATION.md` for the latest deployment checks.
+A complete, mobile-friendly shopping web app for your backflow incense collection, built with Next.js, React, and TypeScript. Includes all 74 original supplied photographs, English/Arabic switching, filters and search, saved favorites, a persistent shopping bag, checkout with delivery and gift notes, cash on delivery, order tracking, and a password-protected Store Studio. Online payments are disabled for this release. The optional Paymob integration is retained for a future release.
 
-The collection has **seven artwork designs and one incense card**, with **25 individual colour/size SKUs**. Customers choose a design, then its colour and height. Prices follow the size, identical across its colours, and use Baba’s exact quoted amounts. Mountain Mist remains the owner-approved EGP 270.
+Open the public app at **[Deals Egypt](https://shop.deals-egypt.workers.dev)**. Anyone can visit without a ChatGPT account or hosting login. Cloudflare Workers serves the application directly, with a fresh free Neon PostgreSQL database. The owner approved real cash-on-delivery sales with EGP 65 delivery across Egypt, delivery charged on every order, and estimated delivery in 1–3 business days. See `VERIFICATION.md` for the latest deployment checks.
+
+The collection has **seven artwork designs and one incense card**, with **32 individual colour/size SKUs**. Customers choose a design, then its colour and height. Prices follow the size, identical across its colours, and use Baba’s exact quoted amounts. Mountain Mist remains the owner-approved EGP 270.
 
 | Design         | Height        |         Price | Colours                                        |
 | -------------- | ------------- | ------------: | ---------------------------------------------- |
-| Ember Flow     | 26 cm         |       EGP 680 | Ruby                                           |
+| Ember Flow     | 26 cm         |       EGP 680 | Ruby, black, gold, silver, turquoise            |
 | Cascade        | 28 cm         |       EGP 750 | Black, gold, silver, ruby, turquoise           |
 | Mountain Mist  | 9 cm          |       EGP 270 | Black                                          |
-| Midnight Falls | 23 cm / 18 cm | EGP 560 / 430 | Black and ruby at 23 cm; black at 18 cm        |
+| Midnight Falls | 23 cm / 18 cm | EGP 560 / 430 | Five finishes at 23 cm; black at 18 cm        |
 | Teardrop       | 20 cm         |       EGP 530 | Gold, bronze, ruby, turquoise                  |
 | Pineapple      | 28 cm / 20 cm | EGP 830 / 680 | Gold, black, silver in both sizes              |
 | Falls          | 27 cm / 17 cm | EGP 650 / 470 | Ruby, gold, turquoise at 27 cm; black at 17 cm |
 | Extra incense  | 10 cones      |       EGP 120 | One pack                                       |
 
-Every artwork includes **one free 10-cone incense pack**. Buying **two or more paid artworks** automatically saves **10% on the artwork subtotal**; paid extra packs and delivery are not discounted. Included and separately purchased packs share the existing incense inventory. Delivery is EGP 65 across Egypt, free from the net products subtotal of EGP 1,500 after discounts, estimated in 1–3 business days.
+Every artwork includes **one free 10-cone incense pack**. Buying **two or more paid artworks** automatically saves **10% on the artwork subtotal**; paid extra packs and delivery are not discounted. Included and separately purchased packs share the existing incense inventory. Delivery is EGP 65 across Egypt, charged on every order, estimated in 1–3 business days.
 
 Migration `202610090004_colour_sizes.sql` adds **seven units for each of 16 new colour/size SKUs**, without resetting existing stock or altering saved orders. Pineapple 20 cm choices explicitly disclose that the reference photograph shows 28 cm. Selected colour, height, price, image and bilingual names are saved in new order lines. Previous orders retain their original snapshots.
 
@@ -53,7 +55,7 @@ For pnpm use `pnpm install` / `pnpm dev`. `pnpm-lock.yaml` pins the verified ver
 
 ## Customize
 
-- `lib/catalog.ts`: names, descriptions, heights, approved EGP prices, included pack quantities, two-artwork discount, disabled free-burner setting, shipping and delivery threshold. All amounts and physical quantities are calculated again on the server.
+- `lib/catalog.ts`: names, descriptions, heights, approved EGP prices, included pack quantities, two-artwork discount, disabled free-burner setting, fixed delivery fee. All amounts and physical quantities are calculated again on the server.
 - `public/products/`: selected owner-supplied photos, optimized for browsing.
 - `app/globals.css`: colors, responsive layout, typography, and animation. Fonts are served by Google Fonts with local system fallbacks.
 - `components/storefront.tsx`: home page and ritual guide.

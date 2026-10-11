@@ -1,4 +1,7 @@
 'use client';
+import { incenseGiftCaption } from '@/lib/incense-copy';
+import { isColourPreview, colourPreviewLabel } from '@/lib/colour-previews';
+import { useCatalogue } from './store-provider';
 import { useState } from 'react';
 import {
   ArrowUpRight,
@@ -15,9 +18,6 @@ import {
   Sparkles,
 } from 'lucide-react';
 import {
-  products,
-  designs,
-  variantsFor,
   money,
   BURNER_PROMOTION_ENABLED,
   BURNER_DISCOUNT_PERCENT,
@@ -35,9 +35,12 @@ const filters = [
   { id: 'incense', en: 'Incense', ar: 'بخور' },
 ];
 export function Storefront() {
+  const { products, designs, variantsFor } = useCatalogue();
   const s = useStore(),
     [category, setCategory] = useState('all'),
     [sort, setSort] = useState('featured');
+  const heroMain = designs.find((p) => p.designId === 'ember') || designs[0];
+  const heroSecond = designs.find((p) => p.designId === 'cascade') || heroMain;
   const filtered = designs
     .filter(
       (p) =>
@@ -153,10 +156,15 @@ export function Storefront() {
               </div>
               <button
                 className="hero-small-photo"
-                onClick={() => s.openProduct(designs[1])}
+                onClick={() => s.openProduct(heroSecond)}
                 aria-label="Discover Cascade"
               >
-                <img src={designs[1].image} alt="Cascade backflow artwork" />
+                <img
+                  src={heroSecond.image}
+                  alt="Cascade backflow artwork"
+                  loading="lazy"
+                  decoding="async"
+                />
                 <span>
                   {s.ar ? 'أوبسيديان' : 'Obsidian'}
                   <ArrowUpRight size={19} />
@@ -167,7 +175,7 @@ export function Storefront() {
                 <span>{s.ar ? 'استرخِ قليلاً' : 'TAKE IT SLOW'}</span>
                 <i>make room for calm</i>
               </div>
-              <button className="hero-feature" onClick={() => s.openProduct(designs[0])}>
+              <button className="hero-feature" onClick={() => s.openProduct(heroMain)}>
                 <div>
                   <span>
                     {BURNER_PROMOTION_ENABLED
@@ -179,15 +187,15 @@ export function Storefront() {
                         : 'THE SIGNATURE PIECE'}
                   </span>
                   <strong>
-                    {s.ar ? designs[0].ar : designs[0].name}{' '}
+                    {s.ar ? heroMain.ar : heroMain.name}{' '}
                     <small>
-                      EGP {money(products[0].price, s.ar)} {s.ar ? '/ قطعة' : '/ piece'}
+                      EGP {money(heroMain.price, s.ar)} {s.ar ? '/ قطعة' : '/ piece'}
                       {BURNER_PROMOTION_ENABLED && (
                         <span className="hero-offer-price">
                           {s.ar
                             ? 'قطعتان من هذا التصميم + واحدة مجانًا: '
                             : '2 of this design + 1 free: '}
-                          EGP {money(products[0].price * 2, s.ar)}
+                          EGP {money(heroMain.price * 2, s.ar)}
                         </span>
                       )}
                     </small>
@@ -553,9 +561,9 @@ export function Storefront() {
               {
                 en: 'Where do you deliver, and how long does it take?',
                 ar: 'أين توصلون الطلبات وكم يستغرق التوصيل؟',
-                text: 'We deliver across Egypt for EGP 65, with delivery estimated in 1–3 business days. Delivery is free when the products subtotal after discounts is EGP 1,500 or more.',
+                text: 'We deliver across Egypt for EGP 65, with delivery estimated in 1–3 business days. This charge applies to every order.',
                 arText:
-                  'نوصل إلى جميع أنحاء مصر مقابل ٦٥ ج.م، ويستغرق التوصيل ١–٣ أيام عمل تقديريًا. الشحن مجاني عندما يبلغ مجموع المنتجات بعد الخصم ١٬٥٠٠ ج.م أو أكثر.',
+                  'نوصل إلى جميع أنحاء مصر مقابل ٦٥ ج.م، ويستغرق التوصيل ١–٣ أيام عمل تقديريًا. رسوم التوصيل ثابتة لكل طلب.',
               },
               {
                 en: 'How can I pay?',
@@ -614,8 +622,15 @@ export function Storefront() {
     </>
   );
 }
-function ProductCard({ product: p, index }: { product: Product; index: number }) {
-  const variants = variantsFor(p);
+function ProductCard({ product: initial, index }: { product: Product; index: number }) {
+  const { products, designs, variantsFor } = useCatalogue();
+  const [selectedId, setSelectedId] = useState(initial.id);
+  const p = products.find((product) => product.id === selectedId) || initial;
+  const variants = variantsFor(initial);
+  const colourChoices = variants.filter(
+    (variant, index, all) =>
+      all.findIndex((item) => item.colour?.id === variant.colour?.id) === index,
+  );
   const price = Math.min(...variants.map((variant) => variant.price));
   const heights = [...new Set(variants.map((variant) => variant.heightCm))];
   const colourCount = new Set(variants.map((variant) => variant.colour?.id)).size;
@@ -642,8 +657,18 @@ function ProductCard({ product: p, index }: { product: Product; index: number })
           onClick={() => s.openProduct(p)}
           aria-label={`View ${p.name}`}
         >
-          <img src={p.image} alt={p.name} loading="lazy" />
+          <img
+            src={p.image}
+            alt={p.name}
+            loading="lazy"
+            decoding="async"
+            width={960}
+            height={1280}
+          />
         </button>
+        {isColourPreview(p.image) && (
+          <span className="colour-preview-badge">{colourPreviewLabel(s.ar)}</span>
+        )}
         {(p.offer || p.tag) && (
           <span className={`product-tag ${p.offer ? 'product-offer-tag' : ''}`}>
             {p.offer
@@ -681,9 +706,16 @@ function ProductCard({ product: p, index }: { product: Product; index: number })
                   ? 'INCENSE · 10 PIECES'
                   : 'BACKFLOW ARTWORK'}
           </span>
-          <button className="product-name" onClick={() => s.openProduct(p)}>
-            {s.ar ? p.ar : p.name}
-          </button>
+          <a
+            className="product-name"
+            href={`/shop/${encodeURIComponent(p.id)}`}
+            onClick={(e) => {
+              e.preventDefault();
+              s.openProduct(p);
+            }}
+          >
+            {s.ar ? p.designAr || p.ar : p.designName || p.name}
+          </a>
           {p.heightCm && (
             <span className="product-height">
               {heights.map((height) => money(height!, s.ar)).join(' / ')} {s.ar ? 'سم' : 'cm'}
@@ -695,6 +727,31 @@ function ProductCard({ product: p, index }: { product: Product; index: number })
                 ? `${money(colourCount, true)} ألوان${heights.length > 1 ? ` · ${money(heights.length, true)} أحجام` : ''}`
                 : `${colourCount} ${colourCount === 1 ? 'colour' : 'colours'}${heights.length > 1 ? ` · ${heights.length} sizes` : ''}`}
             </small>
+          )}
+          {p.colour && (
+            <div
+              className="card-colour-options"
+              role="group"
+              aria-label={s.ar ? `ألوان ${initial.ar}` : `${initial.name} colours`}
+            >
+              {colourChoices.map((variant) => (
+                <button
+                  key={variant.colour!.id}
+                  type="button"
+                  aria-label={
+                    s.ar
+                      ? `عرض ${initial.ar} باللون ${variant.colour!.ar}`
+                      : `Show ${initial.name} in ${variant.colour!.name}`
+                  }
+                  aria-pressed={variant.colour!.id === p.colour!.id}
+                  title={s.ar ? variant.colour!.ar : variant.colour!.name}
+                  onClick={() => setSelectedId(variant.id)}
+                >
+                  <span className="colour-dot" style={{ background: variant.colour!.hex }} />
+                </button>
+              ))}
+              <span className="card-selected-colour">{s.ar ? p.colour.ar : p.colour.name}</span>
+            </div>
           )}
           <p className="product-price">
             {variants.some((variant) => variant.price !== price) && (
@@ -716,9 +773,7 @@ function ProductCard({ product: p, index }: { product: Product; index: number })
             </small>
           </p>
           {includesIncensePack(p) && (
-            <small className="product-included">
-              {s.ar ? 'عبوة بخور هدية · ١٠ قطع' : 'Free incense pack · 10 cones'}
-            </small>
+            <small className="product-included">{incenseGiftCaption(s.ar)}</small>
           )}
           {p.offer && (
             <small className="product-offer-copy">

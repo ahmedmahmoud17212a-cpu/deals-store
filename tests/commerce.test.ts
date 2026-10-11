@@ -20,7 +20,7 @@ import { checkoutSchema } from '../lib/validation';
 import { callbackSignature, verifyCallback, egyptPhone, paymentReady } from '../lib/paymob';
 import { checkTransition, publicOrder, type Order } from '../lib/store';
 
-test('burner savings use exact amounts and delivery is based on the discounted subtotal', () => {
+test('artwork savings use exact amounts and every order pays the fixed delivery fee', () => {
   assert.equal(BURNER_PROMOTION_ENABLED, false);
   const single = calculate([{ id: 'ember-flow', quantity: 1 }]);
   assert.equal(single.subtotal, 680);
@@ -33,14 +33,16 @@ test('burner savings use exact amounts and delivery is based on the discounted s
   assert.equal(two.total, 1289);
   const three = calculate([{ id: 'ember-flow', quantity: 3 }]);
   assert.equal(three.subtotal, 1836);
-  assert.equal(three.shipping, 0);
+  assert.equal(three.shipping, 65);
+  assert.equal(three.total, 1901);
   const sevenPacks = calculate([{ id: 'incense-10', quantity: 7 }]);
   assert.equal(sevenPacks.total, 905);
   assert.equal(calculate([{ id: 'incense-10', quantity: 10 }]).shipping, 65);
   const threshold = calculate([{ id: 'lotus-flow', quantity: 2 }]);
   assert.equal(threshold.subtotal, 1494);
   assert.equal(threshold.shipping, 65);
-  assert.equal(calculate([{ id: 'lotus-flow', quantity: 3 }]).shipping, 0);
+  assert.equal(calculate([{ id: 'lotus-flow', quantity: 3 }]).shipping, 65);
+  assert.equal(calculate([{ id: 'incense-10', quantity: 10 }]).shipping, 65);
   assert.equal(money(two.total), '1,289');
 });
 
@@ -143,7 +145,7 @@ test('two mini burners receive 10% off and two packs, while separate incense sta
 });
 
 test('every artwork colour has the owner-confirmed size and price', () => {
-  assert.equal(products.length, 25);
+  assert.equal(products.length, 32);
   for (const product of products.filter((p) => p.category !== 'incense')) {
     assert.ok(product.heightCm);
     assert.ok(product.colour);
@@ -317,11 +319,11 @@ test('compiled quote version disables the promotion and preserves individual pri
   assert.equal(terms.currency, 'EGP');
   assert.equal(terms.quantity, 'individual-items');
   assert.equal(terms.promotionEnabled, false);
-  assert.equal(terms.version, 5);
+  assert.equal(terms.version, 7);
   assert.equal(terms.b2g1, null);
   assert.equal(terms.paidSelection, 'product-at-individual-price');
   assert.equal(terms.freeSelection, 'disabled');
-  assert.deepEqual(terms.shipping, { fee: 65, freeAtSubtotal: 1500, afterDiscount: true });
+  assert.deepEqual(terms.shipping, { fee: 65, freeAtSubtotal: null });
   assert.deepEqual(terms.includedIncense, {
     id: 'incense-10',
     packsPerBurner: 1,

@@ -1,0 +1,9 @@
+# Approved free store upgrade — 2026-10-11
+
+Owner explicitly approved the reviewed application release, additive migration and confirmation/Slack activation. Existing direct Cloudflare Worker shop, Neon Free PostgreSQL, SMTP and authentication credentials preserved. Both existing Slack posting keys privately bound as encrypted Worker secrets. No card, billing, paid plan, trial or infrastructure replacement introduced.
+
+Published Worker 85367d19-25c2-466b-9f8c-29fd0877c62a after 93 automated tests, TypeScript and Vinext/Vite production build passed. Deploy generated dist/server/wrangler.json, built from root wrangler.jsonc. Initial production Slack test failed because workerd only accepts follow/manual redirects; manual plus non-2xx rejection preserves webhook security. Corrective deployment passed the actual private sandbox test and visible Slack arrival at 20:11:55 UTC. Existing fixed-owner SMTP test returned sent; no customer test email or fake order was sent.
+
+Final 37 live checks passed: public pages, health/database, private API denials/cache/index rules, authenticated Studio/CSV, gates, catalogue and full historical fingerprints. No old-order notification replay. Confirmation/status/shared tracking/live order Slack enabled; 100 rolling-day mail attempt cap. Low-stock Slack disabled to avoid a flood from 32 existing zero-stock entries. Policies and independent monitoring remain disabled; monitoring needs verified GitHub zero-spend allowance and private token. AI honestly rule-based; online payments unchanged/disabled.
+
+Rollback to Worker 0fc51150-9c63-4695-96f0-482923eab8b9 and disable new flags; preserve additive database and jobs. Do not restore the old snapshot over newer orders. Sustained load/CPU capacity, real-customer inbox delivery and actual production order webhook are unobserved. Owner must enter actual stock to open purchasing. Release details: docs/free-upgrade-release-review.md.

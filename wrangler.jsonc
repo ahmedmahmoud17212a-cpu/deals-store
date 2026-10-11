@@ -1,0 +1,38 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "shop",
+  "account_id": "14ba306dc2caf02c6e168f6fd64a4eb1",
+  "workers_dev": true,
+  "preview_urls": false,
+  "compatibility_date": "2026-10-10",
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "main": "cloudflare/app-worker.ts",
+  "vars": {
+    "APP_URL": "https://shop.deals-egypt.workers.dev",
+    "STORE_MODE": "live",
+    "DEALS_STORAGE": "postgres",
+    "DEALS_RUNTIME": "cloudflare",
+    "ONLINE_PAYMENTS_ENABLED": "false",
+    "CANCEL_EMAIL_ENABLED": "true",
+    "SUPPORT_AI_ENABLED": "false",
+    "UPGRADE_SCHEMA_ENABLED": "true",
+    "SHARED_TRACKING_ENABLED": "true",
+    "ORDER_EMAIL_ENABLED": "true",
+    "STATUS_EMAIL_ENABLED": "true",
+    "SMTP_BUDGET_ENABLED": "true",
+    "SMTP_DAILY_LIMIT": "100",
+    "SLACK_ORDERS_ENABLED": "true",
+    "LOW_STOCK_SLACK_ENABLED": "true",
+    "OWNER_ALERTS_ENABLED": "true",
+    "MONITORING_ENABLED": "true",
+    "POLICIES_APPROVED": "false"
+  },
+  "triggers": { "crons": ["*/15 * * * *"] },
+  "assets": {
+    "directory": "dist/client",
+    "not_found_handling": "none",
+    "binding": "ASSETS"
+  }
+}
