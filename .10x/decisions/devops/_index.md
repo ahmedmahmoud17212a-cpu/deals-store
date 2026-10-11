@@ -1,3 +1,5 @@
+- slack-channel-mentions: published owner-requested all-member new-order alerts; private live mention check and 99 tests pass.
+
 # devops
 
 - free-monitor-activation: GitHub Free allowance and $0 Stop usage verified; encrypted keys and monitor-only PR prepared, activation off pending approval.

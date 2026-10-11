@@ -1,3 +1,5 @@
+- slack-channel-mentions: published owner-requested all-member new-order alerts; private live mention check and 99 tests pass.
+
 # sde
 
 - slack-order-details: published full phone preview and order price/delivery/discount summary; 99 tests pass.

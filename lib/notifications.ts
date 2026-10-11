@@ -88,13 +88,15 @@ export function slackOrderMessage(order: Order, origin: string) {
   const sections = text.match(/[\s\S]{1,2900}/g) || [];
   return {
     // Slack uses this field in phone notifications and screen readers.
-    text: text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;'),
-    mrkdwn: false,
+    // Only the owner-approved static mention is interpreted; order text stays escaped.
+    text: '<!channel>\n' + text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;'),
+    mrkdwn: true,
     parse: 'none',
     link_names: false,
     unfurl_links: false,
     unfurl_media: false,
     blocks: [
+      { type: 'section', text: { type: 'mrkdwn', text: '<!channel> New customer order', verbatim: true } },
       ...sections.map(section => ({ type: 'section', text: { type: 'plain_text', text: section, emoji: false } })),
       {
         type: 'actions',
