@@ -2,6 +2,7 @@ import { cookies } from 'next/headers';
 import { randomBytes, createHmac, timingSafeEqual } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { digest, isDemo } from './store';
+import { safeErrorMessage } from './safe-errors';
 export async function ownerId(create = false) {
   const jar = await cookies();
   let token = jar.get('deals-visitor')?.value;
@@ -47,14 +48,10 @@ export async function readBody(request: Request) {
   return JSON.parse(Buffer.concat(chunks).toString('utf8'));
 }
 export function errorResponse(error: unknown, status = 400) {
-  const message =
-    error instanceof Error ? error.message : 'Something went wrong. Please try again.';
-  // Do not expose SQL connection strings, stack traces, or provider error payloads.
-  const safe =
-    /database|postgres|ECONN|ENOENT|syntax|password authentication|column|relation/i.test(message)
-      ? 'The shop is temporarily unavailable. Please try again later.'
-      : message;
-  return NextResponse.json({ error: safe }, { status });
+  return NextResponse.json({ error: safeErrorMessage(error) }, {
+    status: error instanceof Error && error.message.startsWith('Too many attempts.') ? 429 : status,
+    headers: { 'Cache-Control': 'no-store' },
+  });
 }
 export function signSession(value: string) {
   return createHmac('sha256', process.env.SESSION_SECRET!).update(value).digest('hex');

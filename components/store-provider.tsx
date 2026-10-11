@@ -1,4 +1,5 @@
 'use client';
+import { incenseGiftDetail } from '@/lib/incense-copy';
 import { isColourPreview, colourPreviewNote } from '@/lib/colour-previews';
 import { createContext, useContext, useEffect, useState, useRef, useCallback } from 'react';
 import Link from 'next/link';
@@ -810,7 +811,7 @@ function ProductDetail({ product: initial, close }: { product: Product; close: (
                 ? '١٠ قطع في العبوة · القطعة الفنية تباع منفصلة'
                 : '10 pieces per pack · artwork sold separately'
               : s.ar
-                ? 'عبوة بخور هدية · ١٠ قطع مع كل قطعة فنية'
+                ? incenseGiftDetail(true)
                 : 'Free incense pack · 10 pieces with every artwork'}
           </span>
         </div>

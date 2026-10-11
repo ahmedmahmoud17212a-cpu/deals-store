@@ -1,4 +1,5 @@
 'use client';
+import { incenseGiftCaption } from '@/lib/incense-copy';
 import { isColourPreview, colourPreviewLabel } from '@/lib/colour-previews';
 import { useCatalogue } from './store-provider';
 import { useState } from 'react';
@@ -754,7 +755,7 @@ function ProductCard({ product: initial, index }: { product: Product; index: num
           </p>
           {includesIncensePack(p) && (
             <small className="product-included">
-              {s.ar ? 'عبوة بخور هدية · ١٠ قطع' : 'Free incense pack · 10 cones'}
+              {incenseGiftCaption(s.ar)}
             </small>
           )}
           {p.offer && (
