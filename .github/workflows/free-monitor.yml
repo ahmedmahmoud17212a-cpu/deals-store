@@ -1,0 +1,27 @@
+name: Deals free read-only monitoring
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 * * * *'
+permissions:
+  contents: read
+  issues: write
+concurrency:
+  group: deals-read-only-monitor
+  cancel-in-progress: false
+jobs:
+  probe:
+    if: vars.MONITORING_ENABLED == 'true' && vars.ACTIONS_ZERO_SPEND_CONFIRMED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@v4
+      - name: Probe public pages without creating orders
+        run: node scripts/monitor.mjs
+        env:
+          MONITORING_ENABLED: ${{ vars.MONITORING_ENABLED }}
+          ACTIONS_ZERO_SPEND_CONFIRMED: ${{ vars.ACTIONS_ZERO_SPEND_CONFIRMED }}
+          MONITOR_ORIGIN: https://shop.deals-egypt.workers.dev
+          MONITOR_TOKEN: ${{ secrets.MONITOR_TOKEN }}
+          MONITOR_SLACK_WEBHOOK: ${{ secrets.MONITOR_SLACK_WEBHOOK }}
+          GITHUB_TOKEN: ${{ github.token }}
