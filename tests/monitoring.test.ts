@@ -159,6 +159,28 @@ test('monitor authorization is private, bounded, disabled by default and reports
       .success,
   );
 });
+
+test('failed external Slack alerts retry on the existing incident and successful delivery is deduplicated', async () => {
+  const env = { GITHUB_TOKEN: 'mock', GITHUB_REPOSITORY: 'owner/shop', MONITOR_SLACK_WEBHOOK: 'https://hooks.slack.com/services/T/B/mock' };
+  const report = { status: 'website_failure', checks: {} };
+  let issue = { title: '[Deals monitor] Confirmed website failure', number: 1, body: 'Confirmed issue.' };
+  let sends = 0, creates = 0;
+  const api = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    if (String(input).startsWith('https://hooks.slack.com/')) {
+      sends++;
+      return new Response(sends === 1 ? 'failed' : 'ok', { status: sends === 1 ? 503 : 200 });
+    }
+    if (init?.method === 'POST') { creates++; return Response.json(issue); }
+    if (init?.method === 'PATCH') { issue = { ...issue, ...JSON.parse(String(init.body)) }; return Response.json(issue); }
+    return Response.json([issue]);
+  }) as typeof fetch;
+  assert.equal(await updateIncident(report, env, api), 'alert_pending');
+  assert.equal(await updateIncident(report, env, api), 'unchanged');
+  assert.equal(await updateIncident(report, env, api), 'unchanged');
+  assert.equal(sends, 2);
+  assert.equal(creates, 0);
+  assert.match(issue.body, /deals-monitor-slack-delivered/);
+});
 test('private pages are never publicly cached or indexed; safe public metadata contains actual prices', () => {
   for (const path of [
     '/studio',

@@ -84,28 +84,37 @@ export async function updateIncident(report, env, transport = fetch) {
     }
     return 'healthy';
   }
-  if (previous) return 'unchanged';
   const body =
     report.status === 'website_failure'
       ? 'Two read-only probes confirmed a failed HTTP response, unexpected redirect, invalid certificate or unusable page. No customer order was created. Check the shop and private Studio.'
       : 'The monitoring runner could not verify availability. This is not a confirmed website outage. Check the probe network and monitoring configuration.';
-  const created = await call(root, { method: 'POST', body: JSON.stringify({ title, body }) });
-  if (!created.ok) return 'probe_failure';
+  let issue = previous;
+  if (!issue) {
+    const created = await call(root, { method: 'POST', body: JSON.stringify({ title, body }) });
+    if (!created.ok) return 'probe_failure';
+    issue = await created.json();
+  }
   // Optional private owner alert; no customer records, addresses, tokens or test orders.
-  if (
+  const deliveryMarker = '<!-- deals-monitor-slack-delivered -->';
+  if (!issue.body?.includes(deliveryMarker) &&
     /^https:\/\/hooks\.slack\.com\/services\/[A-Za-z0-9]+\/[A-Za-z0-9]+\/[A-Za-z0-9]+$/.test(
       env.MONITOR_SLACK_WEBHOOK || '',
     )
   ) {
-    await transport(env.MONITOR_SLACK_WEBHOOK, {
+    const sent = await transport(env.MONITOR_SLACK_WEBHOOK, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ text: title + '\n' + body }),
       redirect: 'error',
       signal: AbortSignal.timeout(8000),
-    }).catch(() => {});
+    }).catch(() => undefined);
+    if (!sent?.ok) return 'alert_pending';
+    const marked = await call(root + '/' + issue.number, {
+      method: 'PATCH', body: JSON.stringify({ body: (issue.body || body) + '\n\n' + deliveryMarker }),
+    });
+    if (!marked.ok) return 'alert_pending';
   }
-  return 'created';
+  return previous ? 'unchanged' : 'created';
 }
 export async function run(env = process.env) {
   if (env.MONITORING_ENABLED !== 'true' || env.ACTIONS_ZERO_SPEND_CONFIRMED !== 'true') {
@@ -116,13 +125,14 @@ export async function run(env = process.env) {
   const report = await probe(origin);
   console.log(JSON.stringify(report));
   if (env.MONITOR_TOKEN?.length >= 32) {
-    await fetch(new URL('/api/monitor', origin), {
+    const saved = await fetch(new URL('/api/monitor', origin), {
       method: 'POST',
       headers: { Authorization: 'Bearer ' + env.MONITOR_TOKEN, 'Content-Type': 'application/json' },
       body: JSON.stringify(report),
       redirect: 'error',
       signal: AbortSignal.timeout(10000),
-    }).catch(() => {});
+    }).catch(() => undefined);
+    console.log('Studio report: ' + (saved?.ok ? 'saved' : 'not saved; check monitoring configuration or connection'));
   }
   const incident = await updateIncident(report, env).catch(() => 'probe_failure');
   console.log('Incident state: ' + incident);

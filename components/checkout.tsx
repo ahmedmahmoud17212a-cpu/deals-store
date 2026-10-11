@@ -32,6 +32,12 @@ import {
 } from './store-provider';
 import { money } from '@/lib/catalog';
 import type { Order } from '@/lib/store';
+import {
+  CheckoutAttempt,
+  CheckoutRequestError,
+  checkoutErrorMessage,
+  sendCheckout,
+} from '@/lib/checkout-request';
 export type PublicOrder = Pick<
   Order,
   | 'id'
@@ -56,7 +62,7 @@ export function Checkout() {
     [step, setStep] = useState(1),
     [payment, setPayment] = useState<'cod' | 'card' | 'wallet'>('cod'),
     [busy, setBusy] = useState(false),
-    [error, setError] = useState(''),
+    [error, setError] = useState<string | CheckoutRequestError>(''),
     [quoteExpired, setQuoteExpired] = useState(false),
     [done, setDone] = useState<PublicOrder | null>(null),
     [token, setToken] = useState(''),
@@ -73,10 +79,8 @@ export function Checkout() {
     notes: '',
     gift: '',
   });
-  const key = useRef('');
-  useEffect(() => {
-    key.current = crypto.randomUUID();
-  }, []);
+  const attempt = useRef<CheckoutAttempt | null>(null);
+  const submitting = useRef(false);
   useEffect(() => {
     if (done) window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [done]);
@@ -105,28 +109,32 @@ export function Checkout() {
       setStep(2);
       return;
     }
-    if (busy || !totals) return;
+    if (submitting.current || !totals) return;
+    submitting.current = true;
     setBusy(true);
     try {
-      const r = await fetch('/api/orders', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          customer: { ...customer, gift: gift ? customer.gift : '' },
-          items: s.cart,
-          quoteVersion: s.quoteVersion,
-          payment,
-          language: s.ar ? 'ar' : 'en',
-          website,
-          idempotencyKey: key.current,
-        }),
-      });
-      const result = await r.json();
-      if (r.status === 409 && result.code === 'CATALOG_CHANGED') {
+      if (!attempt.current) {
+        let storage;
+        try {
+          storage = window.sessionStorage;
+        } catch {}
+        attempt.current = new CheckoutAttempt(storage);
+      }
+      const payload = {
+        customer: { ...customer, gift: gift ? customer.gift : '' },
+        items: s.cart,
+        quoteVersion: s.quoteVersion,
+        payment,
+        language: s.ar ? 'ar' : 'en',
+        website,
+      };
+      const idempotencyKey = await attempt.current.keyFor(JSON.stringify(payload));
+      const reply = await sendCheckout(JSON.stringify({ ...payload, idempotencyKey }));
+      if (reply.catalogChanged) {
         setQuoteExpired(true);
         return;
       }
-      if (!r.ok) throw new Error(result.error || 'Unable to place order.');
+      const { result } = reply;
       if (result.trackingToken) {
         try {
           sessionStorage.setItem('deals-track-' + result.order.id, result.trackingToken);
@@ -136,13 +144,15 @@ export function Checkout() {
         window.location.assign(result.redirect);
         return;
       }
+      attempt.current.complete();
       setDone(result.order);
       setToken(result.trackingToken || '');
       setSharedToken(result.sharedToken || '');
       s.clear();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Please try again.');
+      setError(e instanceof CheckoutRequestError ? e : new CheckoutRequestError('uncertain'));
     } finally {
+      submitting.current = false;
       setBusy(false);
     }
   }
@@ -470,7 +480,10 @@ export function Checkout() {
                   )}
                   {error && (
                     <div className="form-error" role="alert">
-                      {error}
+                      <p>{typeof error === 'string' ? error : checkoutErrorMessage(error, s.ar)}</p>
+                      <Link className="text-button" href="/orders">
+                        {s.ar ? 'مراجعة طلباتي' : 'Check My Orders'}
+                      </Link>
                     </div>
                   )}
                   <button

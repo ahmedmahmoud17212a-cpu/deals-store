@@ -3,6 +3,7 @@ const publicMessages =
 export function safeErrorMessage(error: unknown) {
   const message = error instanceof Error ? error.message : '';
   if (
+    message === 'An item is no longer available in that quantity. Review your bag and try again.' ||
     message === 'This design already has that colour and size. Edit its existing item.' ||
     message === 'An existing item cannot change between artwork and incense.' ||
     message === 'Artwork needs a design, colour and size.'

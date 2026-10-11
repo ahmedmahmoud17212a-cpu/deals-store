@@ -1,5 +1,7 @@
 # devops
 
+- free-monitor-activation: GitHub Free allowance and $0 Stop usage verified; encrypted keys and monitor-only PR prepared, activation off pending approval.
+
 - free-store-upgrade: approved deployment verified; owner SMTP/private Slack tests passed; unapproved policies and independent monitor off.
 
 - shop-management-release: completed implementation; local verification and authorized publication in progress.

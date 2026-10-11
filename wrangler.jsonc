@@ -24,9 +24,9 @@
     "SMTP_BUDGET_ENABLED": "true",
     "SMTP_DAILY_LIMIT": "100",
     "SLACK_ORDERS_ENABLED": "true",
-    "LOW_STOCK_SLACK_ENABLED": "false",
+    "LOW_STOCK_SLACK_ENABLED": "true",
     "OWNER_ALERTS_ENABLED": "true",
-    "MONITORING_ENABLED": "false",
+    "MONITORING_ENABLED": "true",
     "POLICIES_APPROVED": "false"
   },
   "triggers": { "crons": ["*/15 * * * *"] },

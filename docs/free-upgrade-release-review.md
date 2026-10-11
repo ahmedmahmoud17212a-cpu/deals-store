@@ -1,5 +1,7 @@
 # Deals upgrade: approved release verified
 
+2026-10-12 follow-up: checkout connection recovery and optional monitor/stock activation are prepared for a separate review, not yet deployed. Owner has since entered real stock; preserve it rather than comparing against the earlier zero-stock baseline. GitHub Free allowance and a hard $0 Actions spending stop are now verified. See `checkout-and-monitoring-review.md`; final policies remain private drafts pending factual business address.
+
 Published 2026-10-11 on `codex/deals-free-upgrade` after the owner's explicit response, “Yes, publish the reviewed upgrade.” Production runs Worker version `85367d19-25c2-466b-9f8c-29fd0877c62a` at https://shop.deals-egypt.workers.dev with private `/studio`. The approved additive migration preserved all seven legacy business-table fingerprints, five orders and 32 inventory records. Policy publication and independent monitoring remain off.
 
 ## Customer and owner changes

@@ -1,4 +1,8 @@
-# Current staged upgrade — 2026-10-11
+# Current follow-up — 2026-10-12
+
+Checkout recovery, independent free monitor and optional low-stock activation prepared; not deployed. 98 tests/TypeScript/build pass; local connection-loss browser test blocked every order submission and verified English/Arabic recovery. Original live network failure cause remains unconfirmed. GitHub Free allowance (0/2,000 minutes used) and existing $0 Stop usage verified. Private monitor-only PR #1 and encrypted GitHub keys prepared; activation variable false. Existing order email/status/Slack remain live. Owner entered stock in 32 variants; never reset it. Email-only return process chosen as delegated, final policy address missing so policy gate remains off. docs/checkout-and-monitoring-review.md contains review, limitations and rollback. Exclude unrelated next-env.d.ts and .vscode/launch.json.
+
+# Previous approved release — 2026-10-11
 
 All approved release stages published on codex/deals-free-upgrade after the owner's explicit approval. Final Worker 85367d19-25c2-466b-9f8c-29fd0877c62a. All 93 tests, TypeScript and Vinext/Vite build pass; 30 isolated HTTP checks and bilingual desktop/mobile popup verification passed. Final live verification passed 37 checks. Deployed fixed-owner SMTP accepted; private Slack sandbox delivered visibly after correcting the edge runtime's redirect compatibility. Existing secrets preserved and Slack keys encrypted in Worker.
 
