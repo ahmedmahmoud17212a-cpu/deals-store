@@ -1,3 +1,5 @@
 # Free store upgrade
 
 Phase: staged local implementation. Stage 0 inspection complete. Scope and stages supplied by owner; deployment requires explicit approval. First reproduce Arabic card-caption ambiguity; replace with words and protect with regression tests. Follow ADR 002. No production mutation. Tests cover existing checkout, inventory, private access and notification retries. Preserve unrelated next-env.d.ts and .vscode/launch.json changes.
+
+2026-10-11: stages 1–5 complete, stage 6 passes 92 tests/TypeScript/production build and 30 local HTTP checks. Both hosted snapshot and encrypted full dump restore preserve all seven legacy business-table fingerprints. The only real notification test was the separately authorized private Slack sandbox. Final review corrected the health failure path to remain strictly read-only. See docs/free-upgrade-release-review.md and QA/security reviews. Awaiting final owner approval before production migration/binding/deploy; policy and independent monitor gates remain off.

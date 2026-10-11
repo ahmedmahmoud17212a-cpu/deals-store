@@ -17,8 +17,8 @@ test('low stock warnings honour threshold without modifying stock or products',(
 });
 test('CSV and operation endpoints require owner authentication before private reads; sandbox test avoids live webhook',()=>{
   for(const path of ['app/api/studio/export/route.ts','app/api/studio/operations/route.ts']) {
-    const source=readFileSync(path,'utf8');assert.ok(source.indexOf('!await isAdmin()')<source.indexOf('try{'));
+    const source=readFileSync(path,'utf8');const auth=source.search(/!\s*\(?\s*await isAdmin\(\)/);const read=source.search(/try\s*\{/);assert.ok(auth>=0 && read>auth);
     assert.match(source,/no-store/);
   }
-  const service=readFileSync('lib/store-operations.ts','utf8');assert.match(service,/SLACK_TEST_WEBHOOK_URL===process.env.SLACK_WEBHOOK_URL/);assert.match(service,/ON CONFLICT\(event_key\) DO NOTHING/);
+  const service=readFileSync('lib/store-operations.ts','utf8');assert.match(service,/SLACK_TEST_WEBHOOK_URL\s*===\s*process.env.SLACK_WEBHOOK_URL/);assert.match(service,/ON CONFLICT\(event_key\) DO NOTHING/);
 });

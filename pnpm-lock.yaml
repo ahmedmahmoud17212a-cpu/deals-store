@@ -10,7 +10,7 @@ importers:
     dependencies:
       '@netlify/database':
         specifier: ^2.0.1
-        version: 2.0.1(postgres@3.4.9)
+        version: 2.0.1(@electric-sql/pglite@0.5.8)(postgres@3.4.9)
       '@vinext/cloudflare':
         specifier: latest
         version: 1.1.0(662798f06ca3a62a339b7f96c57414e5)
@@ -45,6 +45,9 @@ importers:
       '@cloudflare/vite-plugin':
         specifier: '1'
         version: 1.63.1(@types/node@24.19.1)(vite@8.3.4(@types/node@24.19.1)(esbuild@0.28.2)(terser@5.51.2)(tsx@4.23.15))(wrangler@4.149.0(@types/node@24.19.1))
+      '@electric-sql/pglite':
+        specifier: 0.5.8
+        version: 0.5.8
       '@netlify/functions':
         specifier: ^6.0.2
         version: 6.0.2
@@ -141,6 +144,9 @@ packages:
   '@cspotcode/source-map-support@0.8.1':
     resolution: {integrity: sha512-IchNf6dN4tHoMFIn/7OE8LWZ19Y6q/67Bmf6vnGREv8RSbBVb9LPJxEcnwrcwX6ixSvaiGoomAUvu4YSxXrVgw==}
     engines: {node: '>=12'}
+
+  '@electric-sql/pglite@0.5.8':
+    resolution: {integrity: sha512-n9tsbUOhwx2epK1V0ZG9Ar4SHWUju04dhmzZXiSBXwBoleOvIfals33NAaWgagQVAL4Rbvx/Ptsu3P+pA09f6Q==}
 
   '@emnapi/runtime@1.11.3':
     resolution: {integrity: sha512-Xz4Tpyki7XyrpbUK1jR1AhdAdaXyhhY4lZ3neLodmhpuWfy2PAQN5B46sAiU4liOXGLkHypn/qU+jvfWSCYYLA==}
@@ -1777,6 +1783,8 @@ snapshots:
     dependencies:
       '@jridgewell/trace-mapping': 0.3.9
 
+  '@electric-sql/pglite@0.5.8': {}
+
   '@emnapi/runtime@1.11.3':
     dependencies:
       tslib: 2.8.1
@@ -1992,12 +2000,12 @@ snapshots:
 
   '@neondatabase/serverless@1.2.0': {}
 
-  '@netlify/database@2.0.1(postgres@3.4.9)':
+  '@netlify/database@2.0.1(@electric-sql/pglite@0.5.8)(postgres@3.4.9)':
     dependencies:
       '@neondatabase/serverless': 1.2.0
       '@netlify/runtime-utils': 3.0.0
       pg: 8.23.1
-      waddler: 0.1.1(@neondatabase/serverless@1.2.0)(pg@8.23.1)(postgres@3.4.9)
+      waddler: 0.1.1(@electric-sql/pglite@0.5.8)(@neondatabase/serverless@1.2.0)(pg@8.23.1)(postgres@3.4.9)
       ws: 8.22.0
     transitivePeerDependencies:
       - '@clickhouse/client'
@@ -2948,8 +2956,9 @@ snapshots:
     optionalDependencies:
       vite: 8.3.4(@types/node@24.19.1)(esbuild@0.28.2)(terser@5.51.2)(tsx@4.23.15)
 
-  waddler@0.1.1(@neondatabase/serverless@1.2.0)(pg@8.23.1)(postgres@3.4.9):
+  waddler@0.1.1(@electric-sql/pglite@0.5.8)(@neondatabase/serverless@1.2.0)(pg@8.23.1)(postgres@3.4.9):
     optionalDependencies:
+      '@electric-sql/pglite': 0.5.8
       '@neondatabase/serverless': 1.2.0
       pg: 8.23.1
       postgres: 3.4.9

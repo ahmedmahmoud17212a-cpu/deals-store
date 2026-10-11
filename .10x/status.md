@@ -1,4 +1,12 @@
-# Current release — 2026-10-10
+# Current staged upgrade — 2026-10-11
+
+Stages 1–5 implemented on codex/deals-free-upgrade; Stage 6 verification passed: 92 tests, TypeScript, Vinext/Vite build and 30 isolated HTTP checks. Bilingual bag popup verified on desktop/mobile. The authorized Slack sandbox test was delivered; live-channel keys remain protected outside Git pending binding.
+
+Neon Free production snapshot and encrypted full PostgreSQL 18.6 dump both restored into isolated test destinations. All seven legacy business-table fingerprints, five orders and 32 inventory rows were preserved, with migration run twice on each copy. Production has not been migrated or deployed. Fresh live read-only Studio/home checks pass; current Worker remains 0fc51150-9c63-4695-96f0-482923eab8b9 and SMTP remains configured.
+
+Stage 7 is awaiting explicit approval under the latest user instructions. Review: docs/free-upgrade-release-review.md. Policies remain unapproved drafts; independent monitoring awaits free allowance/zero-spend verification; automatic new customer email/live Slack delivery awaits upgraded Worker activation and verification. No paid service, fake live order or customer test mail was introduced. Preserve unrelated next-env.d.ts and .vscode/launch.json.
+
+# Previous published release — 2026-10-10
 
 Add item visibility fixed and published. The editor opens/focuses immediately; Close editor restores the list and Edit name & price retains saved fields. New-design persistence with a selected photo and initial stock passed isolated local integration. No fake production item was saved.
 

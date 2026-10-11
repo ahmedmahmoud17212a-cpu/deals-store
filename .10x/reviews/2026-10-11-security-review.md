@@ -1,0 +1,9 @@
+# Scoped free upgrade security review — 2026-10-11
+
+Reviewed anonymous checkout/sharing/support boundaries, private Studio/export/integration controls, public health/SEO, SMTP/Slack content and transactional delivery jobs. No blocking defect identified in the scoped final review after correcting the health endpoint: its failure path no longer writes incident records.
+
+Shared links use independent unpredictable tokens, hashed verification and authenticated encrypted storage bound to the order. Public summaries exclude contacts, addresses, owner/private keys, notes and cancellation authority. Regeneration/revocation preserve legacy owner tracking. Private endpoints require admin authorization; writes verify Origin and bounded bodies. CSV escapes formula prefixes. Public provider errors are sanitized. Sensitive pages/APIs use no-store/noindex/referrer protection. Read-only health returns only ok and never starts write transactions.
+
+Notification jobs persist transactionally with unique event keys, bounded leases/retries and fixed approved transports. SMTP has one validated recipient, no CC/BCC, required TLS, no URL/file access or raw provider logging. Slack plain-text blocks avoid mentions/markup; payloads omit customer contacts/addresses. Webhook credentials are protected outside Git. A check of 308 nonignored source paths found no known production database/admin/session secrets or private PEM keys; encrypted backup and test output paths are excluded.
+
+Residuals: shared-link holders can see the permitted order summary by design. Provider acceptance followed by a database acknowledgement failure can cause a duplicate delivery; exactly-once external delivery is not promised. Broad dependency/penetration/load audit was not performed. Free service exhaustion can interrupt the store. Policies and independent monitoring remain gated, and no production secrets were replaced. Latest user request requires explicit final deployment approval.

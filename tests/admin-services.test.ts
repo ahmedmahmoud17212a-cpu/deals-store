@@ -112,7 +112,7 @@ test('Studio email tests require admin ownership and same origin, and never muta
   const checked=await call('studio','PATCH',{action:'email-test',to:'attacker@example.com'},'a',true);
   assert.equal(checked.status,409);
   assert.deepEqual(checked.body,{ok:false,emailTest:'not_configured'});
-  assert.equal((await call('studio','PATCH',{action:'email-test'},'a',true)).status,400);
+  assert.equal((await call('studio','PATCH',{action:'email-test'},'a',true)).status,429);
   const after=await local(d=>structuredClone({orders:d.orders,inventory:d.inventory}));
   assert.deepEqual(after,before);
 `,
