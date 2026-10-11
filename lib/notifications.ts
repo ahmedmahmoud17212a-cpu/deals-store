@@ -112,7 +112,8 @@ export async function deliverSlack(
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
-      redirect: 'error',
+      // Workers supports manual redirects; reject 3xx below without forwarding the webhook.
+      redirect: 'manual',
       signal: AbortSignal.timeout(8000),
     });
     if (response.status === 429) {

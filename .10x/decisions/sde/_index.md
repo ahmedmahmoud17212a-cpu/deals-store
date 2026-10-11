@@ -1,5 +1,7 @@
 # sde
 
+- free-store-upgrade: approved release verified; 93 tests, bilingual offer and bag popup, durable order features and gated policies/monitor.
+
 - shop-management-release: completed implementation; local verification and authorized publication in progress.
 - complete-product-photos: expanded from 47 to all 74 supplied originals.
 

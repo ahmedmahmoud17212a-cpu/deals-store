@@ -153,8 +153,9 @@ test('Slack payload contains only permitted order facts and validates server URL
   assert.match(text, /plain_text/);
   assert.match(text, /Cash on delivery/);
   let calls = 0;
-  const transport = (async () => {
+  const transport = (async (_input, init) => {
     calls++;
+    assert.equal(init?.redirect, 'manual');
     return new Response('ok');
   }) as typeof fetch;
   assert.equal(
@@ -168,6 +169,19 @@ test('Slack payload contains only permitted order facts and validates server URL
   const limited = (async () =>
     new Response('', { status: 429, headers: { 'retry-after': '3600' } })) as typeof fetch;
   assert.deepEqual(await deliverSlack({}, env, limited), { status: 'deferred', retryAfter: 3600 });
+});
+test('Slack refuses redirects without forwarding the private webhook payload', async () => {
+  let calls = 0;
+  const redirecting = (async (_input, init) => {
+    calls++;
+    assert.equal(init?.redirect, 'manual');
+    return new Response('ok', {
+      status: 302,
+      headers: { location: 'https://example.com/untrusted' },
+    });
+  }) as typeof fetch;
+  assert.equal((await deliverSlack({ text: 'private alert' }, env, redirecting)).status, 'failed');
+  assert.equal(calls, 1);
 });
 function mockQueue(job: unknown, allowed = true) {
   const calls: { q: string; v: unknown[] }[] = [];

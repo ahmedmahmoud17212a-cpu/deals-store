@@ -1,10 +1,10 @@
 # Current staged upgrade — 2026-10-11
 
-Stages 1–5 implemented on codex/deals-free-upgrade; Stage 6 verification passed: 92 tests, TypeScript, Vinext/Vite build and 30 isolated HTTP checks. Bilingual bag popup verified on desktop/mobile. The authorized Slack sandbox test was delivered; live-channel keys remain protected outside Git pending binding.
+All approved release stages published on codex/deals-free-upgrade after the owner's explicit approval. Final Worker 85367d19-25c2-466b-9f8c-29fd0877c62a. All 93 tests, TypeScript and Vinext/Vite build pass; 30 isolated HTTP checks and bilingual desktop/mobile popup verification passed. Final live verification passed 37 checks. Deployed fixed-owner SMTP accepted; private Slack sandbox delivered visibly after correcting the edge runtime's redirect compatibility. Existing secrets preserved and Slack keys encrypted in Worker.
 
-Neon Free production snapshot and encrypted full PostgreSQL 18.6 dump both restored into isolated test destinations. All seven legacy business-table fingerprints, five orders and 32 inventory rows were preserved, with migration run twice on each copy. Production has not been migrated or deployed. Fresh live read-only Studio/home checks pass; current Worker remains 0fc51150-9c63-4695-96f0-482923eab8b9 and SMTP remains configured.
+Neon Free production snapshot and encrypted full PostgreSQL 18.6 dump both restored into isolated test destinations. Migration ran twice on each copy. Approved production additive migration completed at 19:59:59 UTC; all seven legacy business-table fingerprints, five orders and 32 inventory rows unchanged before/after migration and after deployment. Historical orders were not replayed.
 
-Stage 7 is awaiting explicit approval under the latest user instructions. Review: docs/free-upgrade-release-review.md. Policies remain unapproved drafts; independent monitoring awaits free allowance/zero-spend verification; automatic new customer email/live Slack delivery awaits upgraded Worker activation and verification. No paid service, fake live order or customer test mail was introduced. Preserve unrelated next-env.d.ts and .vscode/launch.json.
+Confirmation/status email, new-order Slack and shared tracking enabled. Actual genuine customer delivery remains unobserved because no fake order or customer test mail was created; transport and local transactional/mocked flows passed. All stock remains zero until owner enters real quantities. Policies remain unapproved drafts; independent monitoring awaits free allowance/zero-spend verification. No paid service introduced. Review/rollback: docs/free-upgrade-release-review.md. Preserve unrelated next-env.d.ts and .vscode/launch.json.
 
 # Previous published release — 2026-10-10
 

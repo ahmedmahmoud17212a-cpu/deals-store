@@ -1,14 +1,14 @@
-# Deals upgrade: release awaiting approval
+# Deals upgrade: approved release verified
 
-Prepared 2026-10-11 on `codex/deals-free-upgrade`. This review covers the existing store at https://shop.deals-egypt.workers.dev and its private `/studio`. Production still runs Worker version `0fc51150-9c63-4695-96f0-482923eab8b9`. No upgrade migration or deployment has been performed. The latest owner request explicitly requires final approval before publication.
+Published 2026-10-11 on `codex/deals-free-upgrade` after the owner's explicit response, “Yes, publish the reviewed upgrade.” Production runs Worker version `85367d19-25c2-466b-9f8c-29fd0877c62a` at https://shop.deals-egypt.workers.dev with private `/studio`. The approved additive migration preserved all seven legacy business-table fingerprints, five orders and 32 inventory records. Policy publication and independent monitoring remain off.
 
 ## Customer and owner changes
 
 | Requested feature | Prepared behavior and verification boundary |
 | --- | --- |
 | 1. Shareable tracking | Independent 256-bit read-only links; copy/WhatsApp sharing; revoke/regenerate; bilingual mobile summary. Shared responses exclude contact details, addresses, private notes and cancellation rights. Existing tracking codes remain valid. Local HTTP and SQL tests passed. |
-| 2. Confirmation emails | Bilingual branded HTML/text with variants, quantities, totals, discounts, delivery, payment and secure tracking. Transactional durable jobs, stable message IDs, bounded retries and Studio delivery states. Mock delivery passed; upgraded Worker delivery awaits release verification. |
-| 3. Slack orders | Privacy-safe notifications for genuinely persisted new orders. Live channel app permission verified; separate private sandbox received the actual application's labelled connection test. Posting keys are encrypted outside Git and not yet bound to the upgraded Worker. No fake live order was posted. |
+| 2. Confirmation emails | Bilingual branded HTML/text with variants, quantities, totals, discounts, delivery, payment and secure tracking. Transactional durable jobs, stable message IDs, bounded retries and Studio delivery states. Enabled; mock order delivery and an actual deployed fixed-owner SMTP test passed. No test email was sent to a customer; genuine customer confirmation remains unobserved. |
+| 3. Slack orders | Privacy-safe notifications for genuinely persisted new orders. Live channel app permission verified; both posting keys bound as encrypted Worker secrets. The deployed application's labelled private sandbox test returned sent and arrived visibly at 20:11:55 UTC. Enabled for future orders; no fake/live-channel test order was posted. |
 | 4. Support assistant | Floating bilingual assistant reads public catalogue and stock. Honestly labelled rule-based, with limits and human handoff. No paid AI or SMS. |
 | 5–7. Policies | Bilingual terms, privacy and returns drafts with footer/checkout/help links. Final policy publication remains disabled; address, return pickup and refund method need owner approval. Existing records are retained, with lawful-request wording rather than an unconditional refusal to delete. |
 | 8. AI captions | Ordinary “Made with AI” UI captions removed. Necessary disclosure of generated finish previews and image metadata retained. |
@@ -16,7 +16,7 @@ Prepared 2026-10-11 on `codex/deals-free-upgrade`. This review covers the existi
 | 10. Low stock | Owner-configurable threshold and variant/quantity warnings; optional deduplicated Slack episodes. No stock alteration. Keep optional Slack stock alerts off initially to avoid flooding from the existing zero-stock records. |
 | 11. Abuse protection | Bounded input/body validation, same-Origin writes, hashed limits, honeypot and transactional idempotency. Duplicate submissions and oversell rollback tested. No paid CAPTCHA. |
 | 12. Studio | Existing catalogue/order/support tools preserved; integration and delivery states, stock threshold controls, private exports and incident summaries added. |
-| 13. Safe release | Separate stage commits, automated tests, isolated HTTP/UI tests and hosted restoration checks. Deployment requires approval. |
+| 13. Safe release | Separate stage commits, automated tests, isolated HTTP/UI tests and hosted restoration checks. Explicit approval obtained before the additive migration, secret binding and deployment. |
 | 14. Arabic incense fix | One free pack containing ten cones per artwork, never 100 cones or ten packs. Cards, details, bag, checkout, assistant and confirmation templates covered by bilingual regression tests. Prices, stock and offer rules unchanged. |
 | 15. Status updates | Tracking reads saved current status. Genuine processing/shipped/delivered changes enqueue status emails; existing cancellation notices remain supported. No guaranteed delivery dates. |
 | 16. Export and backup | Authenticated, uncached CSV export with spreadsheet-formula escaping. Full encrypted PostgreSQL backup and separate Neon snapshot both restored successfully. CSV is not a full backup. |
@@ -27,13 +27,14 @@ Prepared 2026-10-11 on `codex/deals-free-upgrade`. This review covers the existi
 
 ## Verification results
 
-- 92 automated tests passed, zero failed/skipped. Coverage includes discounts, transactional stock/order persistence, retries, notification deduplication, shared-link privacy/revocation, SQL migrations, bilingual content, Studio access/export, chatbot, monitoring failure classification and the no-write health-check failure path.
+- 93 automated tests passed, zero failed/skipped. Coverage includes discounts, transactional stock/order persistence, retries, notification deduplication, shared-link privacy/revocation, SQL migrations, bilingual content, Studio access/export, chatbot, monitoring failure classification, the no-write health-check failure path and rejected Slack redirects.
 - TypeScript and the final Vinext/Vite production build passed after the health-check correction. Results are retained in the ignored local `test-results` directory.
 - Thirty isolated local HTTP checks passed, including checkout, EGP 65 delivery, the existing 10% offer on two paid artworks, order persistence, duplicate handling and sharing privacy. Test orders were created/cancelled only in the local demo.
 - Desktop English and Arabic 390×844 bag popup screenshots verified. Full assistive-technology testing and broad device coverage remain untested.
-- Fresh read-only live verification: homepage 200, unauthenticated Studio API 401, Secure/HttpOnly admin session; five existing orders, 32 products and 32 inventory rows; existing Gmail email configuration remains present. No customer email or production order was created.
+- Final live verification at 20:11 UTC passed 37 checks: homepage, Studio, checkout, help, product page, robots/sitemap; private cache/index headers; anonymous API denials; Secure/HttpOnly login; private CSV; expected integration gates; database health; five existing orders, 32 products and 32 inventory rows. Every historical business fingerprint remains unchanged and notification_jobs is empty: historical orders were not replayed. No customer email or production order was created.
 - Neon snapshot and full pg_dump restores matched every legacy business-table fingerprint. The migration ran twice on each isolated restore; five orders and 32 inventory records remained intact. See `backup-and-recovery.md` for protected recovery evidence and limitations.
-- Slack sandbox test returned sent and was confirmed in its private channel. Automatic live-channel orders and new customer email templates are implemented but not activated, and must not yet be described as fully working in production.
+- Confirmation/status emails and live-channel Slack notifications are activated. The actual deployed fixed-owner SMTP test returned sent; the deployed private Slack test returned sent and was confirmed in its channel. No genuine new customer order was created for testing, so its full live delivery path remains unobserved; local transactional/mocked integration tests cover that path.
+- Initial deployed Slack delivery failed because Workers rejects redirect:error. Changed to redirect:manual, retaining rejection of all 3xx without forwarding payloads; regression, TypeScript and production build passed before the corrective deployment. Cloudflare's primary runtime source confirms this restriction: https://github.com/cloudflare/workerd/blob/main/src/workerd/api/http.c%2B%2B . Final delivery passed; SMTP and data were unaffected.
 - No paid plan, paid API, payment card, trial, top-up or additional paid storage was activated.
 
 ## External services and free boundaries
@@ -42,10 +43,10 @@ Limits rechecked from provider documentation on 2026-10-11. Sources and exact se
 
 | Provider | Configuration/test status | Ongoing free limits and exhaustion behavior |
 | --- | --- | --- |
-| Cloudflare Workers | Existing direct live Worker; read-only checks passed. Upgrade not deployed. | Free: 100,000 requests/day, 10 ms CPU/invocation. Quota errors stop work; no paid upgrade enabled. CPU capacity must be observed after release. |
-| Neon PostgreSQL | Existing Free project; real snapshot/dump restoration tested. Production migration pending. | 100 CU-hours/project/month, 5 GB public transfer/month, 1 GB PostgreSQL storage/project, ten branches, six-hour restore history, one manual snapshot. Compute/transfer exhaustion suspends compute; storage-growing operations fail at the cap. No data is automatically deleted by these limits. Use a conservative 0.5 GB operating budget. |
-| Gmail SMTP | Existing approved Deals support sender configured in Worker; prior fixed-owner delivery was received. New confirmation/status templates tested with mocks; release integration verification pending. | Consumer Gmail's documented sending restriction can occur above 500/day and other anti-abuse limits can apply. Website cap: 100 attempts/rolling 24h, including cancellation, tests and retries. Jobs defer at the cap; five delivery failures become a visible failed job. Inbox placement is not guaranteed. |
-| Slack Incoming Webhooks | Minimal app authorized for #deals-orders and separate private sandbox; real sandbox delivery verified. Keys protected but Worker binding pending. | One request/second; honor 429 Retry-After. Durable jobs defer/retry and display failure after five failed attempts. Free history shows 90 days; Slack deletes data older than one year. Slack is not a backup. |
+| Cloudflare Workers | Existing direct live Worker; approved release deployed and live checks passed. | Free: 100,000 requests/day, 10 ms CPU/invocation. Quota errors stop work; no paid upgrade enabled. Sustained CPU capacity remains untested. |
+| Neon PostgreSQL | Existing Free project; real snapshot/dump restoration tested; approved additive production migration preserved historical data. | 100 CU-hours/project/month, 5 GB public transfer/month, 1 GB PostgreSQL storage/project, ten branches, six-hour restore history, one manual snapshot. Compute/transfer exhaustion suspends compute; storage-growing operations fail at the cap. No data is automatically deleted by these limits. Use a conservative 0.5 GB operating budget. |
+| Gmail SMTP | Existing approved Deals support sender preserved. Deployed fixed-owner SMTP acceptance passed; order/status templates tested with mocks and enabled. Genuine new-customer inbox delivery remains unobserved. | Consumer Gmail's documented sending restriction can occur above 500/day and other anti-abuse limits can apply. Website cap: 100 attempts/rolling 24h, including cancellation, tests and retries. Jobs defer at the cap; five delivery failures become a visible failed job. Inbox placement is not guaranteed. |
+| Slack Incoming Webhooks | Minimal app authorized for #deals-orders and separate private sandbox; encrypted Worker keys configured. Deployed sandbox delivery passed and visibly arrived. Future genuine order alerts enabled; no live-channel fake-order test. | One request/second; honor 429 Retry-After. Durable jobs defer/retry and display failure after five failed attempts. Free history shows 90 days; Slack deletes data older than one year. Slack is not a backup. |
 | GitHub Actions monitor | Code and mock tests complete; scheduling inactive. Account eligibility/spend-stop not yet verified. | Standard public runners free; private GitHub Free includes 2,000 shared monthly minutes. Hourly two-minute limit totals at most 1,488 scheduled minutes in 31 days, plus manual runs. Keep disabled without a verified hard zero-charge stop and sufficient allowance. |
 | AI/SMS | No provider configured or billed. | Useful rule-based assistant requires no model API. SMS not activated. |
 
@@ -65,11 +66,11 @@ The actual Git stage diffs are the authoritative changed-file lists. Unrelated `
 
 ## Migration and environment configuration
 
-After approval, apply only `database/migrations/20261011-free-upgrade.sql` inside one transaction, with a short lock/statement timeout and preservation checks. It adds notification jobs, email allowance reservations, send slots, stock/settings/incident/monitor tables and a timestamp/index on request limits. No business tables are reseeded or reset. Request-limit ALTER TABLE needs a brief lock; deploy during low activity.
+Applied `database/migrations/20261011-free-upgrade.sql` at 19:59:59 UTC inside one transaction with 5-second lock/30-second statement timeouts and before/after preservation checks. It adds notification jobs, email allowance reservations, send slots, stock/settings/incident/monitor tables and a timestamp/index on request limits. No business tables were reseeded or reset. All legacy business fingerprints matched the verified backup.
 
 Retain existing `DATABASE_URL`, `ADMIN_PASSWORD`, `SESSION_SECRET`, `SMTP_USER`, `SMTP_PASSWORD`, `APP_URL`, storage/runtime/live-mode values and cancellation configuration. Never replace them with local preview values.
 
-Proposed activation:
+Published activation:
 
 ```text
 UPGRADE_SCHEMA_ENABLED=true
@@ -87,7 +88,7 @@ SUPPORT_AI_ENABLED=false
 ONLINE_PAYMENTS_ENABLED=false
 ```
 
-Privately add `SLACK_WEBHOOK_URL` and `SLACK_TEST_WEBHOOK_URL` as Worker secrets from the protected local keys; never print them or store them in source. Monitoring later needs a privately generated `MONITOR_TOKEN` in Worker/GitHub and the GitHub variables `MONITORING_ENABLED` and `ACTIONS_ZERO_SPEND_CONFIRMED`. These remain off until separate free-allowance verification.
+`SLACK_WEBHOOK_URL` and `SLACK_TEST_WEBHOOK_URL` were privately bound as encrypted Worker secrets from the protected local keys; neither was printed or stored in source. Existing authentication, database and SMTP secrets were preserved. Monitoring later needs a privately generated `MONITOR_TOKEN` in Worker/GitHub and the GitHub variables `MONITORING_ENABLED` and `ACTIONS_ZERO_SPEND_CONFIRMED`. These remain off until separate free-allowance verification.
 
 Build with the repository's `build:vinext` command after setting approved non-secret flags, then deploy **generated** `dist/server/wrangler.json` using `deploy:vinext`. Root `wrangler.jsonc` supplies source configuration; do not deploy its virtual Vinext imports directly. Binding new secrets can itself create a Worker version, so it is part of the approved production release.
 
@@ -101,12 +102,19 @@ Before changing production, refresh the private preservation baseline and backup
 
 Rollback: restore known-good Worker version `0fc51150-9c63-4695-96f0-482923eab8b9` through Cloudflare deployment history and disable new feature flags. Retain additive tables and jobs; dropping them would lose audit history. Database restoration is a separate incident decision, preferably onto another branch with reconciliation of newer orders. Never overwrite production with the pre-upgrade snapshot as an ordinary rollback, and never run `db:setup`/seed/reset scripts.
 
-Approve the staged application release independently of the unapproved final policies and inactive independent monitor. Those remain gated in this proposed release.
+The approved application release is independent of the unapproved final policies and inactive independent monitor. Those remain gated. All actual inventory quantities remain zero and require owner entry before customers can place stock-reserving orders.
 
 ## Exact staged file list
 
 - .10x/adrs/002-free-store-upgrade.md
+- .10x/decisions/dba/free-store-upgrade.md
+- .10x/decisions/dba/_index.md
+- .10x/decisions/devops/free-store-upgrade.md
+- .10x/decisions/devops/_index.md
 - .10x/decisions/sde/free-store-upgrade.md
+- .10x/decisions/sde/_index.md
+- .10x/decisions/qa/_index.md
+- .10x/handoff.md
 - .10x/reviews/2026-10-11-qa-report.md
 - .10x/reviews/2026-10-11-security-review.md
 - .10x/status.md
@@ -178,6 +186,7 @@ Approve the staged application release independently of the unapproved final pol
 - lib/validation.ts
 - package.json
 - pnpm-lock.yaml
+- wrangler.jsonc
 - scripts/monitor.mjs
 - scripts/verify-local-upgrade.mjs
 - tests/admin-services.test.ts

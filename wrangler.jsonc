@@ -16,7 +16,18 @@
     "DEALS_RUNTIME": "cloudflare",
     "ONLINE_PAYMENTS_ENABLED": "false",
     "CANCEL_EMAIL_ENABLED": "true",
-    "SUPPORT_AI_ENABLED": "false"
+    "SUPPORT_AI_ENABLED": "false",
+    "UPGRADE_SCHEMA_ENABLED": "true",
+    "SHARED_TRACKING_ENABLED": "true",
+    "ORDER_EMAIL_ENABLED": "true",
+    "STATUS_EMAIL_ENABLED": "true",
+    "SMTP_BUDGET_ENABLED": "true",
+    "SMTP_DAILY_LIMIT": "100",
+    "SLACK_ORDERS_ENABLED": "true",
+    "LOW_STOCK_SLACK_ENABLED": "false",
+    "OWNER_ALERTS_ENABLED": "true",
+    "MONITORING_ENABLED": "false",
+    "POLICIES_APPROVED": "false"
   },
   "triggers": { "crons": ["*/15 * * * *"] },
   "assets": {

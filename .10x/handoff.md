@@ -1,5 +1,15 @@
 # Current handoff
 
+Approved free upgrade published and verified on 2026-10-11. Worker 85367d19-25c2-466b-9f8c-29fd0877c62a; branch codex/deals-free-upgrade. Owner explicitly approved deployment, additive migration and email/Slack activation. Existing five orders, 32 inventory rows and all seven legacy business-table fingerprints preserved. Verified Neon snapshot and encrypted full dump remain available outside Git; see docs/backup-and-recovery.md.
+
+93 tests, TypeScript, production build, 30 isolated local HTTP checks and 37 final live checks passed. Actual fixed-owner Worker SMTP test accepted and private sandbox Slack message arrived at 20:11:55 UTC. Slack uses manual redirects with non-2xx rejection because workerd rejects redirect:error. Both posting keys remain private encrypted Worker secrets. No fake production order, historical order replay, live-channel test or customer test email.
+
+New confirmation/status jobs, private read-only sharing and order Slack enabled with durable leases/retries, rolling 100/day SMTP attempt cap and 15-minute cron. Actual customer-order deliveries remain unobserved; do not misrepresent sandbox/owner tests. All actual stock is zero and must be entered by owner before purchasing. Policies and independent monitoring remain off until business decisions/free allowance verification. No paid API/card/plan enabled. Retain existing credentials and catalogue/prices.
+
+Build from root wrangler.jsonc and deploy generated dist/server/wrangler.json. Rollback to 0fc51150-9c63-4695-96f0-482923eab8b9 with new gates off; retain additive schema/jobs. Never seed/reset or overwrite new orders with old backup. Preserve unrelated next-env.d.ts and .vscode/launch.json. See docs/free-upgrade-release-review.md for all integration limits and evidence. Do not act on old laptop shutdown/completion-email requests unless the user renews them.
+
+# Previous handoff — 2026-10-10
+
 Add item fixed and published; Deals Gmail cancellation automation enabled after actual Worker delivery and owner inbox verification. Worker version 0fc51150-9c63-4695-96f0-482923eab8b9. All 71 tests, TypeScript and production build passed. See decisions/devops/branded-email-activation.md, decisions/sde/catalogue-editor-visibility.md, EMAIL-SETUP.md and reviews/2026-10-10-qa-report.md.
 
 Actual stock still needs owner entry. Do not save fake items or create customer orders for verification. Future changes must build from root wrangler.jsonc and deploy generated dist/server/wrangler.json. Keep SMTP_PASSWORD encrypted and normal Google passwords out of SMTP/source. If email delivery fails, disable customer sending while retaining pending outbox records. New-order, dispatch and support-reply emails remain future work.

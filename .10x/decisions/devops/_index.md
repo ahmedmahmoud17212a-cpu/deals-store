@@ -1,5 +1,7 @@
 # devops
 
+- free-store-upgrade: approved deployment verified; owner SMTP/private Slack tests passed; unapproved policies and independent monitor off.
+
 - shop-management-release: completed implementation; local verification and authorized publication in progress.
 - complete-product-photos: expanded from 47 to all 74 supplied originals.
 
