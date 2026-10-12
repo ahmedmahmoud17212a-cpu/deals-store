@@ -1,0 +1,3 @@
+# Arabic incense words verification
+
+Scope: customer-visible ten-piece Arabic pack labels. Risk: confusion between pack count and cone count or accidentally changing commerce calculations. Existing commerce and email tests cover pack quantities, prices, gifts and translated messages. Added regression checks the actual Arabic product name and calculated line, unchanged English name, two-pack quantity and EGP 240 line price, and the three customer UI sources for numeric pack-label regressions. 100 tests pass; TypeScript and production build pass; secret scan clean. Live pre-change bag shows the exact targeted label. Post-deployment browser proof and catalogue/stock comparison are required. No test order or customer notification is created.

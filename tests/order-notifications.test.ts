@@ -107,7 +107,7 @@ test('confirmation and status messages use snapshots, correct gift packs, biling
   assert.equal(en.disableUrlAccess, true);
   const ar = orderEmailMessage({ ...snapshot, language: 'ar' }, 'test-shipped', 'shipped', env);
   assert.match(String(ar.html), /lang="ar" dir="rtl"/);
-  assert.match(String(ar.text), /عشر مخاريط/);
+  assert.match(String(ar.text), /عشر قطع بخور/);
   assert.match(String(ar.subject), /تم إرسال/);
   assert.ok(!String(en.text).includes(order.customer.phone));
 });

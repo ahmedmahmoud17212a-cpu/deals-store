@@ -32,7 +32,7 @@ export function Policies() {
           <h2>{ar ? 'البخور الهدية والخصم' : 'Included incense & savings'}</h2>
           <p>
             {ar
-              ? 'مع كل قطعة فنية عبوة بخور هدية تحتوي على ١٠ قطع. العبوات الإضافية تباع منفصلة بسعر ١٢٠ ج.م للعبوة. عند شراء قطعتين فنيتين أو أكثر، يضاف تلقائيًا خصم ١٠٪ على مجموع أسعار القطع الفنية فقط؛ العبوات الإضافية والشحن لا يشملها الخصم. الهدية والعبوات الإضافية والخصم تظهر في حقيبتك وطلبك.'
+              ? 'مع كل قطعة فنية عبوة بخور هدية تحتوي على عشر قطع. العبوات الإضافية تباع منفصلة بسعر ١٢٠ ج.م للعبوة. عند شراء قطعتين فنيتين أو أكثر، يضاف تلقائيًا خصم ١٠٪ على مجموع أسعار القطع الفنية فقط؛ العبوات الإضافية والشحن لا يشملها الخصم. الهدية والعبوات الإضافية والخصم تظهر في حقيبتك وطلبك.'
               : 'Every artwork comes with one free 10-piece incense pack. Extra packs are sold separately for EGP 120 each. Buying two or more artworks automatically takes 10% off the artwork subtotal only; extra packs and delivery are not discounted. Included packs, extra purchases and savings are shown in your bag and order.'}
           </p>
           <h2>{ar ? 'الدفع' : 'Payments'}</h2>

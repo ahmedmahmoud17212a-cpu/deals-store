@@ -242,7 +242,7 @@ export function Storefront() {
               <span>
                 {s.ar ? 'بخور هدية مع كل قطعة فنية' : 'A little gift with every artwork'}
                 <small>
-                  {s.ar ? 'عبوة بخور انسيابي · ١٠ قطع' : 'One backflow incense pack · 10 cones'}
+                  {s.ar ? 'عبوة بخور انسيابي · عشر قطع' : 'One backflow incense pack · 10 cones'}
                 </small>
               </span>
             </div>
@@ -539,7 +539,7 @@ export function Storefront() {
                 en: 'Are incense cones included?',
                 ar: 'هل تشمل مخاريط البخور؟',
                 text: `Yes. Every artwork, in every colour and size, comes with one free pack of 10 backflow incense cones. Two artworks include two packs. Extra packs are sold separately for EGP ${money(products.find((p) => p.id === 'incense-10')!.price)} each. Included and extra packs are shown separately in your order.`,
-                arText: `نعم. مع كل قطعة فنية، بكل ألوانها وأحجامها، عبوة هدية تحتوي على ١٠ مخاريط بخور انسيابي. عند شراء قطعتين تحصل على عبوتين. العبوات الإضافية تباع منفصلة بسعر ${money(products.find((p) => p.id === 'incense-10')!.price, true)} ج.م للعبوة. تظهر العبوات الهدية والإضافية بشكل منفصل في طلبك.`,
+                arText: `نعم. مع كل قطعة فنية، بكل ألوانها وأحجامها، عبوة هدية تحتوي على عشر قطع بخور انسيابي. عند شراء قطعتين تحصل على عبوتين. العبوات الإضافية تباع منفصلة بسعر ${money(products.find((p) => p.id === 'incense-10')!.price, true)} ج.م للعبوة. تظهر العبوات الهدية والإضافية بشكل منفصل في طلبك.`,
               },
               {
                 en: 'How do I get 10% off?',
@@ -554,7 +554,7 @@ export function Storefront() {
                       en: 'How does buy 2, get 1 free work?',
                       ar: 'كيف يعمل عرض اشترِ اثنتين واحصل على الثالثة مجانًا؟',
                       text: `Pick your first paid burner from the collection, then choose your second paid burner and your free burner from all eight designs. All three can be the same or different. You pay the sum of the two paid pieces’ individual prices. A quantity of 1 means one offer with two paid burners and one free burner. You can edit the second and free designs in your bag or at checkout. For multiple offers of the same first paid product, those choices apply to each offer. Incense packs are EGP ${money(products.find((p) => p.id === 'incense-10')!.price)} for 10 pieces and are excluded from this offer.`,
-                      arText: `اختر المبخرة المدفوعة الأولى من المجموعة، ثم اختر المبخرة المدفوعة الثانية والمبخرة المجانية من التصاميم الثمانية. يمكن أن تكون القطع الثلاث متشابهة أو مختلفة. تدفع مجموع السعر الفردي للقطعتين المدفوعتين. الكمية ١ تعني عرضًا واحدًا يحتوي على مبخرتين مدفوعتين ومبخرة مجانية. يمكنك تعديل التصميم الثاني والمجاني في الحقيبة أو عند إتمام الطلب. عند طلب عدة عروض لنفس المنتج المدفوع الأول، تنطبق الاختيارات على كل عرض. عبوة البخور بسعر ${money(products.find((p) => p.id === 'incense-10')!.price, true)} ج.م تحتوي على ١٠ قطع ولا يشملها هذا العرض.`,
+                      arText: `اختر المبخرة المدفوعة الأولى من المجموعة، ثم اختر المبخرة المدفوعة الثانية والمبخرة المجانية من التصاميم الثمانية. يمكن أن تكون القطع الثلاث متشابهة أو مختلفة. تدفع مجموع السعر الفردي للقطعتين المدفوعتين. الكمية ١ تعني عرضًا واحدًا يحتوي على مبخرتين مدفوعتين ومبخرة مجانية. يمكنك تعديل التصميم الثاني والمجاني في الحقيبة أو عند إتمام الطلب. عند طلب عدة عروض لنفس المنتج المدفوع الأول، تنطبق الاختيارات على كل عرض. عبوة البخور بسعر ${money(products.find((p) => p.id === 'incense-10')!.price, true)} ج.م تحتوي على عشر قطع ولا يشملها هذا العرض.`,
                     },
                   ]
                 : []),
@@ -765,7 +765,7 @@ function ProductCard({ product: initial, index }: { product: Product; index: num
                   : '/ paid piece'
                 : s.ar
                   ? p.category === 'incense'
-                    ? '/ ١٠ قطع'
+                    ? '/ عشر قطع'
                     : '/ قطعة'
                   : p.category === 'incense'
                     ? '/ 10 pieces'

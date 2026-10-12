@@ -846,7 +846,7 @@ export function OrderCard({ order }: { order: PublicOrder }) {
               {l.gift === 'incense-pack' && (
                 <small className="offer-line">
                   {ar
-                    ? 'عبوة بخور هدية مع كل قطعة فنية · ١٠ قطع في العبوة'
+                    ? 'عبوة بخور هدية مع كل قطعة فنية · عشر قطع في العبوة'
                     : 'Free pack with every artwork · 10 cones per pack'}
                 </small>
               )}

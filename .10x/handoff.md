@@ -65,3 +65,5 @@ Feature: complete-product-photos. Implementation is complete; see decisions/sde/
 # History
 
 Discovery: source catalogue had selected photographs only; colour selection in the product dialog already reset its main photo but collection cards did not expose colour swatches. Thumbnail row had no width bound, so all photos would overflow narrow layouts.
+
+Arabic incense wording follow-up: owner requested عشر قطع for the ten-piece pack. Text-only update and additional regression pass all 100 tests, TypeScript and production build. Preserve English, actual pack quantities, prices and all real records. Publication verification pending; rollback af01baf1-3f2f-4c76-88c4-713f172733c7. See decisions/sde/arabic-incense-words.md.
