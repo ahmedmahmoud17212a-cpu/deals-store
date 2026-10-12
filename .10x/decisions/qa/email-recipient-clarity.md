@@ -1,0 +1,7 @@
+# Email recipient clarity — 2026-10-12
+
+Risk is misleading delivery claims or exposing customer details through public tracking. The existing confirmation template, SMTP recipient validation, queue retries/idempotency and public tracking privacy are covered by the existing 99 tests. A fixed-owner live connection test independently confirms the actual sender/inbox path; another mock transport test would not diagnose an asynchronous Gmail bounce. Browser checkout verification would add layout assurance, but the current browser URL policy blocked access to the failed local-preview tab; no workaround was attempted.
+
+All 99 tests and TypeScript passed. The production build completed. No new public customer fields, migration, inventory mutation or SMTP credential change. Checkout review and the immediate client-only confirmation now show the submitted email in Arabic/English, with long-address wrapping. Studio says Accepted by mail server and explains later bounces. No claim of universal inbox delivery.
+
+Actual owner-only labelled test from Deals Customer Support reached the owner's Gmail INBOX at 2026-10-11T22:07:44Z. One genuine confirmation bounced with Gmail 550 5.1.1; its address correction remains pending, so it was not replayed or redirected. User again chose public Slack with contact details only in Studio. Historical orders/events and stock adjusted for the two concurrent genuine orders passed read-only verification; public pages and API health passed. No fake customer order, public-channel sample or paid service.

@@ -159,7 +159,9 @@ test('Slack payload contains only permitted order facts and validates server URL
     assert.ok(message.text.includes(`${line.quantity} × ${line.name}`));
     assert.ok(message.text.includes(`EGP ${line.lineTotal} line total`));
   }
-  assert.equal(message.mrkdwn, false);
+  assert.equal(message.mrkdwn, true);
+  assert.ok(message.text.startsWith('<!channel>\n'));
+  assert.equal(message.blocks[0].text?.text, '<!channel> New customer order');
   assert.equal(message.parse, 'none');
   let calls = 0;
   const transport = (async (_input, init) => {
@@ -182,13 +184,16 @@ test('Slack payload contains only permitted order facts and validates server URL
 test('Slack includes every item in long orders and escapes mention syntax in phone previews', () => {
   const lines = Array.from({length: 32}, (_, i) => ({...order.lines[0], name: `Item ${i} <!channel> ${'x'.repeat(100)}`}));
   const message = slackOrderMessage({...order, lines}, env.APP_URL!);
-  assert.ok(!message.text.includes('<!channel>'));
+  assert.equal(message.text.match(/<!channel>/g)?.length, 1);
   assert.ok(message.text.includes('&lt;!channel&gt;'));
   const sections = message.blocks.filter(b => b.type === 'section');
+  const formatted = sections.filter(b => b.text?.type === 'mrkdwn');
+  assert.equal(formatted.length, 1);
+  assert.equal(formatted[0].text?.text, '<!channel> New customer order');
   assert.ok(sections.length > 1);
-  const rendered = sections.map(b => 'text' in b ? b.text.text : '').join('');
+  const rendered = sections.map(b => b.text?.text || '').join('');
   assert.ok(rendered.includes(lines[31].name));
-  for (const section of sections) if ('text' in section) assert.ok(section.text.text.length <= 2900);
+  for (const section of sections) assert.ok((section.text?.text.length || 0) <= 2900);
   assert.equal(message.blocks.at(-1)?.type, 'actions');
 });
 test('Slack refuses redirects without forwarding the private webhook payload', async () => {
