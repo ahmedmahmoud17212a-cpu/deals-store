@@ -14,6 +14,22 @@ test('Arabic gift captions explicitly say ten cones in one pack; English stays c
   assert.equal(calculate([{id:burner.id,quantity:1}]).lines.find(l => l.gift === 'incense-pack')?.quantity, 1);
   assert.match(readFileSync('components/storefront.tsx','utf8'), /incenseGiftCaption\(s.ar\)/);
 });
+test('Arabic incense product and extra-pack surfaces spell out ten pieces without changing pack quantities', () => {
+  const incense = products.find(p => p.id === 'incense-10')!;
+  assert.equal(incense.ar, 'بخور — عشر قطع');
+  assert.equal(incense.name, 'Incense — 10 pieces');
+  assert.match(incense.arDescription, /عشر قطع/);
+  const extra = calculate([{id:incense.id,quantity:2}]);
+  assert.equal(extra.lines[0].arName, 'بخور — عشر قطع');
+  assert.equal(extra.lines[0].quantity, 2);
+  assert.equal(extra.lines[0].lineTotal, 240);
+  for (const file of ['components/store-provider.tsx','components/checkout.tsx','components/storefront.tsx']) {
+    const source = readFileSync(file,'utf8');
+    assert.doesNotMatch(source, /(?:١٠٠?|100) قطع/);
+    assert.match(source, /عشر قطع/);
+  }
+});
+
 test('public errors never expose unknown exceptions, links or credentials', () => {
   for (const message of ['secret=example', 'Invalid password abc', 'https://host/user:pass', 'provider rejected recipient@example.com', 'relation orders does not exist'])
     assert.equal(safeErrorMessage(new Error(message)), 'The shop is temporarily unavailable. Please try again or contact customer support.');

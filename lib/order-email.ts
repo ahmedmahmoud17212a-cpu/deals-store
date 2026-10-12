@@ -15,7 +15,7 @@ export function orderEmailMessage(order: Order, eventKey: string, status?: Order
   const sender = env.SMTP_USER?.toLowerCase().trim() || CANCELLATION_FROM;
   const origin = env.APP_URL || 'http://127.0.0.1:3001';
   const link = order.shareTokenCipher ? trackingLink(order.reference, openTrackingToken(order.shareTokenCipher,order.id,env),origin) : undefined;
-  const items = order.lines.map(l => `${l.quantity} × ${ar ? l.arName || l.name : l.name}${l.colour ? ' / '+(ar ? l.colour.ar : l.colour.name) : ''}${l.heightCm ? ' / '+l.heightCm+' cm' : ''} — ${amount(l.lineTotal)}${l.gift === 'incense-pack' ? (ar ? ' (عبوة واحدة من عشر مخاريط لكل قطعة فنية)' : ' (10 cones per gift pack)') : ''}`);
+  const items = order.lines.map(l => `${l.quantity} × ${ar ? l.arName || l.name : l.name}${l.colour ? ' / '+(ar ? l.colour.ar : l.colour.name) : ''}${l.heightCm ? ' / '+l.heightCm+' cm' : ''} — ${amount(l.lineTotal)}${l.gift === 'incense-pack' ? (ar ? ' (عبوة واحدة من عشر قطع بخور لكل قطعة فنية)' : ' (10 cones per gift pack)') : ''}`);
   const totals = [
     `${ar ? 'المنتجات قبل الخصم' : 'Items before discount'}: ${amount(order.itemsSubtotal ?? order.subtotal)}`,
     `${ar ? 'الخصم' : 'Discount'}: ${amount(order.discount || 0)}`,

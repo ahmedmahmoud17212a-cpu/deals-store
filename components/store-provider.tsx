@@ -857,7 +857,7 @@ function ProductDetail({ product: initial, close }: { product: Product; close: (
             <Package size={17} />
             {p.category === 'incense'
               ? s.ar
-                ? '١٠ قطع في العبوة · القطعة الفنية تباع منفصلة'
+                ? 'عشر قطع في العبوة · القطعة الفنية تباع منفصلة'
                 : '10 pieces per pack · artwork sold separately'
               : s.ar
                 ? incenseGiftDetail(true)
@@ -1002,7 +1002,7 @@ function ProductDetail({ product: initial, close }: { product: Product; close: (
             </strong>
             <p>
               {s.ar
-                ? 'امزج التصاميم والألوان أو اختر قطعتين متشابهتين. عند شراء قطعتين فنيتين أو أكثر تحصل على خصم ١٠٪ على القطع الفنية، وعبوة هدية من ١٠ مخاريط مع كل قطعة، ورسوم توصيل ثابتة واحدة للطلب.'
+                ? 'امزج التصاميم والألوان أو اختر قطعتين متشابهتين. عند شراء قطعتين فنيتين أو أكثر تحصل على خصم ١٠٪ على القطع الفنية، وعبوة هدية من عشر قطع بخور مع كل قطعة، ورسوم توصيل ثابتة واحدة للطلب.'
                 : 'Mix designs and finishes, or choose a matching pair. Two or more artworks receive 10% off the artwork subtotal, a free 10-cone pack with each piece, and one flat delivery charge for the combined order.'}
             </p>
             <button className="text-link" onClick={close}>
@@ -1052,7 +1052,7 @@ function ProductDetail({ product: initial, close }: { product: Product; close: (
         <small className="muted">
           {p.category === 'incense'
             ? s.ar
-              ? 'السعر للعبوة التي تحتوي على ١٠ قطع.'
+              ? 'السعر للعبوة التي تحتوي على عشر قطع.'
               : 'Price is per pack of 10 pieces.'
             : s.demo
               ? s.ar
@@ -1257,7 +1257,7 @@ export function IncenseAddon() {
       </button>
       <div>
         <span className="eyebrow">{s.ar ? 'عبوة إضافية' : 'AN EXTRA PACK'}</span>
-        <h3>{s.ar ? 'بخور · ١٠ قطع' : 'Incense · 10 pieces'}</h3>
+        <h3>{s.ar ? 'بخور · عشر قطع' : 'Incense · 10 pieces'}</h3>
         <p>
           EGP {money(incense.price, s.ar)} <span>{s.ar ? '/ عبوة' : '/ pack'}</span>
         </p>
@@ -1324,7 +1324,7 @@ function Bag({ close }: { close: () => void }) {
                     <span className="eyebrow">
                       {p.category === 'incense'
                         ? s.ar
-                          ? '١٠ قطع في العبوة'
+                          ? 'عشر قطع في العبوة'
                           : '10 PIECES PER PACK'
                         : s.ar
                           ? 'بخور انسيابي'

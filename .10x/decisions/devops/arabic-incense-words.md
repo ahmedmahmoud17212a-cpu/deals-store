@@ -1,0 +1,5 @@
+# Arabic incense words deployment
+
+Owner-requested small text correction under retained publication authorization. Build/deploy existing generated dist/server/wrangler.json; no migration, new service, price, inventory or secret changes. Preserve bindings, flags and 15-minute schedule. 100 tests, TypeScript, production build and secret scan passed. Verify the live bag says بخور · عشر قطع and product API has the word-based title; compare all product prices and stock against the immediate public baseline. Rollback Worker af01baf1-3f2f-4c76-88c4-713f172733c7 without reverting data.
+
+Published and verified: Worker 9ca88e5e-3dac-499d-8d3f-be41811792e9, deployment 6d4c3593-f10b-4c33-b16c-c06c6aca61a3. CLI upload succeeded but response parsing/version GET timed out; the exact uploaded version was activated through the existing authenticated Cloudflare deployment API. Live bag visibly says بخور · عشر قطع. Public catalogue title verified; all 32 IDs/prices and stock match the immediate baseline, and public pages/health pass. Screenshot: ignored test-results/arabic-pack-live.jpg. No schedules or real business records modified.

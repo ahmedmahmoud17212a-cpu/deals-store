@@ -335,7 +335,7 @@ export const products: Product[] = definitions.flatMap((design) =>
 products.push({
   id: INCENSE_PACK_ID,
   name: 'Incense — 10 pieces',
-  ar: 'بخور — ١٠ قطع',
+  ar: 'بخور — عشر قطع',
   price: 120,
   category: 'incense',
   image: '/products/incense.png',
@@ -345,7 +345,7 @@ products.push({
   description:
     'The small detail that brings the whole sculpture to life. Magic Incense backflow cones have a hollow core designed to guide smoke downward through your artwork, creating the cascading effect seen in the photographs. Each cone is carefully shaped with attention to detail and precision, ready to become part of your next little ritual.\n\nThis resealable pack contains 10 cones. Place one over the matching opening of a backflow artwork, light it, and let the effect develop in still air. Keep the area ventilated while avoiding drafts directly around the sculpture. A suitable backflow artwork is sold separately.\n\nEvery artwork already includes one free 10-cone pack; extra packs let you enjoy more sessions without needing another sculpture. Add a pack when choosing a gift or keep one ready for your own display. The artwork discount applies to artworks only; separately purchased incense stays at its listed pack price. Always use a stable, heat-resistant surface and allow everything to cool fully before handling.',
   arDescription:
-    'التفصيلة الصغيرة التي تمنح المنحوتة حركتها. تتميز مخاريط ماجيك إنسنس بقلب مجوف يوجه الدخان إلى الأسفل داخل قطعتك الفنية، لتظهر حركة الشلال التي تراها في الصور. جرى تشكيل كل مخروط بعناية واهتمام بالتفاصيل والدقة، ليصبح جزءًا من تجربتك القادمة.\n\nتحتوي العبوة القابلة للإغلاق على ١٠ مخاريط. ضع مخروطًا فوق الفتحة المناسبة في قطعة بخور انسيابي، وأشعله واترك التأثير يتكون في هواء هادئ. حافظ على تهوية المكان، مع إبعاد التيارات المباشرة عن القطعة. القطعة الفنية المناسبة تباع منفصلة.\n\nمع كل قطعة فنية عبوة هدية من ١٠ مخاريط بالفعل؛ ويمكنك إضافة عبوات أخرى للاستمتاع بجلسات أكثر دون شراء منحوتة جديدة. أضف عبوة عند اختيار هدية، أو احتفظ بها لتجربتك اليومية. خصم القطع الفنية يشمل القطع فقط، وتبقى عبوات البخور الإضافية بسعر العبوة الموضح. استخدم سطحًا ثابتًا ومقاومًا للحرارة، واترك كل شيء يبرد تمامًا قبل اللمس.',
+    'التفصيلة الصغيرة التي تمنح المنحوتة حركتها. تتميز مخاريط ماجيك إنسنس بقلب مجوف يوجه الدخان إلى الأسفل داخل قطعتك الفنية، لتظهر حركة الشلال التي تراها في الصور. جرى تشكيل كل مخروط بعناية واهتمام بالتفاصيل والدقة، ليصبح جزءًا من تجربتك القادمة.\n\nتحتوي العبوة القابلة للإغلاق على عشر قطع بخور. ضع مخروطًا فوق الفتحة المناسبة في قطعة بخور انسيابي، وأشعله واترك التأثير يتكون في هواء هادئ. حافظ على تهوية المكان، مع إبعاد التيارات المباشرة عن القطعة. القطعة الفنية المناسبة تباع منفصلة.\n\nمع كل قطعة فنية عبوة هدية من عشر قطع بخور بالفعل؛ ويمكنك إضافة عبوات أخرى للاستمتاع بجلسات أكثر دون شراء منحوتة جديدة. أضف عبوة عند اختيار هدية، أو احتفظ بها لتجربتك اليومية. خصم القطع الفنية يشمل القطع فقط، وتبقى عبوات البخور الإضافية بسعر العبوة الموضح. استخدم سطحًا ثابتًا ومقاومًا للحرارة، واترك كل شيء يبرد تمامًا قبل اللمس.',
 });
 export function variantsFor(product: Product, productsList: Product[] = products): Product[] {
   return product.designId

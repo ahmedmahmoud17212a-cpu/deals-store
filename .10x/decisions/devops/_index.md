@@ -14,3 +14,4 @@
 - catalogue-editor-visibility: Add item fix published and verified in the production browser.
 
 - email-recipient-clarity: support sender/inbox verified; checkout recipient shown; Studio acceptance wording corrected; 99 tests and build pass; invalid-address correction pending.
+- arabic-incense-words: requested عشر قطع wording across Arabic pack labels; 100 tests, TypeScript and build pass; publication verification in progress.
