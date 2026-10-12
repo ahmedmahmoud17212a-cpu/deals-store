@@ -299,7 +299,6 @@ export function Checkout() {
                             >
                               <option>Cairo</option>
                               <option>Giza</option>
-                              <option>Alexandria</option>
                               <option>Other governorate</option>
                             </select>
                           </label>
