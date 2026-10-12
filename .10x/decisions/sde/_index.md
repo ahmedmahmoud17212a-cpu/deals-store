@@ -1,3 +1,4 @@
+- alexandria-checkout-option: requested UI removal; checks pass, publication pending.
 - slack-channel-mentions: published owner-requested all-member new-order alerts; private live mention check and 99 tests pass.
 
 # sde
