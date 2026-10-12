@@ -1,0 +1,7 @@
+# Private Slack customer details
+
+2026-10-12: Owner superseded public-channel contact restrictions, requested a private #deals-orders channel with customer name, phone, email and full delivery address, and explicitly requested these in notification previews too. Browser verified channel C0C87QHTH7X is private and owner added emad Elkady; three human members now include Ahmed, Deals_Alerts and Emad. Existing alert app remains present. Initial invitation was rejected while public; no bypass occurred.
+
+Server formatter is gated by SLACK_CUSTOMER_DETAILS_ENABLED, default off. Only approved delivery fields are included; private notes, gift messages, order UUIDs, owner keys and tracking/cancellation tokens are excluded. Dynamic customer text uses plain_text blocks and escaped fallback; only the owned @channel is parsed. Queue leases, deduplication and retry rules remain unchanged. Slack notification previews may show contacts on staff lock screens, per explicit owner instruction. Future channel membership/privacy changes must be reviewed before continuing contact delivery. No live-channel test or historical replay.
+
+101 tests, TypeScript and production build passed. A labelled fictional example was accepted and visibly verified in separate private #deals-alert-tests. No real order or inventory change. No migration/new service/credential rotation. Rollback: disable SLACK_CUSTOMER_DETAILS_ENABLED or restore Worker 9ca88e5e-3dac-499d-8d3f-be41811792e9; keep current business data and channel private.
