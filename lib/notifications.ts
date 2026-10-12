@@ -65,7 +65,7 @@ export async function enqueueOrderNotifications(
       VALUES (${key},${order.id},${kind},${tx.json({ status: status || 'confirmed' })}) ON CONFLICT(event_key) DO NOTHING`;
   }
 }
-export function slackOrderMessage(order: Order, origin: string) {
+export function slackOrderMessage(order: Order, origin: string, includeCustomerDetails = false) {
   // Plain-text Slack blocks do not parse customer-controlled markup, @mentions or links.
   const text = [
     'Deals Egypt · New order',
@@ -86,10 +86,20 @@ export function slackOrderMessage(order: Order, origin: string) {
     .join('\n');
   // Keep every item while respecting Slack's per-section text limit.
   const sections = text.match(/[\s\S]{1,2900}/g) || [];
+  // Enable only for the owner-verified private staff channel.
+  const customerSections = includeCustomerDetails ? [
+    'Customer delivery details (private staff channel)',
+    `Name: ${order.customer.name}`,
+    `Phone: ${order.customer.phone}`,
+    `Email: ${order.customer.email}`,
+    `Address: ${order.customer.address}`,
+    `City: ${order.customer.city}`,
+    ...(order.customer.governorate ? [`Governorate: ${order.customer.governorate}`] : []),
+  ].join('\n').match(/[\s\S]{1,2900}/g) || [] : [];
   return {
     // Slack uses this field in phone notifications and screen readers.
     // Only the owner-approved static mention is interpreted; order text stays escaped.
-    text: '<!channel>\n' + text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;'),
+    text: '<!channel>\n' + [text, ...customerSections].join('\n').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;'),
     mrkdwn: true,
     parse: 'none',
     link_names: false,
@@ -98,6 +108,7 @@ export function slackOrderMessage(order: Order, origin: string) {
     blocks: [
       { type: 'section', text: { type: 'mrkdwn', text: '<!channel> New customer order', verbatim: true } },
       ...sections.map(section => ({ type: 'section', text: { type: 'plain_text', text: section, emoji: false } })),
+      ...customerSections.map(section => ({ type: 'section', text: { type: 'plain_text', text: section, emoji: false } })),
       {
         type: 'actions',
         elements: [
@@ -220,7 +231,7 @@ export async function processNotifications(
           delay = 60;
         } else {
           const payload = order
-            ? slackOrderMessage(order, env.APP_URL!)
+            ? slackOrderMessage(order, env.APP_URL!, env.SLACK_CUSTOMER_DETAILS_ENABLED === 'true')
             : {
                 text: 'Deals Egypt owner alert',
                 blocks: [

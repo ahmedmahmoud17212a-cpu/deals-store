@@ -24,6 +24,7 @@
     "SMTP_BUDGET_ENABLED": "true",
     "SMTP_DAILY_LIMIT": "100",
     "SLACK_ORDERS_ENABLED": "true",
+    "SLACK_CUSTOMER_DETAILS_ENABLED": "true",
     "LOW_STOCK_SLACK_ENABLED": "true",
     "OWNER_ALERTS_ENABLED": "true",
     "MONITORING_ENABLED": "true",

@@ -65,3 +65,7 @@ Rollback uses Cloudflare deployment history and preserves database/secrets. Hist
 Arabic incense wording follow-up: owner requested عشر قطع for the ten-piece pack. Text-only update and additional regression pass all 100 tests, TypeScript and production build. Preserve English, actual pack quantities, prices and all real records. Publication verification pending; rollback af01baf1-3f2f-4c76-88c4-713f172733c7. See decisions/sde/arabic-incense-words.md.
 
 Published and verified: Worker 9ca88e5e-3dac-499d-8d3f-be41811792e9, deployment 6d4c3593-f10b-4c33-b16c-c06c6aca61a3. CLI upload succeeded but response parsing/version GET timed out; the exact uploaded version was activated through the existing authenticated Cloudflare deployment API. Live bag visibly says بخور · عشر قطع. Public catalogue title verified; all 32 IDs/prices and stock match the immediate baseline, and public pages/health pass. Screenshot: ignored test-results/arabic-pack-live.jpg. No schedules or real business records modified.
+
+Private Slack customer details: channel now private; Emad membership verified; 101 tests, build and sandbox check passed; approved publication in progress.
+
+Published private customer-details Worker 34a95d08-91fe-474e-908c-de9d0628434f; live flag and public routes verified.

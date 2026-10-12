@@ -196,6 +196,20 @@ test('Slack includes every item in long orders and escapes mention syntax in pho
   for (const section of sections) assert.ok((section.text?.text.length || 0) <= 2900);
   assert.equal(message.blocks.at(-1)?.type, 'actions');
 });
+test('private staff alerts include delivery contacts in blocks and escaped previews without tokens', () => {
+  const privateOrder = {...order, customer: {...order.customer, name: 'Customer <!here> <@U123>', governorate: 'Test governorate', notes: 'PRIVATE NOTE', gift: 'PRIVATE GIFT'}};
+  const message = slackOrderMessage(privateOrder, env.APP_URL!, true);
+  const sections = message.blocks.filter(b => b.type === 'section' && b.text?.type === 'plain_text');
+  const rendered = sections.map(b => b.text?.text || '').join('\n');
+  for (const value of [privateOrder.customer.name, order.customer.phone, order.customer.email, order.customer.address, 'City: Cairo', 'Governorate: Test governorate']) {
+    assert.ok(rendered.includes(value));
+    assert.ok(message.text.includes(value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')));
+  }
+  for (const value of [order.id, order.owner, order.key, order.tokenHash, 'PRIVATE NOTE', 'PRIVATE GIFT']) assert.ok(!JSON.stringify(message).includes(value));
+  assert.equal(message.blocks.filter(b => b.text?.type === 'mrkdwn').length, 1);
+  assert.equal(message.text.match(/<!channel>/g)?.length, 1);
+  assert.ok(sections.every(b => (b.text?.text.length || 0) <= 2900));
+});
 test('Slack refuses redirects without forwarding the private webhook payload', async () => {
   let calls = 0;
   const redirecting = (async (_input, init) => {
