@@ -2572,6 +2572,12 @@ label {
 .delivery-review .text-button {
   font-size: 10px;
 }
+.confirmation-email-address {
+  overflow-wrap: anywhere;
+}
+.delivery-review .confirmation-email-address {
+  color: #344c35;
+}
 .payment-options {
   display: grid;
   gap: 13px;

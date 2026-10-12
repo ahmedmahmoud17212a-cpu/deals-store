@@ -165,7 +165,7 @@ export function Checkout() {
           {s.ar ? 'متابعة التسوق' : 'Continue exploring'}
         </Link>
         {done ? (
-          <OrderConfirmation order={done} token={token} sharedToken={sharedToken} />
+          <OrderConfirmation order={done} token={token} sharedToken={sharedToken} confirmationEmail={customer.email} />
         ) : (
           <>
             <div className="checkout-heading">
@@ -402,6 +402,10 @@ export function Checkout() {
                             {customer.address}, {customer.governorate || customer.city}
                           </p>
                           <p>{customer.phone}</p>
+                          <p className="confirmation-email-address">
+                            {s.ar ? 'بريد تأكيد الطلب: ' : 'Order confirmation email: '}
+                            <span dir="ltr">{customer.email}</span>
+                          </p>
                         </div>
                         <button type="button" className="text-button" onClick={() => setStep(1)}>
                           {s.ar ? 'تعديل' : 'Edit'}
@@ -675,10 +679,12 @@ export function OrderConfirmation({
   order,
   token,
   sharedToken,
+  confirmationEmail,
 }: {
   order: PublicOrder;
   token?: string;
   sharedToken?: string;
+  confirmationEmail?: string;
 }) {
   const s = useStore();
   return (
@@ -721,6 +727,16 @@ export function OrderConfirmation({
                 ? 'تم استلام طلبك. تابع حالته هنا.'
                 : 'Your order has been received. Follow its progress here.'}
       </p>
+      {!order.demo && order.status !== 'awaiting_payment' && confirmationEmail && (
+        <p className="confirmation-email-address">
+          {s.ar ? 'بريد تأكيد الطلب: ' : 'Order confirmation email: '}
+          <span dir="ltr">{confirmationEmail}</span>
+          <br />
+          {s.ar
+            ? 'تحقق من صندوق الوارد والبريد غير المرغوب فيه. إذا لم يصلك التأكيد، تواصل مع الدعم برقم طلبك.'
+            : 'Check this inbox and spam folder. If the confirmation is missing, contact support with your order reference.'}
+        </p>
+      )}
       <OrderCard order={order} />
       <OrderSharing id={order.id} reference={order.reference} initialToken={sharedToken} />
       {token && (

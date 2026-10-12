@@ -12,3 +12,5 @@
 - hosting-migration: published directly on Cloudflare with a fresh free Neon database; stock and automatic mail require owner setup.
 - branded-email-activation: encrypted Gmail app password configured; actual Worker delivery/inbox verified and cancellation sending enabled.
 - catalogue-editor-visibility: Add item fix published and verified in the production browser.
+
+- email-recipient-clarity: support sender/inbox verified; checkout recipient shown; Studio acceptance wording corrected; 99 tests and build pass; invalid-address correction pending.

@@ -8,3 +8,5 @@
 - hosting-migration: published directly on Cloudflare with a fresh free Neon database; stock and automatic mail require owner setup.
 - branded-email-activation: 71 local tests passed; actual Worker owner SMTP message confirmed in Gmail INBOX.
 - catalogue-editor-visibility: live Add item/close/edit behavior and isolated new-design save integration passed.
+
+- email-recipient-clarity: support sender/inbox verified; checkout recipient shown; Studio acceptance wording corrected; 99 tests and build pass; invalid-address correction pending.
